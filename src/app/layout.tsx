@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, DM_Sans, Noto_Sans_Gurmukhi } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/components/StoreProvider";
 import { DEFAULT_SITE_SETTINGS, getSiteSettings } from "@/lib/settings";
@@ -12,27 +11,6 @@ import { QuickViewModal } from "@/components/QuickViewModal";
 import { SizeGuideModal } from "@/components/SizeGuideModal";
 import { WhatsAppFloating } from "@/components/WhatsAppFloating";
 import { CookieConsent } from "@/components/CookieConsent";
-
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-cormorant",
-  display: "swap",
-});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-dm-sans",
-  display: "swap",
-});
-
-const notoGurmukhi = Noto_Sans_Gurmukhi({
-  subsets: ["gurmukhi"],
-  weight: ["400", "500", "600"],
-  variable: "--font-gurmukhi",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
@@ -95,10 +73,15 @@ export default async function RootLayout({
   };
 
   return (
-    <html
-      lang="en"
-      className={`${cormorant.variable} ${dmSans.variable} ${notoGurmukhi.variable}`}
-    >
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Gurmukhi:wght@400;500;600&display=swap"
+        />
+      </head>
       <body className="min-h-screen flex flex-col bg-ivory text-charcoal antialiased">
         <script
           type="application/ld+json"
