@@ -5,8 +5,8 @@ import { PolicyPageView } from "@/components/PolicyPageView";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Return & Exchange Policy" };
 
-export default function ReturnExchangePolicyPage() {
-  const settings = getSiteSettings();
+export default async function ReturnExchangePolicyPage() {
+  const settings = await getSiteSettings();
   return (
     <PolicyPageView
       eyebrow="VIRSA GHAR Policies"

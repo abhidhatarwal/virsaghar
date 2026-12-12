@@ -10,39 +10,37 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const db = getDb();
-  const orderRows = db
-    .prepare(
-      `SELECT * FROM orders
-       WHERE user_id = ? OR LOWER(customer_email) = LOWER(?)
-       ORDER BY created_at DESC`
-    )
-    .all(user.id, user.email) as Record<string, unknown>[];
+  const db = await getDb();
+  const orderRows = await db.queryAll<Record<string, unknown>>(
+    `SELECT * FROM orders
+     WHERE user_id = ? OR LOWER(customer_email) = LOWER(?)
+     ORDER BY created_at DESC`,
+    [user.id, user.email]
+  );
 
-  const addresses = db
-    .prepare("SELECT * FROM addresses WHERE user_id = ? ORDER BY is_default DESC, created_at DESC")
-    .all(user.id);
+  const addresses = await db.queryAll(
+    "SELECT * FROM addresses WHERE user_id = ? ORDER BY is_default DESC, created_at DESC",
+    [user.id]
+  );
 
-  const reviews = db
-    .prepare(
-      `SELECT r.*, p.name as product_name
-       FROM reviews r
-       JOIN products p ON p.id = r.product_id
-       WHERE r.user_id = ?
-       ORDER BY r.created_at DESC`
-    )
-    .all(user.id);
+  const reviews = await db.queryAll(
+    `SELECT r.*, p.name as product_name
+     FROM reviews r
+     JOIN products p ON p.id = r.product_id
+     WHERE r.user_id = ?
+     ORDER BY r.created_at DESC`,
+    [user.id]
+  );
 
   return NextResponse.json({
     user,
-    orders: orderRows.map(hydrateOrder),
+    orders: await Promise.all(orderRows.map((r) => hydrateOrder(r))),
     addresses,
     reviews,
   });
 }
 
 export async function POST(req: Request) {
-  // Save a new customer address
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -76,30 +74,33 @@ export async function POST(req: Request) {
     );
   }
 
-  const db = getDb();
+  const db = await getDb();
   if (body.isDefault) {
-    db.prepare("UPDATE addresses SET is_default = 0 WHERE user_id = ?").run(user.id);
+    await db.execute("UPDATE addresses SET is_default = FALSE WHERE user_id = ?", [
+      user.id,
+    ]);
   }
 
   const id = crypto.randomUUID();
-  db.prepare(
+  await db.execute(
     `INSERT INTO addresses (
       id, user_id, label, full_name, phone, house_flat, street_locality,
       landmark, city, state, pin_code, is_default
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    user.id,
-    body.label?.trim() || "Home",
-    body.fullName.trim(),
-    body.phone.trim(),
-    body.houseFlat.trim(),
-    body.streetLocality.trim(),
-    body.landmark?.trim() || null,
-    body.city.trim(),
-    body.state.trim(),
-    body.pinCode!.trim(),
-    body.isDefault ? 1 : 0
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      user.id,
+      body.label?.trim() || "Home",
+      body.fullName.trim(),
+      body.phone.trim(),
+      body.houseFlat.trim(),
+      body.streetLocality.trim(),
+      body.landmark?.trim() || null,
+      body.city.trim(),
+      body.state.trim(),
+      body.pinCode!.trim(),
+      Boolean(body.isDefault),
+    ]
   );
 
   return NextResponse.json({ ok: true, id }, { status: 201 });
@@ -114,7 +115,10 @@ export async function DELETE(req: Request) {
   const id = searchParams.get("addressId");
   if (!id) return NextResponse.json({ error: "addressId required" }, { status: 400 });
 
-  const db = getDb();
-  db.prepare("DELETE FROM addresses WHERE id = ? AND user_id = ?").run(id, user.id);
+  const db = await getDb();
+  await db.execute("DELETE FROM addresses WHERE id = ? AND user_id = ?", [
+    id,
+    user.id,
+  ]);
   return NextResponse.json({ ok: true });
 }

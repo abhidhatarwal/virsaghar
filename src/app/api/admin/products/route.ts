@@ -9,41 +9,49 @@ import { queryProducts } from "@/lib/catalog";
 export async function GET() {
   try {
     await requireAdmin();
-    ensureSeeded();
-    const db = getDb();
-    // Admin sees all products including unavailable/draft ones
-    const rows = db
-      .prepare(
-        `SELECT p.*, c.name as category_name, c.slug as category_slug
-         FROM products p
-         LEFT JOIN categories c ON c.id = p.category_id
-         ORDER BY p.created_at DESC`
-      )
-      .all() as Record<string, unknown>[];
+    await ensureSeeded();
+    const db = await getDb();
+    const rows = await db.queryAll<Record<string, unknown>>(
+      `SELECT p.*, c.name as category_name, c.slug as category_slug
+       FROM products p
+       LEFT JOIN categories c ON c.id = p.category_id
+       ORDER BY p.created_at DESC`
+    );
 
-    const availableResult = queryProducts({ limit: 200 });
+    const availableResult = await queryProducts({ limit: 200 });
     const map = new Map(availableResult.products.map((p) => [p.id, p]));
 
-    const allProducts = rows.map((r) => {
-      const existing = map.get(String(r.id));
-      if (existing) return existing;
-      const variants = db
-        .prepare("SELECT * FROM product_variants WHERE product_id = ?")
-        .all(String(r.id)) as Record<string, unknown>[];
-      const images = db
-        .prepare("SELECT * FROM product_images WHERE product_id = ? ORDER BY sort_order ASC")
-        .all(String(r.id)) as Record<string, unknown>[];
-      return {
-        ...r,
-        images,
-        variants,
-        collections: [],
-        total_stock: variants.reduce((s, v) => s + Number(v.stock_quantity || 0), 0),
-      };
-    });
+    const allProducts = await Promise.all(
+      rows.map(async (r) => {
+        const existing = map.get(String(r.id));
+        if (existing) return existing;
+        const variants = await db.queryAll<Record<string, unknown>>(
+          "SELECT * FROM product_variants WHERE product_id = ?",
+          [String(r.id)]
+        );
+        const images = await db.queryAll<Record<string, unknown>>(
+          "SELECT * FROM product_images WHERE product_id = ? ORDER BY sort_order ASC",
+          [String(r.id)]
+        );
+        return {
+          ...r,
+          images,
+          variants,
+          collections: [],
+          total_stock: variants.reduce(
+            (s, v) => s + Number(v.stock_quantity || 0),
+            0
+          ),
+        };
+      })
+    );
 
-    const categories = db.prepare("SELECT * FROM categories ORDER BY sort_order ASC").all();
-    const collections = db.prepare("SELECT * FROM collections ORDER BY sort_order ASC").all();
+    const categories = await db.queryAll(
+      "SELECT * FROM categories ORDER BY sort_order ASC"
+    );
+    const collections = await db.queryAll(
+      "SELECT * FROM collections ORDER BY sort_order ASC"
+    );
 
     return NextResponse.json({ products: allProducts, categories, collections });
   } catch (err) {
@@ -100,83 +108,96 @@ export async function POST(req: Request) {
 
     const productId = crypto.randomUUID();
 
-    withTransaction((tx) => {
-      tx.prepare(
+    await withTransaction(async (tx) => {
+      await tx.execute(
         `INSERT INTO products (
           id, slug, sku, name, short_description, description,
           craftsmanship_details, material_care, size_fit_notes,
           category_id, selling_price_inr, original_price_inr,
           is_featured, is_bestseller, is_new_arrival, is_available, is_demo,
           seo_title, seo_description
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        productId,
-        slug,
-        body.sku!.trim().toUpperCase(),
-        body.name!.trim(),
-        body.short_description?.trim() || body.name!.trim(),
-        body.description?.trim() || body.short_description?.trim() || "",
-        body.craftsmanship_details?.trim() || "",
-        body.material_care?.trim() || "",
-        body.size_fit_notes?.trim() || "",
-        body.category_id || null,
-        Number(body.selling_price_inr),
-        body.original_price_inr ? Number(body.original_price_inr) : null,
-        body.is_featured ? 1 : 0,
-        body.is_bestseller ? 1 : 0,
-        body.is_new_arrival ? 1 : 0,
-        body.is_available === false ? 0 : 1,
-        body.is_demo ? 1 : 0,
-        body.seo_title?.trim() || `${body.name!.trim()} | VIRSA GHAR`,
-        body.seo_description?.trim() || body.short_description?.trim() || ""
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          productId,
+          slug,
+          body.sku!.trim().toUpperCase(),
+          body.name!.trim(),
+          body.short_description?.trim() || body.name!.trim(),
+          body.description?.trim() || body.short_description?.trim() || "",
+          body.craftsmanship_details?.trim() || "",
+          body.material_care?.trim() || "",
+          body.size_fit_notes?.trim() || "",
+          body.category_id || null,
+          Number(body.selling_price_inr),
+          body.original_price_inr ? Number(body.original_price_inr) : null,
+          Boolean(body.is_featured),
+          Boolean(body.is_bestseller),
+          Boolean(body.is_new_arrival),
+          body.is_available !== false,
+          Boolean(body.is_demo),
+          body.seo_title?.trim() || `${body.name!.trim()} | VIRSA GHAR`,
+          body.seo_description?.trim() || body.short_description?.trim() || "",
+        ]
       );
 
       for (const colId of body.collection_ids || []) {
-        tx.prepare(
-          "INSERT OR IGNORE INTO product_collections (product_id, collection_id) VALUES (?, ?)"
-        ).run(productId, colId);
+        await tx.execute(
+          "INSERT INTO product_collections (product_id, collection_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
+          [productId, colId]
+        );
       }
 
-      const imgs = body.images && body.images.length > 0
-        ? body.images
-        : [{ url: "/images/demo/prod-maroon-phulkari.jpg", view_type: "main", alt_text: body.name! }];
+      const imgs =
+        body.images && body.images.length > 0
+          ? body.images
+          : [
+              {
+                url: "/images/demo/prod-maroon-phulkari.jpg",
+                view_type: "main",
+                alt_text: body.name!,
+              },
+            ];
 
-      imgs.forEach((img, idx) => {
-        tx.prepare(
+      for (let idx = 0; idx < imgs.length; idx++) {
+        const img = imgs[idx];
+        await tx.execute(
           `INSERT INTO product_images (id, product_id, url, alt_text, view_type, sort_order)
-           VALUES (?, ?, ?, ?, ?, ?)`
-        ).run(
-          crypto.randomUUID(),
-          productId,
-          img.url,
-          img.alt_text || body.name!,
-          img.view_type || (idx === 0 ? "main" : "alternate"),
-          idx
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [
+            crypto.randomUUID(),
+            productId,
+            img.url,
+            img.alt_text || body.name!,
+            img.view_type || (idx === 0 ? "main" : "alternate"),
+            idx,
+          ]
         );
-      });
+      }
 
-      const vars = body.variants && body.variants.length > 0
-        ? body.variants
-        : ["5", "6", "7", "8"].map((sz) => ({
-            colour_name: "Maroon",
-            colour_hex: "#762F38",
-            size: sz,
-            stock_quantity: 5,
-          }));
+      const vars =
+        body.variants && body.variants.length > 0
+          ? body.variants
+          : ["5", "6", "7", "8"].map((sz) => ({
+              colour_name: "Maroon",
+              colour_hex: "#762F38",
+              size: sz,
+              stock_quantity: 5,
+            }));
 
       for (const v of vars) {
-        tx.prepare(
+        await tx.execute(
           `INSERT INTO product_variants (
             id, product_id, colour_name, colour_hex, size, sku_variant, stock_quantity, is_active
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, 1)`
-        ).run(
-          crypto.randomUUID(),
-          productId,
-          v.colour_name,
-          v.colour_hex || "#762F38",
-          v.size,
-          `${body.sku!.trim().toUpperCase()}-${v.colour_name.slice(0, 3).toUpperCase()}-${v.size}`,
-          Math.max(0, Number(v.stock_quantity || 0))
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, TRUE)`,
+          [
+            crypto.randomUUID(),
+            productId,
+            v.colour_name,
+            v.colour_hex || "#762F38",
+            v.size,
+            `${body.sku!.trim().toUpperCase()}-${v.colour_name.slice(0, 3).toUpperCase()}-${v.size}`,
+            Math.max(0, Number(v.stock_quantity || 0)),
+          ]
         );
       }
     });

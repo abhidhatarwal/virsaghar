@@ -9,8 +9,8 @@ export const metadata: Metadata = {
     "How to measure your feet at home and select your Indian Punjabi jutti size at VIRSA GHAR.",
 };
 
-export default function SizeGuidePage() {
-  const settings = getSiteSettings();
+export default async function SizeGuidePage() {
+  const settings = await getSiteSettings();
   const cleanWa = settings.whatsapp_number.replace(/[^\d]/g, "");
 
   return (

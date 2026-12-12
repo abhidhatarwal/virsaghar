@@ -8,10 +8,11 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ productIds: [] });
   }
-  const db = getDb();
-  const rows = db
-    .prepare("SELECT product_id FROM wishlists WHERE user_id = ? ORDER BY created_at DESC")
-    .all(user.id) as { product_id: string }[];
+  const db = await getDb();
+  const rows = await db.queryAll<{ product_id: string }>(
+    "SELECT product_id FROM wishlists WHERE user_id = ? ORDER BY created_at DESC",
+    [user.id]
+  );
   return NextResponse.json({ productIds: rows.map((r) => r.product_id) });
 }
 
@@ -21,23 +22,26 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
   const body = (await req.json()) as { productId?: string; mergeIds?: string[] };
-  const db = getDb();
+  const db = await getDb();
 
   if (Array.isArray(body.mergeIds)) {
     for (const pid of body.mergeIds) {
-      db.prepare(
-        "INSERT OR IGNORE INTO wishlists (id, user_id, product_id) VALUES (?, ?, ?)"
-      ).run(crypto.randomUUID(), user.id, pid);
+      await db.execute(
+        "INSERT INTO wishlists (id, user_id, product_id) VALUES (?, ?, ?) ON CONFLICT (user_id, product_id) DO NOTHING",
+        [crypto.randomUUID(), user.id, pid]
+      );
     }
   } else if (body.productId) {
-    db.prepare(
-      "INSERT OR IGNORE INTO wishlists (id, user_id, product_id) VALUES (?, ?, ?)"
-    ).run(crypto.randomUUID(), user.id, body.productId);
+    await db.execute(
+      "INSERT INTO wishlists (id, user_id, product_id) VALUES (?, ?, ?) ON CONFLICT (user_id, product_id) DO NOTHING",
+      [crypto.randomUUID(), user.id, body.productId]
+    );
   }
 
-  const rows = db
-    .prepare("SELECT product_id FROM wishlists WHERE user_id = ? ORDER BY created_at DESC")
-    .all(user.id) as { product_id: string }[];
+  const rows = await db.queryAll<{ product_id: string }>(
+    "SELECT product_id FROM wishlists WHERE user_id = ? ORDER BY created_at DESC",
+    [user.id]
+  );
   return NextResponse.json({ productIds: rows.map((r) => r.product_id) });
 }
 
@@ -51,10 +55,10 @@ export async function DELETE(req: Request) {
   if (!productId) {
     return NextResponse.json({ error: "productId required" }, { status: 400 });
   }
-  const db = getDb();
-  db.prepare("DELETE FROM wishlists WHERE user_id = ? AND product_id = ?").run(
+  const db = await getDb();
+  await db.execute("DELETE FROM wishlists WHERE user_id = ? AND product_id = ?", [
     user.id,
-    productId
-  );
+    productId,
+  ]);
   return NextResponse.json({ ok: true });
 }

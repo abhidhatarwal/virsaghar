@@ -14,16 +14,20 @@ export const metadata: Metadata = {
   description: "Most-loved Punjabi juttis from VIRSA GHAR.",
 };
 
-export default function BestsellersPage() {
-  const { products } = queryProducts({ bestsellerOnly: true, sort: "bestselling", limit: 100 });
+export default async function BestsellersPage() {
+  const { products } = await queryProducts({
+    bestsellerOnly: true,
+    sort: "bestselling",
+    limit: 100,
+  });
   return (
     <CatalogExplorer
       title="The Loved Collection — Bestsellers"
       subtitle="Our most-loved expressions of Punjabi craftsmanship and festive style."
       initialProducts={products}
-      categories={getCategories()}
-      collections={getCollections()}
-      availableColours={getAvailableColours()}
+      categories={await getCategories()}
+      collections={await getCollections()}
+      availableColours={await getAvailableColours()}
     />
   );
 }

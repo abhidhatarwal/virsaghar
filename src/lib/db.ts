@@ -1,13 +1,105 @@
-import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
+import type { Pool, PoolClient } from "pg";
+import type { DatabaseSync } from "node:sqlite";
+
+export interface DbClient {
+  isPostgres: boolean;
+  queryAll<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
+  queryOne<T = Record<string, unknown>>(
+    sql: string,
+    params?: unknown[]
+  ): Promise<T | undefined>;
+  execute(sql: string, params?: unknown[]): Promise<{ changes: number }>;
+}
 
 const globalForDb = globalThis as unknown as {
-  __virsaDb?: DatabaseSync;
-  __virsaDbPath?: string;
+  __virsaPgPool?: Pool;
+  __virsaPgUrl?: string;
+  __virsaSqliteDb?: DatabaseSync;
+  __virsaSqlitePath?: string;
 };
 
-function resolveDbPath(): string {
+function convertPlaceholdersToPg(sql: string): string {
+  let idx = 0;
+  let inSingleQuote = false;
+  let out = "";
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i];
+    if (ch === "'") {
+      if (inSingleQuote && sql[i + 1] === "'") {
+        out += "''";
+        i++;
+        continue;
+      }
+      inSingleQuote = !inSingleQuote;
+      out += ch;
+    } else if (ch === "?" && !inSingleQuote) {
+      idx++;
+      out += `$${idx}`;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function normalizeRow(row: Record<string, unknown>): Record<string, unknown> {
+  const plain: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(row)) {
+    if (v instanceof Date) {
+      plain[k] = v.toISOString();
+    } else {
+      plain[k] = v;
+    }
+  }
+  return plain;
+}
+
+function sanitizeSqliteParam(v: unknown): string | number | bigint | Uint8Array | null {
+  if (v === undefined || v === null) return null;
+  if (typeof v === "boolean") return v ? 1 : 0;
+  if (v instanceof Date) return v.toISOString();
+  if (typeof v === "number" || typeof v === "string" || typeof v === "bigint") return v;
+  if (v instanceof Uint8Array) return v;
+  return JSON.stringify(v);
+}
+
+function sanitizePgParam(v: unknown): unknown {
+  if (v === undefined) return null;
+  return v;
+}
+
+function wrapPgQueryable(runner: Pick<Pool | PoolClient, "query">): DbClient {
+  return {
+    isPostgres: true,
+    async queryAll<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+      const res = await runner.query(
+        convertPlaceholdersToPg(sql),
+        params.map(sanitizePgParam)
+      );
+      return res.rows.map((r) => normalizeRow(r as Record<string, unknown>)) as T[];
+    },
+    async queryOne<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+      const res = await runner.query(
+        convertPlaceholdersToPg(sql),
+        params.map(sanitizePgParam)
+      );
+      return res.rows[0]
+        ? (normalizeRow(res.rows[0] as Record<string, unknown>) as T)
+        : undefined;
+    },
+    async execute(sql: string, params: unknown[] = []) {
+      const res = await runner.query(
+        convertPlaceholdersToPg(sql),
+        params.map(sanitizePgParam)
+      );
+      return { changes: res.rowCount ?? 0 };
+    },
+  };
+}
+
+function resolveSqlitePath(): string {
   const configured = process.env.DATABASE_PATH;
   if (configured) {
     return path.isAbsolute(configured)
@@ -17,7 +109,7 @@ function resolveDbPath(): string {
   return path.join(process.cwd(), "data", "virsaghar.db");
 }
 
-function initializeSchema(db: DatabaseSync): void {
+function initializeSqliteSchema(db: DatabaseSync): void {
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
@@ -311,45 +403,122 @@ function initializeSchema(db: DatabaseSync): void {
   `);
 }
 
-export function getDb(): DatabaseSync {
-  const dbPath = resolveDbPath();
-  if (globalForDb.__virsaDb && globalForDb.__virsaDbPath === dbPath) {
-    return globalForDb.__virsaDb;
+async function getRawSqlite(): Promise<DatabaseSync> {
+  const dbPath = resolveSqlitePath();
+  if (globalForDb.__virsaSqliteDb && globalForDb.__virsaSqlitePath === dbPath) {
+    return globalForDb.__virsaSqliteDb;
   }
-
   const dir = path.dirname(dbPath);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
-
-  const db = new DatabaseSync(dbPath);
-  initializeSchema(db);
-  globalForDb.__virsaDb = db;
-  globalForDb.__virsaDbPath = dbPath;
+  const { DatabaseSync: SqliteSync } = await import("node:sqlite");
+  const db = new SqliteSync(dbPath);
+  initializeSqliteSchema(db);
+  globalForDb.__virsaSqliteDb = db;
+  globalForDb.__virsaSqlitePath = dbPath;
   return db;
 }
 
-export function withTransaction<T>(fn: (db: DatabaseSync) => T): T {
-  const db = getDb();
-  db.exec("BEGIN IMMEDIATE");
+async function getRawPgPool(): Promise<Pool> {
+  const url = process.env.DATABASE_URL!;
+  if (globalForDb.__virsaPgPool && globalForDb.__virsaPgUrl === url) {
+    return globalForDb.__virsaPgPool;
+  }
+  const { Pool: PgPool } = await import("pg");
+  const isLocal = url.includes("localhost") || url.includes("127.0.0.1");
+  const pool = new PgPool({
+    connectionString: url,
+    max: 5,
+    ssl: isLocal ? false : { rejectUnauthorized: false },
+  });
+  globalForDb.__virsaPgPool = pool;
+  globalForDb.__virsaPgUrl = url;
+  return pool;
+}
+
+export function isPostgresMode(): boolean {
+  return Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.trim());
+}
+
+export async function getDb(): Promise<DbClient> {
+  if (isPostgresMode()) {
+    const pool = await getRawPgPool();
+    return wrapPgQueryable(pool);
+  }
+
+  const sqlite = await getRawSqlite();
+  return {
+    isPostgres: false,
+    async queryAll<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+      const clean = params.map(sanitizeSqliteParam);
+      const rows = sqlite.prepare(sql).all(...clean) as Record<string, unknown>[];
+      return rows.map(normalizeRow) as T[];
+    },
+    async queryOne<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+      const clean = params.map(sanitizeSqliteParam);
+      const row = sqlite.prepare(sql).get(...clean) as Record<string, unknown> | undefined;
+      return row ? (normalizeRow(row) as T) : undefined;
+    },
+    async execute(sql: string, params: unknown[] = []) {
+      const clean = params.map(sanitizeSqliteParam);
+      const res = sqlite.prepare(sql).run(...clean);
+      return { changes: Number(res.changes ?? 0) };
+    },
+  };
+}
+
+export async function withTransaction<T>(
+  fn: (tx: DbClient) => Promise<T>
+): Promise<T> {
+  if (isPostgresMode()) {
+    const pool = await getRawPgPool();
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await fn(wrapPgQueryable(client));
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  const sqlite = await getRawSqlite();
+  const client: DbClient = {
+    isPostgres: false,
+    async queryAll<U = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+      const rows = sqlite
+        .prepare(sql)
+        .all(...params.map(sanitizeSqliteParam)) as Record<string, unknown>[];
+      return rows.map(normalizeRow) as U[];
+    },
+    async queryOne<U = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+      const row = sqlite
+        .prepare(sql)
+        .get(...params.map(sanitizeSqliteParam)) as Record<string, unknown> | undefined;
+      return row ? (normalizeRow(row) as U) : undefined;
+    },
+    async execute(sql: string, params: unknown[] = []) {
+      const res = sqlite.prepare(sql).run(...params.map(sanitizeSqliteParam));
+      return { changes: Number(res.changes ?? 0) };
+    },
+  };
+
+  sqlite.exec("BEGIN IMMEDIATE");
   try {
-    const result = fn(db);
-    db.exec("COMMIT");
+    const result = await fn(client);
+    sqlite.exec("COMMIT");
     return result;
   } catch (error) {
     try {
-      db.exec("ROLLBACK");
+      sqlite.exec("ROLLBACK");
     } catch {
-      // ignore rollback failure if already rolled back
+      // ignore
     }
     throw error;
-  }
-}
-
-export function resetDbForTests(): void {
-  if (globalForDb.__virsaDb) {
-    globalForDb.__virsaDb.close();
-    globalForDb.__virsaDb = undefined;
-    globalForDb.__virsaDbPath = undefined;
   }
 }

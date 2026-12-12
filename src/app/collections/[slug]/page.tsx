@@ -16,8 +16,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const categories = getCategories();
-  const collections = getCollections();
+  const categories = await getCategories();
+  const collections = await getCollections();
   const cat = categories.find((c) => c.slug === slug);
   const col = collections.find((c) => c.slug === slug);
   const title = cat?.name || col?.name || "Collection";
@@ -35,9 +35,9 @@ export default async function CollectionSlugPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const categories = getCategories();
-  const collections = getCollections();
-  const colours = getAvailableColours();
+  const categories = await getCategories();
+  const collections = await getCollections();
+  const colours = await getAvailableColours();
 
   const cat = categories.find((c) => c.slug === slug);
   const col = collections.find((c) => c.slug === slug);
@@ -46,7 +46,7 @@ export default async function CollectionSlugPage({
     notFound();
   }
 
-  const { products } = queryProducts({
+  const { products } = await queryProducts({
     categorySlug: cat ? cat.slug : undefined,
     collectionSlug: col ? col.slug : undefined,
     limit: 100,

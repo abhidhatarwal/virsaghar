@@ -18,16 +18,17 @@ export async function POST(req: Request) {
     );
   }
 
-  const db = getDb();
-  db.prepare(
+  const db = await getDb();
+  await db.execute(
     `INSERT INTO back_in_stock_requests (id, product_id, variant_id, email, phone)
-     VALUES (?, ?, ?, ?, ?)`
-  ).run(
-    crypto.randomUUID(),
-    body.productId,
-    body.variantId,
-    email,
-    body.phone?.trim() || null
+     VALUES (?, ?, ?, ?, ?)`,
+    [
+      crypto.randomUUID(),
+      body.productId,
+      body.variantId,
+      email,
+      body.phone?.trim() || null,
+    ]
   );
 
   return NextResponse.json({

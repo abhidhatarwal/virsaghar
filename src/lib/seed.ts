@@ -3,680 +3,698 @@ import { getDb, withTransaction } from "./db";
 import { hashPassword } from "./auth";
 import { DEFAULT_SITE_SETTINGS } from "./settings";
 
-const globalForSeed = globalThis as unknown as { __virsaSeeded?: boolean };
+const globalForSeed = globalThis as unknown as {
+  __virsaSeeded?: boolean;
+  __virsaSeedPromise?: Promise<void>;
+};
 
-export function ensureSeeded(): void {
+export async function ensureSeeded(): Promise<void> {
   if (globalForSeed.__virsaSeeded) return;
-
-  const db = getDb();
-  const existingProducts = db
-    .prepare("SELECT COUNT(*) as cnt FROM products")
-    .get() as { cnt: number };
-
-  // Ensure site settings exist
-  const settingsRow = db
-    .prepare("SELECT key FROM site_settings WHERE key = 'main'")
-    .get();
-  if (!settingsRow) {
-    db.prepare(
-      "INSERT INTO site_settings (key, value_json) VALUES ('main', ?)"
-    ).run(JSON.stringify(DEFAULT_SITE_SETTINGS));
-  }
-
-  // Ensure default admin exists
-  const adminEmail = process.env.ADMIN_SEED_EMAIL || "admin@virsaghar.in";
-  const adminPass = process.env.ADMIN_SEED_PASSWORD || "ChangeMe@Virsa2026!";
-  const existingAdmin = db
-    .prepare("SELECT id FROM users WHERE email = ?")
-    .get(adminEmail);
-  if (!existingAdmin) {
-    db.prepare(
-      `INSERT INTO users (id, email, phone, full_name, password_hash, role, email_verified, is_active)
-       VALUES (?, ?, ?, ?, ?, 'admin', 1, 1)`
-    ).run(
-      "usr-admin-1",
-      adminEmail,
-      "+919800000000",
-      "Virsa Ghar Administrator",
-      hashPassword(adminPass)
-    );
-  }
-
-  if (existingProducts.cnt > 0) {
-    globalForSeed.__virsaSeeded = true;
+  if (globalForSeed.__virsaSeedPromise) {
+    await globalForSeed.__virsaSeedPromise;
     return;
   }
 
-  withTransaction((tx) => {
-    // Seed demo customer
-    const demoCustEmail = "ananya.gill@example.com";
-    const existingCust = tx
-      .prepare("SELECT id FROM users WHERE email = ?")
-      .get(demoCustEmail);
-    if (!existingCust) {
-      tx.prepare(
+  globalForSeed.__virsaSeedPromise = (async () => {
+    const db = await getDb();
+
+    const settingsRow = await db.queryOne("SELECT key FROM site_settings WHERE key = 'main'");
+    if (!settingsRow) {
+      await db.execute(
+        "INSERT INTO site_settings (key, value_json) VALUES ('main', ?) ON CONFLICT (key) DO NOTHING",
+        [JSON.stringify(DEFAULT_SITE_SETTINGS)]
+      );
+    }
+
+    const adminEmail = process.env.ADMIN_SEED_EMAIL || "admin@virsaghar.in";
+    const adminPass = process.env.ADMIN_SEED_PASSWORD || "ChangeMe@Virsa2026!";
+    const existingAdmin = await db.queryOne("SELECT id FROM users WHERE email = ?", [
+      adminEmail,
+    ]);
+    if (!existingAdmin) {
+      await db.execute(
         `INSERT INTO users (id, email, phone, full_name, password_hash, role, email_verified, is_active)
-         VALUES (?, ?, ?, ?, ?, 'customer', 1, 1)`
-      ).run(
-        "usr-cust-demo",
+         VALUES (?, ?, ?, ?, ?, 'admin', TRUE, TRUE)
+         ON CONFLICT (email) DO NOTHING`,
+        [
+          "usr-admin-1",
+          adminEmail,
+          "+919800000000",
+          "Virsa Ghar Administrator",
+          hashPassword(adminPass),
+        ]
+      );
+    }
+
+    const existingProducts = await db.queryOne<{ cnt: number | string }>(
+      "SELECT COUNT(*) as cnt FROM products"
+    );
+    if (Number(existingProducts?.cnt ?? 0) > 0) {
+      globalForSeed.__virsaSeeded = true;
+      return;
+    }
+
+    await withTransaction(async (tx) => {
+      const demoCustEmail = "ananya.gill@example.com";
+      const existingCust = await tx.queryOne("SELECT id FROM users WHERE email = ?", [
         demoCustEmail,
-        "+919815000001",
-        "Ananya Gill",
-        hashPassword("VirsaCustomer@2026")
-      );
-      tx.prepare(
-        `INSERT INTO addresses (id, user_id, label, full_name, phone, house_flat, street_locality, landmark, city, state, pin_code, is_default)
-         VALUES (?, ?, 'Home', ?, ?, ?, ?, ?, ?, ?, ?, 1)`
-      ).run(
-        "addr-demo-1",
-        "usr-cust-demo",
-        "Ananya Gill",
-        "+919815000001",
-        "House 42, Sector 9",
-        "Madhya Marg",
-        "Near Rose Garden",
-        "Chandigarh",
-        "Chandigarh",
-        "160009"
-      );
-    }
-
-    // Categories (6 homepage tiles)
-    const categories = [
-      {
-        id: "cat-phulkari",
-        slug: "phulkari-juttis",
-        name: "Phulkari Juttis",
-        description: "Geometric silk threadwork celebrating Punjabi textile heritage.",
-        image_url: "/images/demo/cat-phulkari.jpg",
-        sort_order: 1,
-      },
-      {
-        id: "cat-embroidered",
-        slug: "embroidered-juttis",
-        name: "Embroidered Juttis",
-        description: "Intricate tilla, zari and botanical motifs for timeless elegance.",
-        image_url: "/images/demo/prod-gold-tilla.jpg",
-        sort_order: 2,
-      },
-      {
-        id: "cat-traditional",
-        slug: "traditional-juttis",
-        name: "Traditional Juttis",
-        description: "Classic silhouettes inspired by Bareta's generational footwear legacy.",
-        image_url: "/images/demo/prod-maroon-phulkari.jpg",
-        sort_order: 3,
-      },
-      {
-        id: "cat-designer",
-        slug: "designer-juttis",
-        name: "Designer Juttis",
-        description: "Contemporary Punjabi aesthetics tailored for modern ethnic wardrobes.",
-        image_url: "/images/demo/prod-midnight-zari.jpg",
-        sort_order: 4,
-      },
-      {
-        id: "cat-wedding",
-        slug: "wedding-juttis",
-        name: "Wedding Juttis",
-        description: "Regal bridal & baraat pairs finished in zardozi, velvet and pearl accents.",
-        image_url: "/images/demo/prod-crimson-bridal.jpg",
-        sort_order: 5,
-      },
-      {
-        id: "cat-everyday",
-        slug: "everyday-juttis",
-        name: "Everyday Juttis",
-        description: "Understated tones and cushioned profiles designed for effortless daily wear.",
-        image_url: "/images/demo/prod-sand-everyday.jpg",
-        sort_order: 6,
-      },
-    ];
-
-    for (const c of categories) {
-      tx.prepare(
-        `INSERT OR IGNORE INTO categories (id, slug, name, description, image_url, sort_order, is_active)
-         VALUES (?, ?, ?, ?, ?, ?, 1)`
-      ).run(c.id, c.slug, c.name, c.description, c.image_url, c.sort_order);
-    }
-
-    // Collections & Occasions
-    const collections = [
-      {
-        id: "col-festive",
-        slug: "festive",
-        name: "Festive Collection",
-        subtitle: "Rang & Riwayat for Seasonal Celebrations",
-        description:
-          "Luminous gold tilla, silk threads and rich jewel tones made for Diwali, Lohri, Baisakhi and family gatherings.",
-        image_url: "/images/demo/prod-emerald-velvet.jpg",
-        type: "collection",
-        sort_order: 1,
-      },
-      {
-        id: "col-wedding",
-        slug: "wedding",
-        name: "Wedding Collection",
-        subtitle: "Heirloom Silhouettes for the Big Day",
-        description:
-          "Bridal crimsons, champagne pearls and regal zardozi expressions crafted for Anand Karaj, Pheras and receptions.",
-        image_url: "/images/demo/prod-crimson-bridal.jpg",
-        type: "collection",
-        sort_order: 2,
-      },
-      {
-        id: "col-everyday",
-        slug: "everyday",
-        name: "Everyday Collection",
-        subtitle: "Quiet Luxury for Modern Wardrobes",
-        description:
-          "Breathable neutrals and refined minimalist embroidery that pair seamlessly with kurtas, linen and denim.",
-        image_url: "/images/demo/prod-sand-everyday.jpg",
-        type: "collection",
-        sort_order: 3,
-      },
-      {
-        id: "col-heritage",
-        slug: "heritage",
-        name: "Heritage Collection",
-        subtitle: "Rooted in Bareta, Mansa",
-        description:
-          "Our signature tribute to Punjab's timeless jutti artistry, bringing classic proportions into contemporary wardrobes.",
-        image_url: "/images/demo/cultural-banner.jpg",
-        type: "heritage",
-        sort_order: 4,
-      },
-      {
-        id: "occ-weddings",
-        slug: "weddings-celebrations",
-        name: "Weddings & Celebrations",
-        subtitle: "Bridal & Trousseau Edit",
-        description: "Curated statement juttis for brides, bridesmaids and wedding guests.",
-        image_url: "/images/demo/prod-crimson-bridal.jpg",
-        type: "occasion",
-        sort_order: 5,
-      },
-      {
-        id: "occ-festive",
-        slug: "festive-moments",
-        name: "Festive Moments",
-        subtitle: "Mehndi, Sangeet & Gatherings",
-        description: "Vibrant phulkari and jewel-toned velvet pairs for celebratory evenings.",
-        image_url: "/images/demo/prod-emerald-velvet.jpg",
-        type: "occasion",
-        sort_order: 6,
-      },
-      {
-        id: "occ-everyday",
-        slug: "everyday-elegance",
-        name: "Everyday Elegance",
-        subtitle: "Workdays & Brunches",
-        description: "Subtle sand, ivory and rose juttis made for graceful daily comfort.",
-        image_url: "/images/demo/prod-sand-everyday.jpg",
-        type: "occasion",
-        sort_order: 7,
-      },
-      {
-        id: "occ-special",
-        slug: "special-occasions",
-        name: "Special Occasions",
-        subtitle: "Evening Soirées & Gifting",
-        description: "Refined velvet and metallic zari pairs curated for memorable evenings.",
-        image_url: "/images/demo/prod-midnight-zari.jpg",
-        type: "occasion",
-        sort_order: 8,
-      },
-    ];
-
-    for (const col of collections) {
-      tx.prepare(
-        `INSERT OR IGNORE INTO collections (id, slug, name, subtitle, description, image_url, type, sort_order, is_active)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`
-      ).run(
-        col.id,
-        col.slug,
-        col.name,
-        col.subtitle,
-        col.description,
-        col.image_url,
-        col.type,
-        col.sort_order
-      );
-    }
-
-    // 8 Distinct Demo Products (clearly flagged is_demo = 1)
-    const demoProducts = [
-      {
-        id: "prd-1",
-        slug: "riwayat-maroon-phulkari-jutti",
-        sku: "VG-PHU-001",
-        name: "Riwayat Maroon Phulkari Jutti",
-        short_description:
-          "Demo catalog item — Deep maroon base with geometric antique gold and ivory phulkari threadwork.",
-        description:
-          "Inspired by heirloom Bagh and Phulkari textiles of rural Punjab, the Riwayat Maroon Phulkari Jutti pairs a rich muted maroon upper with crisp geometric thread embroidery. Note: This is a seeded demonstration product for store setup.",
-        craftsmanship_details:
-          "Detailed geometric thread pattern with cushioned insole and curved Punjabi jutti silhouette. Replace with verified workshop specifications prior to launch.",
-        material_care:
-          "Store in breathable cotton bag away from moisture. Wipe gently with a soft dry cloth.",
-        size_fit_notes:
-          "True to standard Indian footwear sizing. Contact WhatsApp sizing support if you have a wider forefoot.",
-        category_id: "cat-phulkari",
-        selling_price_inr: 2890,
-        original_price_inr: 3490,
-        is_featured: 1,
-        is_bestseller: 1,
-        is_new_arrival: 0,
-        seo_title: "Riwayat Maroon Phulkari Jutti | VIRSA GHAR",
-        seo_description:
-          "Shop Riwayat Maroon Phulkari Jutti inspired by traditional Punjabi craftsmanship at VIRSA GHAR.",
-        published_at: "2026-11-20T10:00:00Z",
-        collections: ["col-festive", "col-heritage", "occ-festive"],
-        colour_name: "Maroon",
-        colour_hex: "#762F38",
-        images: [
-          { url: "/images/demo/prod-maroon-phulkari.jpg", view_type: "main", alt: "Riwayat Maroon Phulkari Jutti front 3/4 view" },
-          { url: "/images/demo/cat-phulkari.jpg", view_type: "alternate", alt: "Riwayat Maroon Phulkari Jutti styled on ivory linen" },
-          { url: "/images/demo/hero-editorial.jpg", view_type: "lifestyle", alt: "Riwayat Maroon Phulkari Jutti sandstone editorial view" },
-          { url: "/images/demo/heritage-craft.jpg", view_type: "detail", alt: "Thread and craftsmanship inspiration detail" },
-        ],
-      },
-      {
-        id: "prd-2",
-        slug: "sohna-champagne-tilla-jutti",
-        sku: "VG-EMB-002",
-        name: "Sohna Champagne Tilla Jutti",
-        short_description:
-          "Demo catalog item — Warm champagne ivory upper accented with antique gold tilla floral motifs.",
-        description:
-          "A luminous study in restraint, the Sohna Champagne Tilla Jutti features fine gold-toned metallic threadwork along the vamp and heel counter. Designed to move effortlessly from morning ceremonies to evening receptions.",
-        craftsmanship_details:
-          "Fine floral tilla motif embroidery with padded footbed. Update with verified artisan provenance before going live.",
-        material_care:
-          "Avoid perfume or water contact directly on metallic threadwork. Store flat inside the dust pouch.",
-        size_fit_notes: "Standard Indian fit across sizes 3 to 10.",
-        category_id: "cat-embroidered",
-        selling_price_inr: 3190,
-        original_price_inr: null,
-        is_featured: 1,
-        is_bestseller: 1,
-        is_new_arrival: 1,
-        seo_title: "Sohna Champagne Tilla Jutti | VIRSA GHAR",
-        seo_description:
-          "Discover Sohna Champagne Tilla Punjabi Jutti with antique gold detailing at VIRSA GHAR.",
-        published_at: "2026-12-08T10:00:00Z",
-        collections: ["col-wedding", "col-festive", "occ-weddings"],
-        colour_name: "Golden",
-        colour_hex: "#B3945D",
-        images: [
-          { url: "/images/demo/prod-gold-tilla.jpg", view_type: "main", alt: "Sohna Champagne Tilla Jutti studio view" },
-          { url: "/images/demo/prod-ivory-pearl.jpg", view_type: "alternate", alt: "Sohna Champagne Tilla Jutti alternate top angle" },
-          { url: "/images/demo/cultural-banner.jpg", view_type: "lifestyle", alt: "Sohna Champagne Tilla Jutti styled with phulkari drape" },
-        ],
-      },
-      {
-        id: "prd-3",
-        slug: "mehfil-crimson-bridal-jutti",
-        sku: "VG-WED-003",
-        name: "Mehfil Crimson Bridal Jutti",
-        short_description:
-          "Demo catalog item — Rich bridal crimson silk upper detailed with antique gold zardozi and seed pearls.",
-        description:
-          "Created for celebrations that linger in memory, the Mehfil Crimson Bridal Jutti pairs ceremonial crimson tones with antique gold embroidery and subtle pearl highlights.",
-        craftsmanship_details:
-          "Multi-layered bridal embroidery with cushioned heel support for long wedding festivities.",
-        material_care:
-          "Keep wrapped in tissue inside the box to protect delicate pearl accents.",
-        size_fit_notes: "Available in Indian sizes 3 to 10.",
-        category_id: "cat-wedding",
-        selling_price_inr: 3890,
-        original_price_inr: 4490,
-        is_featured: 1,
-        is_bestseller: 1,
-        is_new_arrival: 1,
-        seo_title: "Mehfil Crimson Bridal Jutti | VIRSA GHAR",
-        seo_description:
-          "Shop bridal crimson Punjabi juttis with zardozi and pearl styling at VIRSA GHAR.",
-        published_at: "2026-12-10T10:00:00Z",
-        collections: ["col-wedding", "occ-weddings", "occ-festive"],
-        colour_name: "Red",
-        colour_hex: "#8E2B34",
-        images: [
-          { url: "/images/demo/prod-crimson-bridal.jpg", view_type: "main", alt: "Mehfil Crimson Bridal Jutti 3/4 editorial view" },
-          { url: "/images/demo/prod-maroon-phulkari.jpg", view_type: "alternate", alt: "Mehfil Crimson Bridal Jutti angle detail" },
-        ],
-      },
-      {
-        id: "prd-4",
-        slug: "bagh-emerald-velvet-jutti",
-        sku: "VG-DES-004",
-        name: "Bagh Emerald Velvet Jutti",
-        short_description:
-          "Demo catalog item — Deep forest emerald velvet finished with subtle antique gold dabka motifs.",
-        description:
-          "A jewel-toned expression suited for Mehndi mornings and winter festive evenings, uniting plush emerald velvet with balanced antique gold detailing.",
-        craftsmanship_details:
-          "Velvet upper with interior lining and cushioned sole.",
-        material_care:
-          "Brush velvet lightly in one direction with a dry soft-bristle brush.",
-        size_fit_notes: "True to size. Half-size up recommended for wide feet.",
-        category_id: "cat-designer",
-        selling_price_inr: 3290,
-        original_price_inr: 3790,
-        is_featured: 1,
-        is_bestseller: 1,
-        is_new_arrival: 0,
-        seo_title: "Bagh Emerald Velvet Jutti | VIRSA GHAR",
-        seo_description:
-          "Emerald velvet Punjabi juttis with antique gold motifs for Mehndi and festive wear.",
-        published_at: "2026-11-28T10:00:00Z",
-        collections: ["col-festive", "occ-festive", "occ-special"],
-        colour_name: "Green",
-        colour_hex: "#2D4F3E",
-        images: [
-          { url: "/images/demo/prod-emerald-velvet.jpg", view_type: "main", alt: "Bagh Emerald Velvet Jutti on cream linen" },
-          { url: "/images/demo/cultural-banner.jpg", view_type: "alternate", alt: "Bagh Emerald Velvet Jutti festive styling" },
-        ],
-      },
-      {
-        id: "prd-5",
-        slug: "bareta-sand-classic-jutti",
-        sku: "VG-EVD-005",
-        name: "Bareta Sand Classic Jutti",
-        short_description:
-          "Demo catalog item — Warm sandstone beige upper with understated ivory contrast stitching.",
-        description:
-          "Named in homage to Bareta village in Mansa, Punjab, this quiet everyday silhouette celebrates clean proportions and neutral tones made to complement daily wardrobes.",
-        craftsmanship_details:
-          "Minimalist tonal stitching with cushioned comfort footbed.",
-        material_care:
-          "Wipe with a clean damp cloth and air dry away from direct sunlight.",
-        size_fit_notes: "Relaxed everyday fit in sizes 3 to 10.",
-        category_id: "cat-everyday",
-        selling_price_inr: 2290,
-        original_price_inr: null,
-        is_featured: 0,
-        is_bestseller: 1,
-        is_new_arrival: 0,
-        seo_title: "Bareta Sand Classic Jutti | VIRSA GHAR",
-        seo_description:
-          "Everyday beige and sand Punjabi juttis inspired by Bareta heritage.",
-        published_at: "2026-11-15T10:00:00Z",
-        collections: ["col-everyday", "col-heritage", "occ-everyday"],
-        colour_name: "Beige",
-        colour_hex: "#CBB89D",
-        images: [
-          { url: "/images/demo/prod-sand-everyday.jpg", view_type: "main", alt: "Bareta Sand Classic Jutti on sandstone" },
-          { url: "/images/demo/prod-ivory-pearl.jpg", view_type: "alternate", alt: "Bareta Sand Classic Jutti side profile" },
-        ],
-      },
-      {
-        id: "prd-6",
-        slug: "noor-ivory-pearl-jutti",
-        sku: "VG-TRD-006",
-        name: "Noor Ivory Pearl Jutti",
-        short_description:
-          "Demo catalog item — Raw-silk ivory upper detailed with miniature pearls and antique gold beads.",
-        description:
-          "Soft, luminous and timeless, the Noor Ivory Pearl Jutti brings graceful restraint to daytime weddings, Anand Karaj ceremonies and milestone celebrations.",
-        craftsmanship_details:
-          "Delicate pearl and gold bead placement over ivory silk-finish upper.",
-        material_care: "Store separately in soft pouch; spot clean only.",
-        size_fit_notes: "Standard Indian footwear sizing.",
-        category_id: "cat-traditional",
-        selling_price_inr: 3490,
-        original_price_inr: 3990,
-        is_featured: 1,
-        is_bestseller: 1,
-        is_new_arrival: 1,
-        seo_title: "Noor Ivory Pearl Jutti | VIRSA GHAR",
-        seo_description:
-          "Ivory raw-silk Punjabi juttis with pearl detailing for daytime weddings.",
-        published_at: "2026-12-09T10:00:00Z",
-        collections: ["col-wedding", "col-heritage", "occ-weddings"],
-        colour_name: "Multicolour",
-        colour_hex: "#EAE2D3",
-        images: [
-          { url: "/images/demo/prod-ivory-pearl.jpg", view_type: "main", alt: "Noor Ivory Pearl Jutti top studio view" },
-          { url: "/images/demo/prod-gold-tilla.jpg", view_type: "alternate", alt: "Noor Ivory Pearl Jutti paired angle" },
-        ],
-      },
-      {
-        id: "prd-7",
-        slug: "gulab-blush-floral-jutti",
-        sku: "VG-EMB-007",
-        name: "Gulab Blush Floral Jutti",
-        short_description:
-          "Demo catalog item — Muted dusty rose pink upper with botanical silk thread embroidery.",
-        description:
-          "Soft dusty rose meets delicate botanical embroidery in a romantic silhouette suited for sangeet afternoons, festive brunches and thoughtful gifting.",
-        craftsmanship_details: "Botanical silk thread embroidery on muted rose base.",
-        material_care: "Keep dry and store in included cotton dust bag.",
-        size_fit_notes: "Standard Indian fit.",
-        category_id: "cat-embroidered",
-        selling_price_inr: 2790,
-        original_price_inr: null,
-        is_featured: 0,
-        is_bestseller: 0,
-        is_new_arrival: 1,
-        seo_title: "Gulab Blush Floral Jutti | VIRSA GHAR",
-        seo_description:
-          "Dusty rose floral embroidered Punjabi juttis at VIRSA GHAR.",
-        published_at: "2026-12-11T10:00:00Z",
-        collections: ["col-festive", "col-everyday", "occ-everyday", "occ-festive"],
-        colour_name: "Pink",
-        colour_hex: "#C9989E",
-        images: [
-          { url: "/images/demo/prod-blush-floral.jpg", view_type: "main", alt: "Gulab Blush Floral Jutti on cream linen" },
-          { url: "/images/demo/prod-ivory-pearl.jpg", view_type: "alternate", alt: "Gulab Blush Floral Jutti alternate view" },
-        ],
-      },
-      {
-        id: "prd-8",
-        slug: "raat-charcoal-zari-jutti",
-        sku: "VG-DES-008",
-        name: "Raat Charcoal Zari Jutti",
-        short_description:
-          "Demo catalog item — Deep charcoal-black velvet finished with geometric antique gold zari lines.",
-        description:
-          "Architectural yet rooted in tradition, the Raat Charcoal Zari Jutti pairs rich black velvet with crisp antique gold zari work for evening celebrations.",
-        craftsmanship_details: "Charcoal velvet with structured geometric zari motif.",
-        material_care: "Dry brush gently; keep away from moisture.",
-        size_fit_notes: "Available in sizes 3 to 10.",
-        category_id: "cat-designer",
-        selling_price_inr: 3090,
-        original_price_inr: 3590,
-        is_featured: 0,
-        is_bestseller: 0,
-        is_new_arrival: 1,
-        seo_title: "Raat Charcoal Zari Jutti | VIRSA GHAR",
-        seo_description:
-          "Black velvet Punjabi juttis with antique gold zari work at VIRSA GHAR.",
-        published_at: "2026-12-07T10:00:00Z",
-        collections: ["col-festive", "occ-special"],
-        colour_name: "Black",
-        colour_hex: "#26231F",
-        images: [
-          { url: "/images/demo/prod-midnight-zari.jpg", view_type: "main", alt: "Raat Charcoal Zari Jutti studio shot" },
-          { url: "/images/demo/prod-emerald-velvet.jpg", view_type: "alternate", alt: "Raat Charcoal Zari Jutti velvet detail" },
-        ],
-      },
-    ];
-
-    const sizes = ["3", "4", "5", "6", "7", "8", "9", "10"];
-
-    for (const p of demoProducts) {
-      tx.prepare(
-        `INSERT INTO products (
-          id, slug, sku, name, short_description, description,
-          craftsmanship_details, material_care, size_fit_notes,
-          category_id, selling_price_inr, original_price_inr,
-          is_featured, is_bestseller, is_new_arrival, is_available, is_demo,
-          seo_title, seo_description, published_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?)`
-      ).run(
-        p.id,
-        p.slug,
-        p.sku,
-        p.name,
-        p.short_description,
-        p.description,
-        p.craftsmanship_details,
-        p.material_care,
-        p.size_fit_notes,
-        p.category_id,
-        p.selling_price_inr,
-        p.original_price_inr,
-        p.is_featured,
-        p.is_bestseller,
-        p.is_new_arrival,
-        p.seo_title,
-        p.seo_description,
-        p.published_at
-      );
-
-      for (const colId of p.collections) {
-        tx.prepare(
-          "INSERT OR IGNORE INTO product_collections (product_id, collection_id) VALUES (?, ?)"
-        ).run(p.id, colId);
+      ]);
+      if (!existingCust) {
+        await tx.execute(
+          `INSERT INTO users (id, email, phone, full_name, password_hash, role, email_verified, is_active)
+           VALUES (?, ?, ?, ?, ?, 'customer', TRUE, TRUE)
+           ON CONFLICT (email) DO NOTHING`,
+          [
+            "usr-cust-demo",
+            demoCustEmail,
+            "+919815000001",
+            "Ananya Gill",
+            hashPassword("VirsaCustomer@2026"),
+          ]
+        );
+        await tx.execute(
+          `INSERT INTO addresses (id, user_id, label, full_name, phone, house_flat, street_locality, landmark, city, state, pin_code, is_default)
+           VALUES (?, ?, 'Home', ?, ?, ?, ?, ?, ?, ?, ?, TRUE)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            "addr-demo-1",
+            "usr-cust-demo",
+            "Ananya Gill",
+            "+919815000001",
+            "House 42, Sector 9",
+            "Madhya Marg",
+            "Near Rose Garden",
+            "Chandigarh",
+            "Chandigarh",
+            "160009",
+          ]
+        );
       }
 
-      p.images.forEach((img, idx) => {
-        tx.prepare(
-          `INSERT INTO product_images (id, product_id, url, alt_text, view_type, sort_order)
-           VALUES (?, ?, ?, ?, ?, ?)`
-        ).run(
-          `${p.id}-img-${idx + 1}`,
-          p.id,
-          img.url,
-          img.alt,
-          img.view_type,
-          idx
+      const categories = [
+        {
+          id: "cat-phulkari",
+          slug: "phulkari-juttis",
+          name: "Phulkari Juttis",
+          description: "Geometric silk threadwork celebrating Punjabi textile heritage.",
+          image_url: "/images/demo/cat-phulkari.jpg",
+          sort_order: 1,
+        },
+        {
+          id: "cat-embroidered",
+          slug: "embroidered-juttis",
+          name: "Embroidered Juttis",
+          description: "Intricate tilla, zari and botanical motifs for timeless elegance.",
+          image_url: "/images/demo/prod-gold-tilla.jpg",
+          sort_order: 2,
+        },
+        {
+          id: "cat-traditional",
+          slug: "traditional-juttis",
+          name: "Traditional Juttis",
+          description: "Classic silhouettes inspired by Bareta's generational footwear legacy.",
+          image_url: "/images/demo/prod-maroon-phulkari.jpg",
+          sort_order: 3,
+        },
+        {
+          id: "cat-designer",
+          slug: "designer-juttis",
+          name: "Designer Juttis",
+          description: "Contemporary Punjabi aesthetics tailored for modern ethnic wardrobes.",
+          image_url: "/images/demo/prod-midnight-zari.jpg",
+          sort_order: 4,
+        },
+        {
+          id: "cat-wedding",
+          slug: "wedding-juttis",
+          name: "Wedding Juttis",
+          description: "Regal bridal & baraat pairs finished in zardozi, velvet and pearl accents.",
+          image_url: "/images/demo/prod-crimson-bridal.jpg",
+          sort_order: 5,
+        },
+        {
+          id: "cat-everyday",
+          slug: "everyday-juttis",
+          name: "Everyday Juttis",
+          description: "Understated tones and cushioned profiles designed for effortless daily wear.",
+          image_url: "/images/demo/prod-sand-everyday.jpg",
+          sort_order: 6,
+        },
+      ];
+
+      for (const c of categories) {
+        await tx.execute(
+          `INSERT INTO categories (id, slug, name, description, image_url, sort_order, is_active)
+           VALUES (?, ?, ?, ?, ?, ?, TRUE)
+           ON CONFLICT (id) DO NOTHING`,
+          [c.id, c.slug, c.name, c.description, c.image_url, c.sort_order]
         );
+      }
+
+      const collections = [
+        {
+          id: "col-festive",
+          slug: "festive",
+          name: "Festive Collection",
+          subtitle: "Rang & Riwayat for Seasonal Celebrations",
+          description:
+            "Luminous gold tilla, silk threads and rich jewel tones made for Diwali, Lohri, Baisakhi and family gatherings.",
+          image_url: "/images/demo/prod-emerald-velvet.jpg",
+          type: "collection",
+          sort_order: 1,
+        },
+        {
+          id: "col-wedding",
+          slug: "wedding",
+          name: "Wedding Collection",
+          subtitle: "Heirloom Silhouettes for the Big Day",
+          description:
+            "Bridal crimsons, champagne pearls and regal zardozi expressions crafted for Anand Karaj, Pheras and receptions.",
+          image_url: "/images/demo/prod-crimson-bridal.jpg",
+          type: "collection",
+          sort_order: 2,
+        },
+        {
+          id: "col-everyday",
+          slug: "everyday",
+          name: "Everyday Collection",
+          subtitle: "Quiet Luxury for Modern Wardrobes",
+          description:
+            "Breathable neutrals and refined minimalist embroidery that pair seamlessly with kurtas, linen and denim.",
+          image_url: "/images/demo/prod-sand-everyday.jpg",
+          type: "collection",
+          sort_order: 3,
+        },
+        {
+          id: "col-heritage",
+          slug: "heritage",
+          name: "Heritage Collection",
+          subtitle: "Rooted in Bareta, Mansa",
+          description:
+            "Our signature tribute to Punjab's timeless jutti artistry, bringing classic proportions into contemporary wardrobes.",
+          image_url: "/images/demo/cultural-banner.jpg",
+          type: "heritage",
+          sort_order: 4,
+        },
+        {
+          id: "occ-weddings",
+          slug: "weddings-celebrations",
+          name: "Weddings & Celebrations",
+          subtitle: "Bridal & Trousseau Edit",
+          description: "Curated statement juttis for brides, bridesmaids and wedding guests.",
+          image_url: "/images/demo/prod-crimson-bridal.jpg",
+          type: "occasion",
+          sort_order: 5,
+        },
+        {
+          id: "occ-festive",
+          slug: "festive-moments",
+          name: "Festive Moments",
+          subtitle: "Mehndi, Sangeet & Gatherings",
+          description: "Vibrant phulkari and jewel-toned velvet pairs for celebratory evenings.",
+          image_url: "/images/demo/prod-emerald-velvet.jpg",
+          type: "occasion",
+          sort_order: 6,
+        },
+        {
+          id: "occ-everyday",
+          slug: "everyday-elegance",
+          name: "Everyday Elegance",
+          subtitle: "Workdays & Brunches",
+          description: "Subtle sand, ivory and rose juttis made for graceful daily comfort.",
+          image_url: "/images/demo/prod-sand-everyday.jpg",
+          type: "occasion",
+          sort_order: 7,
+        },
+        {
+          id: "occ-special",
+          slug: "special-occasions",
+          name: "Special Occasions",
+          subtitle: "Evening Soirées & Gifting",
+          description: "Refined velvet and metallic zari pairs curated for memorable evenings.",
+          image_url: "/images/demo/prod-midnight-zari.jpg",
+          type: "occasion",
+          sort_order: 8,
+        },
+      ];
+
+      for (const col of collections) {
+        await tx.execute(
+          `INSERT INTO collections (id, slug, name, subtitle, description, image_url, type, sort_order, is_active)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, TRUE)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            col.id,
+            col.slug,
+            col.name,
+            col.subtitle,
+            col.description,
+            col.image_url,
+            col.type,
+            col.sort_order,
+          ]
+        );
+      }
+
+      const demoProducts = [
+        {
+          id: "prd-1",
+          slug: "riwayat-maroon-phulkari-jutti",
+          sku: "VG-PHU-001",
+          name: "Riwayat Maroon Phulkari Jutti",
+          short_description:
+            "Demo catalog item — Deep maroon base with geometric antique gold and ivory phulkari threadwork.",
+          description:
+            "Inspired by heirloom Bagh and Phulkari textiles of rural Punjab, the Riwayat Maroon Phulkari Jutti pairs a rich muted maroon upper with crisp geometric thread embroidery. Note: This is a seeded demonstration product for store setup.",
+          craftsmanship_details:
+            "Detailed geometric thread pattern with cushioned insole and curved Punjabi jutti silhouette. Replace with verified workshop specifications prior to launch.",
+          material_care:
+            "Store in breathable cotton bag away from moisture. Wipe gently with a soft dry cloth.",
+          size_fit_notes:
+            "True to standard Indian footwear sizing. Contact WhatsApp sizing support if you have a wider forefoot.",
+          category_id: "cat-phulkari",
+          selling_price_inr: 2890,
+          original_price_inr: 3490,
+          is_featured: true,
+          is_bestseller: true,
+          is_new_arrival: false,
+          seo_title: "Riwayat Maroon Phulkari Jutti | VIRSA GHAR",
+          seo_description:
+            "Shop Riwayat Maroon Phulkari Jutti inspired by traditional Punjabi craftsmanship at VIRSA GHAR.",
+          published_at: "2026-11-20T10:00:00Z",
+          collections: ["col-festive", "col-heritage", "occ-festive"],
+          colour_name: "Maroon",
+          colour_hex: "#762F38",
+          images: [
+            { url: "/images/demo/prod-maroon-phulkari.jpg", view_type: "main", alt: "Riwayat Maroon Phulkari Jutti front 3/4 view" },
+            { url: "/images/demo/cat-phulkari.jpg", view_type: "alternate", alt: "Riwayat Maroon Phulkari Jutti styled on ivory linen" },
+            { url: "/images/demo/hero-editorial.jpg", view_type: "lifestyle", alt: "Riwayat Maroon Phulkari Jutti sandstone editorial view" },
+            { url: "/images/demo/heritage-craft.jpg", view_type: "detail", alt: "Thread and craftsmanship inspiration detail" },
+          ],
+        },
+        {
+          id: "prd-2",
+          slug: "sohna-champagne-tilla-jutti",
+          sku: "VG-EMB-002",
+          name: "Sohna Champagne Tilla Jutti",
+          short_description:
+            "Demo catalog item — Warm champagne ivory upper accented with antique gold tilla floral motifs.",
+          description:
+            "A luminous study in restraint, the Sohna Champagne Tilla Jutti features fine gold-toned metallic threadwork along the vamp and heel counter. Designed to move effortlessly from morning ceremonies to evening receptions.",
+          craftsmanship_details:
+            "Fine floral tilla motif embroidery with padded footbed. Update with verified artisan provenance before going live.",
+          material_care:
+            "Avoid perfume or water contact directly on metallic threadwork. Store flat inside the dust pouch.",
+          size_fit_notes: "Standard Indian fit across sizes 3 to 10.",
+          category_id: "cat-embroidered",
+          selling_price_inr: 3190,
+          original_price_inr: null,
+          is_featured: true,
+          is_bestseller: true,
+          is_new_arrival: true,
+          seo_title: "Sohna Champagne Tilla Jutti | VIRSA GHAR",
+          seo_description:
+            "Discover Sohna Champagne Tilla Punjabi Jutti with antique gold detailing at VIRSA GHAR.",
+          published_at: "2026-12-08T10:00:00Z",
+          collections: ["col-wedding", "col-festive", "occ-weddings"],
+          colour_name: "Golden",
+          colour_hex: "#B3945D",
+          images: [
+            { url: "/images/demo/prod-gold-tilla.jpg", view_type: "main", alt: "Sohna Champagne Tilla Jutti studio view" },
+            { url: "/images/demo/prod-ivory-pearl.jpg", view_type: "alternate", alt: "Sohna Champagne Tilla Jutti alternate top angle" },
+            { url: "/images/demo/cultural-banner.jpg", view_type: "lifestyle", alt: "Sohna Champagne Tilla Jutti styled with phulkari drape" },
+          ],
+        },
+        {
+          id: "prd-3",
+          slug: "mehfil-crimson-bridal-jutti",
+          sku: "VG-WED-003",
+          name: "Mehfil Crimson Bridal Jutti",
+          short_description:
+            "Demo catalog item — Rich bridal crimson silk upper detailed with antique gold zardozi and seed pearls.",
+          description:
+            "Created for celebrations that linger in memory, the Mehfil Crimson Bridal Jutti pairs ceremonial crimson tones with antique gold embroidery and subtle pearl highlights.",
+          craftsmanship_details:
+            "Multi-layered bridal embroidery with cushioned heel support for long wedding festivities.",
+          material_care:
+            "Keep wrapped in tissue inside the box to protect delicate pearl accents.",
+          size_fit_notes: "Available in Indian sizes 3 to 10.",
+          category_id: "cat-wedding",
+          selling_price_inr: 3890,
+          original_price_inr: 4490,
+          is_featured: true,
+          is_bestseller: true,
+          is_new_arrival: true,
+          seo_title: "Mehfil Crimson Bridal Jutti | VIRSA GHAR",
+          seo_description:
+            "Shop bridal crimson Punjabi juttis with zardozi and pearl styling at VIRSA GHAR.",
+          published_at: "2026-12-10T10:00:00Z",
+          collections: ["col-wedding", "occ-weddings", "occ-festive"],
+          colour_name: "Red",
+          colour_hex: "#8E2B34",
+          images: [
+            { url: "/images/demo/prod-crimson-bridal.jpg", view_type: "main", alt: "Mehfil Crimson Bridal Jutti 3/4 editorial view" },
+            { url: "/images/demo/prod-maroon-phulkari.jpg", view_type: "alternate", alt: "Mehfil Crimson Bridal Jutti angle detail" },
+          ],
+        },
+        {
+          id: "prd-4",
+          slug: "bagh-emerald-velvet-jutti",
+          sku: "VG-DES-004",
+          name: "Bagh Emerald Velvet Jutti",
+          short_description:
+            "Demo catalog item — Deep forest emerald velvet finished with subtle antique gold dabka motifs.",
+          description:
+            "A jewel-toned expression suited for Mehndi mornings and winter festive evenings, uniting plush emerald velvet with balanced antique gold detailing.",
+          craftsmanship_details:
+            "Velvet upper with interior lining and cushioned sole.",
+          material_care:
+            "Brush velvet lightly in one direction with a dry soft-bristle brush.",
+          size_fit_notes: "True to size. Half-size up recommended for wide feet.",
+          category_id: "cat-designer",
+          selling_price_inr: 3290,
+          original_price_inr: 3790,
+          is_featured: true,
+          is_bestseller: true,
+          is_new_arrival: false,
+          seo_title: "Bagh Emerald Velvet Jutti | VIRSA GHAR",
+          seo_description:
+            "Emerald velvet Punjabi juttis with antique gold motifs for Mehndi and festive wear.",
+          published_at: "2026-11-28T10:00:00Z",
+          collections: ["col-festive", "occ-festive", "occ-special"],
+          colour_name: "Green",
+          colour_hex: "#2D4F3E",
+          images: [
+            { url: "/images/demo/prod-emerald-velvet.jpg", view_type: "main", alt: "Bagh Emerald Velvet Jutti on cream linen" },
+            { url: "/images/demo/cultural-banner.jpg", view_type: "alternate", alt: "Bagh Emerald Velvet Jutti festive styling" },
+          ],
+        },
+        {
+          id: "prd-5",
+          slug: "bareta-sand-classic-jutti",
+          sku: "VG-EVD-005",
+          name: "Bareta Sand Classic Jutti",
+          short_description:
+            "Demo catalog item — Warm sandstone beige upper with understated ivory contrast stitching.",
+          description:
+            "Named in homage to Bareta village in Mansa, Punjab, this quiet everyday silhouette celebrates clean proportions and neutral tones made to complement daily wardrobes.",
+          craftsmanship_details:
+            "Minimalist tonal stitching with cushioned comfort footbed.",
+          material_care:
+            "Wipe with a clean damp cloth and air dry away from direct sunlight.",
+          size_fit_notes: "Relaxed everyday fit in sizes 3 to 10.",
+          category_id: "cat-everyday",
+          selling_price_inr: 2290,
+          original_price_inr: null,
+          is_featured: false,
+          is_bestseller: true,
+          is_new_arrival: false,
+          seo_title: "Bareta Sand Classic Jutti | VIRSA GHAR",
+          seo_description:
+            "Everyday beige and sand Punjabi juttis inspired by Bareta heritage.",
+          published_at: "2026-11-15T10:00:00Z",
+          collections: ["col-everyday", "col-heritage", "occ-everyday"],
+          colour_name: "Beige",
+          colour_hex: "#CBB89D",
+          images: [
+            { url: "/images/demo/prod-sand-everyday.jpg", view_type: "main", alt: "Bareta Sand Classic Jutti on sandstone" },
+            { url: "/images/demo/prod-ivory-pearl.jpg", view_type: "alternate", alt: "Bareta Sand Classic Jutti side profile" },
+          ],
+        },
+        {
+          id: "prd-6",
+          slug: "noor-ivory-pearl-jutti",
+          sku: "VG-TRD-006",
+          name: "Noor Ivory Pearl Jutti",
+          short_description:
+            "Demo catalog item — Raw-silk ivory upper detailed with miniature pearls and antique gold beads.",
+          description:
+            "Soft, luminous and timeless, the Noor Ivory Pearl Jutti brings graceful restraint to daytime weddings, Anand Karaj ceremonies and milestone celebrations.",
+          craftsmanship_details:
+            "Delicate pearl and gold bead placement over ivory silk-finish upper.",
+          material_care: "Store separately in soft pouch; spot clean only.",
+          size_fit_notes: "Standard Indian footwear sizing.",
+          category_id: "cat-traditional",
+          selling_price_inr: 3490,
+          original_price_inr: 3990,
+          is_featured: true,
+          is_bestseller: true,
+          is_new_arrival: true,
+          seo_title: "Noor Ivory Pearl Jutti | VIRSA GHAR",
+          seo_description:
+            "Ivory raw-silk Punjabi juttis with pearl detailing for daytime weddings.",
+          published_at: "2026-12-09T10:00:00Z",
+          collections: ["col-wedding", "col-heritage", "occ-weddings"],
+          colour_name: "Multicolour",
+          colour_hex: "#EAE2D3",
+          images: [
+            { url: "/images/demo/prod-ivory-pearl.jpg", view_type: "main", alt: "Noor Ivory Pearl Jutti top studio view" },
+            { url: "/images/demo/prod-gold-tilla.jpg", view_type: "alternate", alt: "Noor Ivory Pearl Jutti paired angle" },
+          ],
+        },
+        {
+          id: "prd-7",
+          slug: "gulab-blush-floral-jutti",
+          sku: "VG-EMB-007",
+          name: "Gulab Blush Floral Jutti",
+          short_description:
+            "Demo catalog item — Muted dusty rose pink upper with botanical silk thread embroidery.",
+          description:
+            "Soft dusty rose meets delicate botanical embroidery in a romantic silhouette suited for sangeet afternoons, festive brunches and thoughtful gifting.",
+          craftsmanship_details: "Botanical silk thread embroidery on muted rose base.",
+          material_care: "Keep dry and store in included cotton dust bag.",
+          size_fit_notes: "Standard Indian fit.",
+          category_id: "cat-embroidered",
+          selling_price_inr: 2790,
+          original_price_inr: null,
+          is_featured: false,
+          is_bestseller: false,
+          is_new_arrival: true,
+          seo_title: "Gulab Blush Floral Jutti | VIRSA GHAR",
+          seo_description:
+            "Dusty rose floral embroidered Punjabi juttis at VIRSA GHAR.",
+          published_at: "2026-12-11T10:00:00Z",
+          collections: ["col-festive", "col-everyday", "occ-everyday", "occ-festive"],
+          colour_name: "Pink",
+          colour_hex: "#C9989E",
+          images: [
+            { url: "/images/demo/prod-blush-floral.jpg", view_type: "main", alt: "Gulab Blush Floral Jutti on cream linen" },
+            { url: "/images/demo/prod-ivory-pearl.jpg", view_type: "alternate", alt: "Gulab Blush Floral Jutti alternate view" },
+          ],
+        },
+        {
+          id: "prd-8",
+          slug: "raat-charcoal-zari-jutti",
+          sku: "VG-DES-008",
+          name: "Raat Charcoal Zari Jutti",
+          short_description:
+            "Demo catalog item — Deep charcoal-black velvet finished with geometric antique gold zari lines.",
+          description:
+            "Architectural yet rooted in tradition, the Raat Charcoal Zari Jutti pairs rich black velvet with crisp antique gold zari work for evening celebrations.",
+          craftsmanship_details: "Charcoal velvet with structured geometric zari motif.",
+          material_care: "Dry brush gently; keep away from moisture.",
+          size_fit_notes: "Available in sizes 3 to 10.",
+          category_id: "cat-designer",
+          selling_price_inr: 3090,
+          original_price_inr: 3590,
+          is_featured: false,
+          is_bestseller: false,
+          is_new_arrival: true,
+          seo_title: "Raat Charcoal Zari Jutti | VIRSA GHAR",
+          seo_description:
+            "Black velvet Punjabi juttis with antique gold zari work at VIRSA GHAR.",
+          published_at: "2026-12-07T10:00:00Z",
+          collections: ["col-festive", "occ-special"],
+          colour_name: "Black",
+          colour_hex: "#26231F",
+          images: [
+            { url: "/images/demo/prod-midnight-zari.jpg", view_type: "main", alt: "Raat Charcoal Zari Jutti studio shot" },
+            { url: "/images/demo/prod-emerald-velvet.jpg", view_type: "alternate", alt: "Raat Charcoal Zari Jutti velvet detail" },
+          ],
+        },
+      ];
+
+      const sizes = ["3", "4", "5", "6", "7", "8", "9", "10"];
+
+      for (const p of demoProducts) {
+        await tx.execute(
+          `INSERT INTO products (
+            id, slug, sku, name, short_description, description,
+            craftsmanship_details, material_care, size_fit_notes,
+            category_id, selling_price_inr, original_price_inr,
+            is_featured, is_bestseller, is_new_arrival, is_available, is_demo,
+            seo_title, seo_description, published_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, TRUE, ?, ?, ?)
+          ON CONFLICT (id) DO NOTHING`,
+          [
+            p.id,
+            p.slug,
+            p.sku,
+            p.name,
+            p.short_description,
+            p.description,
+            p.craftsmanship_details,
+            p.material_care,
+            p.size_fit_notes,
+            p.category_id,
+            p.selling_price_inr,
+            p.original_price_inr,
+            p.is_featured,
+            p.is_bestseller,
+            p.is_new_arrival,
+            p.seo_title,
+            p.seo_description,
+            p.published_at,
+          ]
+        );
+
+        for (const colId of p.collections) {
+          await tx.execute(
+            "INSERT INTO product_collections (product_id, collection_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
+            [p.id, colId]
+          );
+        }
+
+        for (let idx = 0; idx < p.images.length; idx++) {
+          const img = p.images[idx];
+          await tx.execute(
+            `INSERT INTO product_images (id, product_id, url, alt_text, view_type, sort_order)
+             VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT (id) DO NOTHING`,
+            [`${p.id}-img-${idx + 1}`, p.id, img.url, img.alt, img.view_type, idx]
+          );
+        }
+
+        for (let idx = 0; idx < sizes.length; idx++) {
+          const sz = sizes[idx];
+          let qty = ((idx + 3) % 7) + 2;
+          if (p.id === "prd-1" && sz === "8") qty = 0;
+          if (p.id === "prd-3" && sz === "10") qty = 0;
+          if (sz === "6") qty = 8;
+          if (sz === "7") qty = 3;
+          if (sz === "5") qty = 4;
+
+          await tx.execute(
+            `INSERT INTO product_variants (id, product_id, colour_name, colour_hex, size, sku_variant, stock_quantity, low_stock_threshold, is_active)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 3, TRUE)
+             ON CONFLICT (id) DO NOTHING`,
+            [
+              `${p.id}-var-${sz}`,
+              p.id,
+              p.colour_name,
+              p.colour_hex,
+              sz,
+              `${p.sku}-${p.colour_name.slice(0, 3).toUpperCase()}-${sz}`,
+              qty,
+            ]
+          );
+        }
+      }
+
+      await tx.execute(
+        `INSERT INTO coupons (id, code, description, discount_type, discount_value, min_order_inr, max_discount_inr, first_order_only, usage_limit, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, TRUE, ?, TRUE)
+         ON CONFLICT (id) DO NOTHING`,
+        [
+          "cpn-welcome10",
+          "WELCOME10",
+          "10% off your first Virsa Ghar order (up to ₹600)",
+          "percentage",
+          10,
+          1500,
+          600,
+          500,
+        ]
+      );
+
+      await tx.execute(
+        `INSERT INTO coupons (id, code, description, discount_type, discount_value, min_order_inr, max_discount_inr, first_order_only, usage_limit, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, FALSE, ?, TRUE)
+         ON CONFLICT (id) DO NOTHING`,
+        [
+          "cpn-virsa500",
+          "VIRSA500",
+          "Flat ₹500 off orders above ₹3,999",
+          "fixed",
+          500,
+          3999,
+          null,
+          200,
+        ]
+      );
+
+      const demoOrderId = "ord-demo-1001";
+      const shippingSnap = JSON.stringify({
+        full_name: "Ananya Gill",
+        phone: "+919815000001",
+        email: "ananya.gill@example.com",
+        house_flat: "House 42, Sector 9",
+        street_locality: "Madhya Marg",
+        landmark: "Near Rose Garden",
+        city: "Chandigarh",
+        state: "Chandigarh",
+        pin_code: "160009",
+        country: "India",
       });
 
-      // Realistic per-size stock including 0 stock on size 8 for prd-1 (to showcase Back-in-Stock)
-      sizes.forEach((sz, idx) => {
-        let qty = (idx + 3) % 7 + 2;
-        if (p.id === "prd-1" && sz === "8") qty = 0;
-        if (p.id === "prd-3" && sz === "10") qty = 0;
-        if (sz === "6") qty = 8;
-        if (sz === "7") qty = 3;
-        if (sz === "5") qty = 4;
+      await tx.execute(
+        `INSERT INTO orders (
+          id, order_number, user_id, customer_name, customer_email, customer_phone,
+          shipping_address_json, delivery_method, payment_method, payment_status, order_status,
+          subtotal_inr, discount_inr, shipping_inr, total_inr, tracking_number, shipping_partner,
+          idempotency_key
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'standard', 'cod', 'pending', 'Packed', 2890, 0, 120, 3010, 'VG-DEMO-AWB-01', 'Shiprocket (Demo)', ?)
+        ON CONFLICT (id) DO NOTHING`,
+        [
+          demoOrderId,
+          "VG-2026-1001",
+          "usr-cust-demo",
+          "Ananya Gill",
+          "ananya.gill@example.com",
+          "+919815000001",
+          shippingSnap,
+          crypto.randomUUID(),
+        ]
+      );
 
-        tx.prepare(
-          `INSERT INTO product_variants (id, product_id, colour_name, colour_hex, size, sku_variant, stock_quantity, low_stock_threshold, is_active)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 3, 1)`
-        ).run(
-          `${p.id}-var-${sz}`,
-          p.id,
-          p.colour_name,
-          p.colour_hex,
-          sz,
-          `${p.sku}-${p.colour_name.slice(0, 3).toUpperCase()}-${sz}`,
-          qty
-        );
-      });
-    }
+      await tx.execute(
+        `INSERT INTO order_items (
+          id, order_id, product_id, variant_id, product_name, product_slug,
+          colour_name, size, unit_price_inr, quantity, line_total_inr, image_url
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (id) DO NOTHING`,
+        [
+          "oi-demo-1",
+          demoOrderId,
+          "prd-1",
+          "prd-1-var-6",
+          "Riwayat Maroon Phulkari Jutti",
+          "riwayat-maroon-phulkari-jutti",
+          "Maroon",
+          "6",
+          2890,
+          1,
+          2890,
+          "/images/demo/prod-maroon-phulkari.jpg",
+        ]
+      );
 
-    // Seed 2 configurable coupons
-    tx.prepare(
-      `INSERT OR IGNORE INTO coupons (id, code, description, discount_type, discount_value, min_order_inr, max_discount_inr, first_order_only, usage_limit, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`
-    ).run(
-      "cpn-welcome10",
-      "WELCOME10",
-      "10% off your first Virsa Ghar order (up to ₹600)",
-      "percentage",
-      10,
-      1500,
-      600,
-      1,
-      500
-    );
-
-    tx.prepare(
-      `INSERT OR IGNORE INTO coupons (id, code, description, discount_type, discount_value, min_order_inr, max_discount_inr, first_order_only, usage_limit, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`
-    ).run(
-      "cpn-virsa500",
-      "VIRSA500",
-      "Flat ₹500 off orders above ₹3,999",
-      "fixed",
-      500,
-      3999,
-      null,
-      0,
-      200
-    );
-
-    // Seed 1 sample demo order for customer tracking preview (clearly marked)
-    const demoOrderId = "ord-demo-1001";
-    const shippingSnap = JSON.stringify({
-      full_name: "Ananya Gill",
-      phone: "+919815000001",
-      email: "ananya.gill@example.com",
-      house_flat: "House 42, Sector 9",
-      street_locality: "Madhya Marg",
-      landmark: "Near Rose Garden",
-      city: "Chandigarh",
-      state: "Chandigarh",
-      pin_code: "160009",
-      country: "India",
+      await tx.execute(
+        `INSERT INTO order_status_history (id, order_id, status, note, changed_by)
+         VALUES (?, ?, 'Order Placed', 'Demo order seeded for order tracking preview', 'system'),
+                (?, ?, 'Processing', 'Order verified and moved to packing queue', 'admin'),
+                (?, ?, 'Packed', 'Packed and ready for courier handover', 'admin')
+         ON CONFLICT (id) DO NOTHING`,
+        ["osh-1", demoOrderId, "osh-2", demoOrderId, "osh-3", demoOrderId]
+      );
     });
 
-    tx.prepare(
-      `INSERT OR IGNORE INTO orders (
-        id, order_number, user_id, customer_name, customer_email, customer_phone,
-        shipping_address_json, delivery_method, payment_method, payment_status, order_status,
-        subtotal_inr, discount_inr, shipping_inr, total_inr, tracking_number, shipping_partner,
-        idempotency_key
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'standard', 'cod', 'pending', 'Packed', 2890, 0, 120, 3010, 'VG-DEMO-AWB-01', 'Shiprocket (Demo)', ?)`
-    ).run(
-      demoOrderId,
-      "VG-2026-1001",
-      "usr-cust-demo",
-      "Ananya Gill",
-      "ananya.gill@example.com",
-      "+919815000001",
-      shippingSnap,
-      crypto.randomUUID()
-    );
+    globalForSeed.__virsaSeeded = true;
+  })();
 
-    tx.prepare(
-      `INSERT OR IGNORE INTO order_items (
-        id, order_id, product_id, variant_id, product_name, product_slug,
-        colour_name, size, unit_price_inr, quantity, line_total_inr, image_url
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      "oi-demo-1",
-      demoOrderId,
-      "prd-1",
-      "prd-1-var-6",
-      "Riwayat Maroon Phulkari Jutti",
-      "riwayat-maroon-phulkari-jutti",
-      "Maroon",
-      "6",
-      2890,
-      1,
-      2890,
-      "/images/demo/prod-maroon-phulkari.jpg"
-    );
-
-    tx.prepare(
-      `INSERT OR IGNORE INTO order_status_history (id, order_id, status, note, changed_by)
-       VALUES (?, ?, 'Order Placed', 'Demo order seeded for order tracking preview', 'system'),
-              (?, ?, 'Processing', 'Order verified and moved to packing queue', 'admin'),
-              (?, ?, 'Packed', 'Packed and ready for courier handover', 'admin')`
-    ).run(
-      "osh-1",
-      demoOrderId,
-      "osh-2",
-      demoOrderId,
-      "osh-3",
-      demoOrderId
-    );
-  });
-
-  globalForSeed.__virsaSeeded = true;
+  try {
+    await globalForSeed.__virsaSeedPromise;
+  } finally {
+    globalForSeed.__virsaSeedPromise = undefined;
+  }
 }

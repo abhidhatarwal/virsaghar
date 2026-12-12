@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     productIds?: string[];
   };
 
-  const result = validateAndComputeCoupon({
+  const result = await validateAndComputeCoupon({
     code: body.code || "",
     subtotalInr: Number(body.subtotalInr || 0),
     userId: user?.id || null,

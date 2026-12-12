@@ -5,8 +5,8 @@ import { PolicyPageView } from "@/components/PolicyPageView";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Cancellation Policy" };
 
-export default function CancellationPolicyPage() {
-  const settings = getSiteSettings();
+export default async function CancellationPolicyPage() {
+  const settings = await getSiteSettings();
   return (
     <PolicyPageView
       eyebrow="VIRSA GHAR Policies"

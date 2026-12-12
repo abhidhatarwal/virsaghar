@@ -15,11 +15,11 @@ export const metadata: Metadata = {
     "Explore the complete VIRSA GHAR collection of Phulkari, embroidered, wedding, festive and everyday Punjabi juttis.",
 };
 
-export default function ShopPage() {
-  const { products } = queryProducts({ limit: 100 });
-  const categories = getCategories();
-  const collections = getCollections();
-  const colours = getAvailableColours();
+export default async function ShopPage() {
+  const { products } = await queryProducts({ limit: 100 });
+  const categories = await getCategories();
+  const collections = await getCollections();
+  const colours = await getAvailableColours();
 
   return (
     <CatalogExplorer

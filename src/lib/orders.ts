@@ -1,7 +1,13 @@
 import crypto from "node:crypto";
-import { getDb, withTransaction } from "./db";
+import { getDb, withTransaction, type DbClient } from "./db";
 import { getSiteSettings } from "./settings";
-import type { Order, OrderItem, OrderStatus, OrderStatusHistory, ShippingAddressSnapshot } from "./types";
+import type {
+  Order,
+  OrderItem,
+  OrderStatus,
+  OrderStatusHistory,
+  ShippingAddressSnapshot,
+} from "./types";
 
 export interface CartLineInput {
   variantId: string;
@@ -15,22 +21,24 @@ export interface CouponValidationResult {
   message: string;
 }
 
-export function validateAndComputeCoupon(params: {
+export async function validateAndComputeCoupon(params: {
   code: string;
   subtotalInr: number;
   userId?: string | null;
   customerEmail?: string | null;
   productIds?: string[];
-}): CouponValidationResult {
-  const db = getDb();
+  tx?: DbClient;
+}): Promise<CouponValidationResult> {
+  const db = params.tx || (await getDb());
   const cleanCode = params.code.trim().toUpperCase();
   if (!cleanCode) {
     return { valid: false, discountInr: 0, message: "Please enter a coupon code." };
   }
 
-  const coupon = db
-    .prepare("SELECT * FROM coupons WHERE UPPER(code) = ? AND is_active = 1")
-    .get(cleanCode) as Record<string, unknown> | undefined;
+  const coupon = await db.queryOne<Record<string, unknown>>(
+    "SELECT * FROM coupons WHERE UPPER(code) = ? AND is_active = TRUE",
+    [cleanCode]
+  );
 
   if (!coupon) {
     return { valid: false, discountInr: 0, message: "Invalid or inactive coupon code." };
@@ -44,7 +52,11 @@ export function validateAndComputeCoupon(params: {
     coupon.usage_limit !== null &&
     Number(coupon.used_count) >= Number(coupon.usage_limit)
   ) {
-    return { valid: false, discountInr: 0, message: "This coupon has reached its usage limit." };
+    return {
+      valid: false,
+      discountInr: 0,
+      message: "This coupon has reached its usage limit.",
+    };
   }
 
   if (params.subtotalInr < Number(coupon.min_order_inr)) {
@@ -56,14 +68,13 @@ export function validateAndComputeCoupon(params: {
   }
 
   if (coupon.first_order_only && (params.userId || params.customerEmail)) {
-    const existing = db
-      .prepare(
-        `SELECT COUNT(*) as cnt FROM orders
-         WHERE (user_id = ? OR LOWER(customer_email) = LOWER(?))
-         AND order_status != 'Cancelled'`
-      )
-      .get(params.userId || "", params.customerEmail || "") as { cnt: number };
-    if (existing.cnt > 0) {
+    const existing = await db.queryOne<{ cnt: number | string }>(
+      `SELECT COUNT(*) as cnt FROM orders
+       WHERE (user_id = ? OR LOWER(customer_email) = LOWER(?))
+       AND order_status != 'Cancelled'`,
+      [params.userId || "", params.customerEmail || ""]
+    );
+    if (Number(existing?.cnt ?? 0) > 0) {
       return {
         valid: false,
         discountInr: 0,
@@ -72,7 +83,11 @@ export function validateAndComputeCoupon(params: {
     }
   }
 
-  if (coupon.product_id && params.productIds && !params.productIds.includes(String(coupon.product_id))) {
+  if (
+    coupon.product_id &&
+    params.productIds &&
+    !params.productIds.includes(String(coupon.product_id))
+  ) {
     return {
       valid: false,
       discountInr: 0,
@@ -80,14 +95,17 @@ export function validateAndComputeCoupon(params: {
     };
   }
 
-  if (coupon.collection_id && params.productIds && params.productIds.length > 0) {
+  if (
+    coupon.collection_id &&
+    params.productIds &&
+    params.productIds.length > 0
+  ) {
     const placeholders = params.productIds.map(() => "?").join(",");
-    const match = db
-      .prepare(
-        `SELECT COUNT(*) as cnt FROM product_collections WHERE collection_id = ? AND product_id IN (${placeholders})`
-      )
-      .get(String(coupon.collection_id), ...params.productIds) as { cnt: number };
-    if (match.cnt === 0) {
+    const match = await db.queryOne<{ cnt: number | string }>(
+      `SELECT COUNT(*) as cnt FROM product_collections WHERE collection_id = ? AND product_id IN (${placeholders})`,
+      [String(coupon.collection_id), ...params.productIds]
+    );
+    if (Number(match?.cnt ?? 0) === 0) {
       return {
         valid: false,
         discountInr: 0,
@@ -98,7 +116,9 @@ export function validateAndComputeCoupon(params: {
 
   let discountInr = 0;
   if (coupon.discount_type === "percentage") {
-    discountInr = Math.round((params.subtotalInr * Number(coupon.discount_value)) / 100);
+    discountInr = Math.round(
+      (params.subtotalInr * Number(coupon.discount_value)) / 100
+    );
     if (coupon.max_discount_inr !== null) {
       discountInr = Math.min(discountInr, Number(coupon.max_discount_inr));
     }
@@ -116,11 +136,11 @@ export function validateAndComputeCoupon(params: {
   };
 }
 
-export function calculateShippingInr(params: {
+export async function calculateShippingInr(params: {
   subtotalAfterDiscount: number;
   deliveryMethod: "standard" | "express" | "cod";
-}): number {
-  const settings = getSiteSettings();
+}): Promise<number> {
+  const settings = await getSiteSettings();
   if (params.deliveryMethod === "express") {
     return settings.express_shipping_inr;
   }
@@ -145,7 +165,7 @@ export function generateOrderNumber(): string {
   return `VG-${year}-${rand}`;
 }
 
-export function createOrderAtomic(params: {
+export async function createOrderAtomic(params: {
   userId: string | null;
   customerName: string;
   customerEmail: string;
@@ -159,8 +179,8 @@ export function createOrderAtomic(params: {
   giftMessage?: string | null;
   giftPackaging?: boolean;
   idempotencyKey?: string;
-}): Order {
-  const settings = getSiteSettings();
+}): Promise<Order> {
+  const settings = await getSiteSettings();
   if (params.paymentMethod === "cod" && !settings.cod_enabled) {
     throw new Error("Cash on Delivery is currently disabled.");
   }
@@ -169,13 +189,14 @@ export function createOrderAtomic(params: {
     throw new Error("Your shopping bag is empty.");
   }
 
-  return withTransaction((tx) => {
+  return withTransaction(async (tx) => {
     if (params.idempotencyKey) {
-      const existing = tx
-        .prepare("SELECT * FROM orders WHERE idempotency_key = ?")
-        .get(params.idempotencyKey) as Record<string, unknown> | undefined;
+      const existing = await tx.queryOne<Record<string, unknown>>(
+        "SELECT * FROM orders WHERE idempotency_key = ?",
+        [params.idempotencyKey]
+      );
       if (existing) {
-        return hydrateOrder(existing);
+        return hydrateOrder(existing, tx);
       }
     }
 
@@ -198,16 +219,15 @@ export function createOrderAtomic(params: {
         throw new Error("Invalid item quantity.");
       }
 
-      const row = tx
-        .prepare(
-          `SELECT pv.id as variant_id, pv.product_id, pv.colour_name, pv.size, pv.stock_quantity, pv.is_active as var_active,
-                  p.name as product_name, p.slug as product_slug, p.selling_price_inr, p.is_available,
-                  (SELECT url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order ASC LIMIT 1) as image_url
-           FROM product_variants pv
-           JOIN products p ON p.id = pv.product_id
-           WHERE pv.id = ?`
-        )
-        .get(line.variantId) as Record<string, unknown> | undefined;
+      const row = await tx.queryOne<Record<string, unknown>>(
+        `SELECT pv.id as variant_id, pv.product_id, pv.colour_name, pv.size, pv.stock_quantity, pv.is_active as var_active,
+                p.name as product_name, p.slug as product_slug, p.selling_price_inr, p.is_available,
+                (SELECT url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order ASC LIMIT 1) as image_url
+         FROM product_variants pv
+         JOIN products p ON p.id = pv.product_id
+         WHERE pv.id = ?`,
+        [line.variantId]
+      );
 
       if (!row || !row.is_available || !row.var_active) {
         throw new Error("One of the selected items is no longer available.");
@@ -220,13 +240,12 @@ export function createOrderAtomic(params: {
         );
       }
 
-      const updateRes = tx
-        .prepare(
-          `UPDATE product_variants
-           SET stock_quantity = stock_quantity - ?
-           WHERE id = ? AND stock_quantity >= ?`
-        )
-        .run(line.quantity, line.variantId, line.quantity);
+      const updateRes = await tx.execute(
+        `UPDATE product_variants
+         SET stock_quantity = stock_quantity - ?
+         WHERE id = ? AND stock_quantity >= ?`,
+        [line.quantity, line.variantId, line.quantity]
+      );
 
       if (updateRes.changes === 0) {
         throw new Error(
@@ -248,19 +267,22 @@ export function createOrderAtomic(params: {
         unitPriceInr: unitPrice,
         quantity: line.quantity,
         lineTotalInr: lineTotal,
-        imageUrl: row.image_url ? String(row.image_url) : "/images/demo/prod-maroon-phulkari.jpg",
+        imageUrl: row.image_url
+          ? String(row.image_url)
+          : "/images/demo/prod-maroon-phulkari.jpg",
       });
     }
 
     let discountInr = 0;
     let appliedCode: string | null = null;
     if (params.couponCode && params.couponCode.trim()) {
-      const couponRes = validateAndComputeCoupon({
+      const couponRes = await validateAndComputeCoupon({
         code: params.couponCode,
         subtotalInr,
         userId: params.userId,
         customerEmail: params.customerEmail,
         productIds: resolvedItems.map((i) => i.productId),
+        tx,
       });
       if (!couponRes.valid) {
         throw new Error(couponRes.message);
@@ -269,13 +291,14 @@ export function createOrderAtomic(params: {
       appliedCode = couponRes.code || null;
 
       if (appliedCode) {
-        tx.prepare("UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = ?").run(
-          appliedCode
+        await tx.execute(
+          "UPDATE coupons SET used_count = used_count + 1 WHERE UPPER(code) = ?",
+          [appliedCode]
         );
       }
     }
 
-    const shippingInr = calculateShippingInr({
+    const shippingInr = await calculateShippingInr({
       subtotalAfterDiscount: Math.max(0, subtotalInr - discountInr),
       deliveryMethod: params.deliveryMethod,
     });
@@ -284,99 +307,111 @@ export function createOrderAtomic(params: {
     const orderId = crypto.randomUUID();
     const orderNumber = generateOrderNumber();
 
-    tx.prepare(
+    await tx.execute(
       `INSERT INTO orders (
         id, order_number, user_id, customer_name, customer_email, customer_phone,
         shipping_address_json, billing_address_json, delivery_method, payment_method,
         payment_status, order_status, subtotal_inr, discount_inr, shipping_inr, total_inr,
         coupon_code, gift_message, gift_packaging, idempotency_key
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'Order Placed', ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      orderId,
-      orderNumber,
-      params.userId,
-      params.customerName,
-      params.customerEmail,
-      params.customerPhone,
-      JSON.stringify(params.shippingAddress),
-      params.billingAddress ? JSON.stringify(params.billingAddress) : null,
-      params.deliveryMethod,
-      params.paymentMethod,
-      subtotalInr,
-      discountInr,
-      shippingInr,
-      totalInr,
-      appliedCode,
-      params.giftMessage || null,
-      params.giftPackaging ? 1 : 0,
-      params.idempotencyKey || null
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'Order Placed', ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        orderId,
+        orderNumber,
+        params.userId,
+        params.customerName,
+        params.customerEmail,
+        params.customerPhone,
+        JSON.stringify(params.shippingAddress),
+        params.billingAddress ? JSON.stringify(params.billingAddress) : null,
+        params.deliveryMethod,
+        params.paymentMethod,
+        subtotalInr,
+        discountInr,
+        shippingInr,
+        totalInr,
+        appliedCode,
+        params.giftMessage || null,
+        Boolean(params.giftPackaging),
+        params.idempotencyKey || null,
+      ]
     );
 
     for (const item of resolvedItems) {
-      tx.prepare(
+      await tx.execute(
         `INSERT INTO order_items (
           id, order_id, product_id, variant_id, product_name, product_slug,
           colour_name, size, unit_price_inr, quantity, line_total_inr, image_url
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        crypto.randomUUID(),
-        orderId,
-        item.productId,
-        item.variantId,
-        item.productName,
-        item.productSlug,
-        item.colourName,
-        item.size,
-        item.unitPriceInr,
-        item.quantity,
-        item.lineTotalInr,
-        item.imageUrl
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          crypto.randomUUID(),
+          orderId,
+          item.productId,
+          item.variantId,
+          item.productName,
+          item.productSlug,
+          item.colourName,
+          item.size,
+          item.unitPriceInr,
+          item.quantity,
+          item.lineTotalInr,
+          item.imageUrl,
+        ]
       );
     }
 
-    tx.prepare(
+    await tx.execute(
       `INSERT INTO order_status_history (id, order_id, status, note, changed_by)
-       VALUES (?, ?, 'Order Placed', ?, 'system')`
-    ).run(
-      crypto.randomUUID(),
-      orderId,
-      params.paymentMethod === "cod"
-        ? "Cash on Delivery order placed."
-        : "Order created; awaiting verified Razorpay payment."
+       VALUES (?, ?, 'Order Placed', ?, 'system')`,
+      [
+        crypto.randomUUID(),
+        orderId,
+        params.paymentMethod === "cod"
+          ? "Cash on Delivery order placed."
+          : "Order created; awaiting verified Razorpay payment.",
+      ]
     );
 
-    const created = tx
-      .prepare("SELECT * FROM orders WHERE id = ?")
-      .get(orderId) as Record<string, unknown>;
-    return hydrateOrder(created);
+    const created = await tx.queryOne<Record<string, unknown>>(
+      "SELECT * FROM orders WHERE id = ?",
+      [orderId]
+    );
+    return hydrateOrder(created!, tx);
   });
 }
 
-export function restoreOrderInventory(orderId: string): void {
-  const db = getDb();
-  const items = db
-    .prepare("SELECT variant_id, quantity FROM order_items WHERE order_id = ?")
-    .all(orderId) as { variant_id: string; quantity: number }[];
+export async function restoreOrderInventory(
+  orderId: string,
+  tx?: DbClient
+): Promise<void> {
+  const db = tx || (await getDb());
+  const items = await db.queryAll<{ variant_id: string; quantity: number }>(
+    "SELECT variant_id, quantity FROM order_items WHERE order_id = ?",
+    [orderId]
+  );
   for (const item of items) {
-    db.prepare(
-      "UPDATE product_variants SET stock_quantity = stock_quantity + ? WHERE id = ?"
-    ).run(item.quantity, item.variant_id);
+    await db.execute(
+      "UPDATE product_variants SET stock_quantity = stock_quantity + ? WHERE id = ?",
+      [Number(item.quantity), item.variant_id]
+    );
   }
 }
 
-export function hydrateOrder(row: Record<string, unknown>): Order {
-  const db = getDb();
+export async function hydrateOrder(
+  row: Record<string, unknown>,
+  tx?: DbClient
+): Promise<Order> {
+  const db = tx || (await getDb());
   const orderId = String(row.id);
 
-  const itemsRows = db
-    .prepare("SELECT * FROM order_items WHERE order_id = ?")
-    .all(orderId) as Record<string, unknown>[];
+  const itemsRows = await db.queryAll<Record<string, unknown>>(
+    "SELECT * FROM order_items WHERE order_id = ?",
+    [orderId]
+  );
 
-  const historyRows = db
-    .prepare(
-      "SELECT * FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC"
-    )
-    .all(orderId) as Record<string, unknown>[];
+  const historyRows = await db.queryAll<Record<string, unknown>>(
+    "SELECT * FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC",
+    [orderId]
+  );
 
   const items: OrderItem[] = itemsRows.map((i) => ({
     id: String(i.id),
@@ -402,6 +437,18 @@ export function hydrateOrder(row: Record<string, unknown>): Order {
     created_at: String(h.created_at),
   }));
 
+  const shippingAddr = (
+    typeof row.shipping_address_json === "string"
+      ? JSON.parse(row.shipping_address_json)
+      : row.shipping_address_json
+  ) as ShippingAddressSnapshot;
+
+  const billingAddr = row.billing_address_json
+    ? ((typeof row.billing_address_json === "string"
+        ? JSON.parse(row.billing_address_json)
+        : row.billing_address_json) as ShippingAddressSnapshot)
+    : null;
+
   return {
     id: orderId,
     order_number: String(row.order_number),
@@ -409,10 +456,8 @@ export function hydrateOrder(row: Record<string, unknown>): Order {
     customer_name: String(row.customer_name),
     customer_email: String(row.customer_email),
     customer_phone: String(row.customer_phone),
-    shipping_address: JSON.parse(String(row.shipping_address_json)) as ShippingAddressSnapshot,
-    billing_address: row.billing_address_json
-      ? (JSON.parse(String(row.billing_address_json)) as ShippingAddressSnapshot)
-      : null,
+    shipping_address: shippingAddr,
+    billing_address: billingAddr,
     delivery_method: row.delivery_method as Order["delivery_method"],
     payment_method: row.payment_method as Order["payment_method"],
     payment_status: row.payment_status as Order["payment_status"],
@@ -434,18 +479,19 @@ export function hydrateOrder(row: Record<string, unknown>): Order {
   };
 }
 
-export function getOrderByNumberAndContact(
+export async function getOrderByNumberAndContact(
   orderNumber: string,
   contact: string
-): Order | null {
-  const db = getDb();
+): Promise<Order | null> {
+  const db = await getDb();
   const cleanNum = orderNumber.trim().toUpperCase();
   const cleanContact = contact.trim().toLowerCase();
   const cleanDigits = contact.replace(/[^\d]/g, "");
 
-  const row = db
-    .prepare("SELECT * FROM orders WHERE UPPER(order_number) = ?")
-    .get(cleanNum) as Record<string, unknown> | undefined;
+  const row = await db.queryOne<Record<string, unknown>>(
+    "SELECT * FROM orders WHERE UPPER(order_number) = ?",
+    [cleanNum]
+  );
 
   if (!row) return null;
 

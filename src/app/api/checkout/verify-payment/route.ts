@@ -20,10 +20,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "orderId is required." }, { status: 400 });
     }
 
-    const db = getDb();
-    const orderRow = db
-      .prepare("SELECT * FROM orders WHERE id = ?")
-      .get(body.orderId) as Record<string, unknown> | undefined;
+    const db = await getDb();
+    const orderRow = await db.queryOne<Record<string, unknown>>(
+      "SELECT * FROM orders WHERE id = ?",
+      [body.orderId]
+    );
 
     if (!orderRow) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
@@ -31,20 +32,22 @@ export async function POST(req: Request) {
 
     if (body.action === "failed") {
       if (orderRow.payment_status === "pending") {
-        withTransaction((tx) => {
-          restoreOrderInventory(body.orderId!);
-          tx.prepare(
-            "UPDATE orders SET payment_status = 'failed', order_status = 'Cancelled', updated_at = datetime('now') WHERE id = ?"
-          ).run(body.orderId!);
-          tx.prepare(
-            "UPDATE payments SET status = 'failed' WHERE order_id = ?"
-          ).run(body.orderId!);
-          tx.prepare(
-            "INSERT INTO order_status_history (id, order_id, status, note, changed_by) VALUES (?, ?, 'Cancelled', ?, 'system')"
-          ).run(
-            crypto.randomUUID(),
+        await withTransaction(async (tx) => {
+          await restoreOrderInventory(body.orderId!, tx);
+          await tx.execute(
+            "UPDATE orders SET payment_status = 'failed', order_status = 'Cancelled', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            [body.orderId!]
+          );
+          await tx.execute("UPDATE payments SET status = 'failed' WHERE order_id = ?", [
             body.orderId!,
-            `Payment failed: ${body.reason || "Customer cancelled or payment declined"}`
+          ]);
+          await tx.execute(
+            "INSERT INTO order_status_history (id, order_id, status, note, changed_by) VALUES (?, ?, 'Cancelled', ?, 'system')",
+            [
+              crypto.randomUUID(),
+              body.orderId!,
+              `Payment failed: ${body.reason || "Customer cancelled or payment declined"}`,
+            ]
           );
         });
       }
@@ -62,9 +65,8 @@ export async function POST(req: Request) {
       );
     }
 
-    // Prevent duplicate confirmation if already paid
     if (orderRow.payment_status === "paid") {
-      return NextResponse.json({ ok: true, order: hydrateOrder(orderRow) });
+      return NextResponse.json({ ok: true, order: await hydrateOrder(orderRow) });
     }
 
     const isValid = verifyRazorpaySignature({
@@ -80,37 +82,41 @@ export async function POST(req: Request) {
       );
     }
 
-    const updatedOrder = withTransaction((tx) => {
-      tx.prepare(
+    const updatedOrder = await withTransaction(async (tx) => {
+      await tx.execute(
         `UPDATE orders
-         SET payment_status = 'paid', order_status = 'Payment Confirmed', updated_at = datetime('now')
-         WHERE id = ?`
-      ).run(body.orderId!);
+         SET payment_status = 'paid', order_status = 'Payment Confirmed', updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`,
+        [body.orderId!]
+      );
 
-      tx.prepare(
+      await tx.execute(
         `UPDATE payments
          SET gateway_payment_id = ?, gateway_signature = ?, status = 'captured'
-         WHERE order_id = ? AND gateway_order_id = ?`
-      ).run(
-        body.razorpay_payment_id!,
-        body.razorpay_signature!,
-        body.orderId!,
-        body.razorpay_order_id!
+         WHERE order_id = ? AND gateway_order_id = ?`,
+        [
+          body.razorpay_payment_id!,
+          body.razorpay_signature!,
+          body.orderId!,
+          body.razorpay_order_id!,
+        ]
       );
 
-      tx.prepare(
+      await tx.execute(
         `INSERT INTO order_status_history (id, order_id, status, note, changed_by)
-         VALUES (?, ?, 'Payment Confirmed', ?, 'razorpay')`
-      ).run(
-        crypto.randomUUID(),
-        body.orderId!,
-        `Razorpay payment verified (${body.razorpay_payment_id!}).`
+         VALUES (?, ?, 'Payment Confirmed', ?, 'razorpay')`,
+        [
+          crypto.randomUUID(),
+          body.orderId!,
+          `Razorpay payment verified (${body.razorpay_payment_id!}).`,
+        ]
       );
 
-      const refreshed = tx
-        .prepare("SELECT * FROM orders WHERE id = ?")
-        .get(body.orderId!) as Record<string, unknown>;
-      return hydrateOrder(refreshed);
+      const refreshed = await tx.queryOne<Record<string, unknown>>(
+        "SELECT * FROM orders WHERE id = ?",
+        [body.orderId!]
+      );
+      return hydrateOrder(refreshed!, tx);
     });
 
     await dispatchOrderNotification({

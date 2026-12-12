@@ -27,41 +27,39 @@ export interface CatalogFilters {
   limit?: number;
 }
 
-function hydrateProducts(rows: Record<string, unknown>[]): ProductWithDetails[] {
+async function hydrateProducts(
+  rows: Record<string, unknown>[]
+): Promise<ProductWithDetails[]> {
   if (rows.length === 0) return [];
-  const db = getDb();
+  const db = await getDb();
   const ids = rows.map((r) => String(r.id));
   const placeholders = ids.map(() => "?").join(",");
 
-  const imagesRows = db
-    .prepare(
-      `SELECT * FROM product_images WHERE product_id IN (${placeholders}) ORDER BY sort_order ASC`
-    )
-    .all(...ids) as Record<string, unknown>[];
+  const imagesRows = await db.queryAll<Record<string, unknown>>(
+    `SELECT * FROM product_images WHERE product_id IN (${placeholders}) ORDER BY sort_order ASC`,
+    ids
+  );
 
-  const variantsRows = db
-    .prepare(
-      `SELECT * FROM product_variants WHERE product_id IN (${placeholders}) AND is_active = 1 ORDER BY CAST(size AS INTEGER) ASC`
-    )
-    .all(...ids) as Record<string, unknown>[];
+  const variantsRows = await db.queryAll<Record<string, unknown>>(
+    `SELECT * FROM product_variants WHERE product_id IN (${placeholders}) AND is_active = TRUE ORDER BY CAST(size AS INT) ASC`,
+    ids
+  );
 
-  const colRows = db
-    .prepare(
-      `SELECT pc.product_id, c.id, c.slug, c.name, c.type
-       FROM product_collections pc
-       JOIN collections c ON c.id = pc.collection_id
-       WHERE pc.product_id IN (${placeholders})`
-    )
-    .all(...ids) as Record<string, unknown>[];
+  const colRows = await db.queryAll<Record<string, unknown>>(
+    `SELECT pc.product_id, c.id, c.slug, c.name, c.type
+     FROM product_collections pc
+     JOIN collections c ON c.id = pc.collection_id
+     WHERE pc.product_id IN (${placeholders})`,
+    ids
+  );
 
-  const reviewStats = db
-    .prepare(
-      `SELECT product_id, AVG(rating) as avg_rating, COUNT(*) as cnt
-       FROM reviews
-       WHERE product_id IN (${placeholders}) AND status = 'approved'
-       GROUP BY product_id`
-    )
-    .all(...ids) as Record<string, unknown>[];
+  const reviewStats = await db.queryAll<Record<string, unknown>>(
+    `SELECT product_id, AVG(rating) as avg_rating, COUNT(*) as cnt
+     FROM reviews
+     WHERE product_id IN (${placeholders}) AND status = 'approved'
+     GROUP BY product_id`,
+    ids
+  );
 
   const imgMap = new Map<string, ProductImage[]>();
   for (const r of imagesRows) {
@@ -94,7 +92,10 @@ function hydrateProducts(rows: Record<string, unknown>[]): ProductWithDetails[] 
     });
   }
 
-  const colMap = new Map<string, { id: string; slug: string; name: string; type: string }[]>();
+  const colMap = new Map<
+    string,
+    { id: string; slug: string; name: string; type: string }[]
+  >();
   for (const r of colRows) {
     const pid = String(r.product_id);
     if (!colMap.has(pid)) colMap.set(pid, []);
@@ -134,7 +135,8 @@ function hydrateProducts(rows: Record<string, unknown>[]): ProductWithDetails[] 
       category_name: r.category_name ? String(r.category_name) : null,
       category_slug: r.category_slug ? String(r.category_slug) : null,
       selling_price_inr: Number(r.selling_price_inr),
-      original_price_inr: r.original_price_inr !== null ? Number(r.original_price_inr) : null,
+      original_price_inr:
+        r.original_price_inr !== null ? Number(r.original_price_inr) : null,
       is_featured: Boolean(r.is_featured),
       is_bestseller: Boolean(r.is_bestseller),
       is_new_arrival: Boolean(r.is_new_arrival),
@@ -155,14 +157,14 @@ function hydrateProducts(rows: Record<string, unknown>[]): ProductWithDetails[] 
   });
 }
 
-export function queryProducts(filters: CatalogFilters = {}): {
+export async function queryProducts(filters: CatalogFilters = {}): Promise<{
   products: ProductWithDetails[];
   total: number;
-} {
-  ensureSeeded();
-  const db = getDb();
+}> {
+  await ensureSeeded();
+  const db = await getDb();
 
-  const where: string[] = ["p.is_available = 1"];
+  const where: string[] = ["p.is_available = TRUE"];
   const params: (string | number)[] = [];
 
   if (filters.categorySlug) {
@@ -185,7 +187,7 @@ export function queryProducts(filters: CatalogFilters = {}): {
     where.push(
       `EXISTS (
         SELECT 1 FROM product_variants pv
-        WHERE pv.product_id = p.id AND LOWER(pv.colour_name) = LOWER(?) AND pv.is_active = 1
+        WHERE pv.product_id = p.id AND LOWER(pv.colour_name) = LOWER(?) AND pv.is_active = TRUE
       )`
     );
     params.push(filters.colour);
@@ -195,7 +197,7 @@ export function queryProducts(filters: CatalogFilters = {}): {
     where.push(
       `EXISTS (
         SELECT 1 FROM product_variants pv
-        WHERE pv.product_id = p.id AND pv.size = ? AND pv.stock_quantity > 0 AND pv.is_active = 1
+        WHERE pv.product_id = p.id AND pv.size = ? AND pv.stock_quantity > 0 AND pv.is_active = TRUE
       )`
     );
     params.push(filters.size);
@@ -215,21 +217,21 @@ export function queryProducts(filters: CatalogFilters = {}): {
     where.push(
       `EXISTS (
         SELECT 1 FROM product_variants pv
-        WHERE pv.product_id = p.id AND pv.stock_quantity > 0 AND pv.is_active = 1
+        WHERE pv.product_id = p.id AND pv.stock_quantity > 0 AND pv.is_active = TRUE
       )`
     );
   }
 
   if (filters.bestsellerOnly) {
-    where.push("p.is_bestseller = 1");
+    where.push("p.is_bestseller = TRUE");
   }
 
   if (filters.newArrivalOnly) {
-    where.push("p.is_new_arrival = 1");
+    where.push("p.is_new_arrival = TRUE");
   }
 
   if (filters.featuredOnly) {
-    where.push("p.is_featured = 1");
+    where.push("p.is_featured = TRUE");
   }
 
   if (filters.q && filters.q.trim()) {
@@ -277,60 +279,59 @@ export function queryProducts(filters: CatalogFilters = {}): {
       break;
   }
 
-  const countRow = db
-    .prepare(
-      `SELECT COUNT(*) as cnt
-       FROM products p
-       LEFT JOIN categories c ON c.id = p.category_id
-       ${whereSql}`
-    )
-    .get(...params) as { cnt: number };
+  const countRow = await db.queryOne<{ cnt: number | string }>(
+    `SELECT COUNT(*) as cnt
+     FROM products p
+     LEFT JOIN categories c ON c.id = p.category_id
+     ${whereSql}`,
+    params
+  );
 
   const limit = filters.limit ?? 24;
   const page = Math.max(1, filters.page ?? 1);
   const offset = (page - 1) * limit;
 
-  const rows = db
-    .prepare(
-      `SELECT p.*, c.name as category_name, c.slug as category_slug
-       FROM products p
-       LEFT JOIN categories c ON c.id = p.category_id
-       ${whereSql}
-       ${orderSql}
-       LIMIT ? OFFSET ?`
-    )
-    .all(...params, limit, offset) as Record<string, unknown>[];
+  const rows = await db.queryAll<Record<string, unknown>>(
+    `SELECT p.*, c.name as category_name, c.slug as category_slug
+     FROM products p
+     LEFT JOIN categories c ON c.id = p.category_id
+     ${whereSql}
+     ${orderSql}
+     LIMIT ? OFFSET ?`,
+    [...params, limit, offset]
+  );
 
   return {
-    products: hydrateProducts(rows),
-    total: Number(countRow.cnt),
+    products: await hydrateProducts(rows),
+    total: Number(countRow?.cnt ?? 0),
   };
 }
 
-export function getProductBySlug(slug: string): ProductWithDetails | null {
-  ensureSeeded();
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT p.*, c.name as category_name, c.slug as category_slug
-       FROM products p
-       LEFT JOIN categories c ON c.id = p.category_id
-       WHERE p.slug = ?`
-    )
-    .get(slug) as Record<string, unknown> | undefined;
+export async function getProductBySlug(
+  slug: string
+): Promise<ProductWithDetails | null> {
+  await ensureSeeded();
+  const db = await getDb();
+  const row = await db.queryOne<Record<string, unknown>>(
+    `SELECT p.*, c.name as category_name, c.slug as category_slug
+     FROM products p
+     LEFT JOIN categories c ON c.id = p.category_id
+     WHERE p.slug = ?`,
+    [slug]
+  );
 
   if (!row) return null;
-  return hydrateProducts([row])[0] || null;
+  const list = await hydrateProducts([row]);
+  return list[0] || null;
 }
 
-export function getProductReviews(productId: string): Review[] {
-  ensureSeeded();
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT * FROM reviews WHERE product_id = ? AND status = 'approved' ORDER BY created_at DESC`
-    )
-    .all(productId) as Record<string, unknown>[];
+export async function getProductReviews(productId: string): Promise<Review[]> {
+  await ensureSeeded();
+  const db = await getDb();
+  const rows = await db.queryAll<Record<string, unknown>>(
+    `SELECT * FROM reviews WHERE product_id = ? AND status = 'approved' ORDER BY created_at DESC`,
+    [productId]
+  );
 
   return rows.map((r) => ({
     id: String(r.id),
@@ -348,19 +349,18 @@ export function getProductReviews(productId: string): Review[] {
   }));
 }
 
-export function getApprovedReviewsForHome(limit = 6): Review[] {
-  ensureSeeded();
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT r.*, p.name as product_name
-       FROM reviews r
-       JOIN products p ON p.id = r.product_id
-       WHERE r.status = 'approved'
-       ORDER BY r.created_at DESC
-       LIMIT ?`
-    )
-    .all(limit) as Record<string, unknown>[];
+export async function getApprovedReviewsForHome(limit = 6): Promise<Review[]> {
+  await ensureSeeded();
+  const db = await getDb();
+  const rows = await db.queryAll<Record<string, unknown>>(
+    `SELECT r.*, p.name as product_name
+     FROM reviews r
+     JOIN products p ON p.id = r.product_id
+     WHERE r.status = 'approved'
+     ORDER BY r.created_at DESC
+     LIMIT ?`,
+    [limit]
+  );
 
   return rows.map((r) => ({
     id: String(r.id),
@@ -379,12 +379,12 @@ export function getApprovedReviewsForHome(limit = 6): Review[] {
   }));
 }
 
-export function getCategories(): Category[] {
-  ensureSeeded();
-  const db = getDb();
-  const rows = db
-    .prepare("SELECT * FROM categories WHERE is_active = 1 ORDER BY sort_order ASC")
-    .all() as Record<string, unknown>[];
+export async function getCategories(): Promise<Category[]> {
+  await ensureSeeded();
+  const db = await getDb();
+  const rows = await db.queryAll<Record<string, unknown>>(
+    "SELECT * FROM categories WHERE is_active = TRUE ORDER BY sort_order ASC"
+  );
   return rows.map((r) => ({
     id: String(r.id),
     slug: String(r.slug),
@@ -396,18 +396,17 @@ export function getCategories(): Category[] {
   }));
 }
 
-export function getCollections(type?: Collection["type"]): Collection[] {
-  ensureSeeded();
-  const db = getDb();
+export async function getCollections(type?: Collection["type"]): Promise<Collection[]> {
+  await ensureSeeded();
+  const db = await getDb();
   const rows = type
-    ? (db
-        .prepare(
-          "SELECT * FROM collections WHERE is_active = 1 AND type = ? ORDER BY sort_order ASC"
-        )
-        .all(type) as Record<string, unknown>[])
-    : (db
-        .prepare("SELECT * FROM collections WHERE is_active = 1 ORDER BY sort_order ASC")
-        .all() as Record<string, unknown>[]);
+    ? await db.queryAll<Record<string, unknown>>(
+        "SELECT * FROM collections WHERE is_active = TRUE AND type = ? ORDER BY sort_order ASC",
+        [type]
+      )
+    : await db.queryAll<Record<string, unknown>>(
+        "SELECT * FROM collections WHERE is_active = TRUE ORDER BY sort_order ASC"
+      );
 
   return rows.map((r) => ({
     id: String(r.id),
@@ -422,19 +421,19 @@ export function getCollections(type?: Collection["type"]): Collection[] {
   }));
 }
 
-export function getAvailableColours(): { name: string; hex: string; count: number }[] {
-  ensureSeeded();
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT pv.colour_name as name, MIN(pv.colour_hex) as hex, COUNT(DISTINCT pv.product_id) as count
-       FROM product_variants pv
-       JOIN products p ON p.id = pv.product_id
-       WHERE pv.is_active = 1 AND pv.stock_quantity > 0 AND p.is_available = 1
-       GROUP BY pv.colour_name
-       ORDER BY count DESC, pv.colour_name ASC`
-    )
-    .all() as Record<string, unknown>[];
+export async function getAvailableColours(): Promise<
+  { name: string; hex: string; count: number }[]
+> {
+  await ensureSeeded();
+  const db = await getDb();
+  const rows = await db.queryAll<Record<string, unknown>>(
+    `SELECT pv.colour_name as name, MIN(pv.colour_hex) as hex, COUNT(DISTINCT pv.product_id) as count
+     FROM product_variants pv
+     JOIN products p ON p.id = pv.product_id
+     WHERE pv.is_active = TRUE AND pv.stock_quantity > 0 AND p.is_available = TRUE
+     GROUP BY pv.colour_name
+     ORDER BY count DESC, pv.colour_name ASC`
+  );
   return rows.map((r) => ({
     name: String(r.name),
     hex: String(r.hex),

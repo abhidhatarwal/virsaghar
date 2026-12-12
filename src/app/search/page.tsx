@@ -19,7 +19,7 @@ export default async function SearchPage({
   searchParams: Promise<{ q?: string }>;
 }) {
   const { q = "" } = await searchParams;
-  const { products } = queryProducts({ limit: 100 });
+  const { products } = await queryProducts({ limit: 100 });
 
   return (
     <CatalogExplorer
@@ -30,9 +30,9 @@ export default async function SearchPage({
           : "Explore our entire jutti catalog."
       }
       initialProducts={products}
-      categories={getCategories()}
-      collections={getCollections()}
-      availableColours={getAvailableColours()}
+      categories={await getCategories()}
+      collections={await getCollections()}
+      availableColours={await getAvailableColours()}
       initialSearchQuery={q}
     />
   );

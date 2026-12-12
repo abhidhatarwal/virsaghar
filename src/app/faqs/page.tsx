@@ -11,8 +11,8 @@ export const metadata: Metadata = {
     "Answers about sizing, order tracking, delivery, Cash on Delivery, exchanges and jutti care at VIRSA GHAR.",
 };
 
-export default function FaqsPage() {
-  const settings = getSiteSettings();
+export default async function FaqsPage() {
+  const settings = await getSiteSettings();
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">

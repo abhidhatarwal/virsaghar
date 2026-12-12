@@ -6,7 +6,7 @@ import type { UserRole } from "@/lib/types";
 
 export async function POST(req: Request) {
   try {
-    ensureSeeded();
+    await ensureSeeded();
     const body = (await req.json()) as { email?: string; password?: string };
     const email = (body.email || "").trim().toLowerCase();
     const password = body.password || "";
@@ -18,10 +18,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const db = getDb();
-    const user = db
-      .prepare("SELECT * FROM users WHERE LOWER(email) = ? AND is_active = 1")
-      .get(email) as Record<string, unknown> | undefined;
+    const db = await getDb();
+    const user = await db.queryOne<Record<string, unknown>>(
+      "SELECT * FROM users WHERE LOWER(email) = ? AND is_active = TRUE",
+      [email]
+    );
 
     if (!user || !verifyPassword(password, String(user.password_hash))) {
       return NextResponse.json(

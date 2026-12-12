@@ -7,84 +7,115 @@ import { ensureSeeded } from "@/lib/seed";
 export async function GET() {
   try {
     await requireAdmin();
-    ensureSeeded();
-    const db = getDb();
+    await ensureSeeded();
+    const db = await getDb();
 
-    const summary = db
-      .prepare(
-        `SELECT
-           COALESCE(SUM(CASE WHEN order_status != 'Cancelled' THEN total_inr ELSE 0 END), 0) as total_sales,
-           COUNT(*) as total_orders,
-           COUNT(CASE WHEN date(created_at) = date('now') THEN 1 END) as todays_orders,
-           COALESCE(SUM(CASE WHEN strftime('%Y-%m', created_at) = strftime('%Y-%m', 'now') AND order_status != 'Cancelled' THEN total_inr ELSE 0 END), 0) as monthly_revenue,
-           COALESCE(AVG(CASE WHEN order_status != 'Cancelled' THEN total_inr END), 0) as avg_order_value,
-           COUNT(CASE WHEN order_status IN ('Order Placed', 'Payment Confirmed', 'Processing', 'Packed') THEN 1 END) as pending_orders,
-           COUNT(CASE WHEN order_status = 'Delivered' THEN 1 END) as delivered_orders,
-           COUNT(CASE WHEN order_status = 'Cancelled' THEN 1 END) as cancelled_orders
-         FROM orders`
-      )
-      .get() as Record<string, number>;
+    const allOrders = await db.queryAll<{
+      order_status: string;
+      total_inr: number;
+      created_at: string;
+    }>("SELECT order_status, total_inr, created_at FROM orders");
 
-    const lowStock = db
-      .prepare(
-        `SELECT pv.id, pv.product_id, p.name as product_name, p.sku, pv.colour_name, pv.size, pv.stock_quantity, pv.low_stock_threshold
-         FROM product_variants pv
-         JOIN products p ON p.id = pv.product_id
-         WHERE pv.stock_quantity <= pv.low_stock_threshold AND pv.is_active = 1
-         ORDER BY pv.stock_quantity ASC
-         LIMIT 20`
-      )
-      .all();
+    const now = new Date();
+    const todayIso = now.toISOString().slice(0, 10);
+    const monthPrefix = now.toISOString().slice(0, 7);
+    const fourteenDaysAgo = new Date(now.getTime() - 14 * 86400_000)
+      .toISOString()
+      .slice(0, 10);
 
-    const bestsellingProducts = db
-      .prepare(
-        `SELECT p.id, p.name, p.slug, p.selling_price_inr,
-                COALESCE(SUM(oi.quantity), 0) as units_sold,
-                COALESCE(SUM(oi.line_total_inr), 0) as revenue_inr
-         FROM products p
-         LEFT JOIN order_items oi ON oi.product_id = p.id
-         LEFT JOIN orders o ON o.id = oi.order_id AND o.order_status != 'Cancelled'
-         GROUP BY p.id
-         ORDER BY units_sold DESC, p.is_bestseller DESC
-         LIMIT 8`
-      )
-      .all();
+    let total_sales = 0;
+    let todays_orders = 0;
+    let monthly_revenue = 0;
+    let nonCancelledCount = 0;
+    let pending_orders = 0;
+    let delivered_orders = 0;
+    let cancelled_orders = 0;
 
-    const dailySales = db
-      .prepare(
-        `SELECT date(created_at) as day,
-                COUNT(*) as orders,
-                COALESCE(SUM(CASE WHEN order_status != 'Cancelled' THEN total_inr ELSE 0 END), 0) as revenue
-         FROM orders
-         WHERE created_at >= datetime('now', '-14 days')
-         GROUP BY date(created_at)
-         ORDER BY day ASC`
-      )
-      .all();
+    const dailyMap = new Map<string, { orders: number; revenue: number }>();
+    const statusMap = new Map<string, number>();
 
-    const revenueByCategory = db
-      .prepare(
-        `SELECT COALESCE(c.name, 'Uncategorized') as category_name,
-                COALESCE(SUM(oi.line_total_inr), 0) as revenue_inr,
-                COALESCE(SUM(oi.quantity), 0) as units
-         FROM categories c
-         LEFT JOIN products p ON p.category_id = c.id
-         LEFT JOIN order_items oi ON oi.product_id = p.id
-         GROUP BY c.id
-         ORDER BY revenue_inr DESC`
-      )
-      .all();
+    for (const o of allOrders) {
+      const day = String(o.created_at).slice(0, 10);
+      const total = Number(o.total_inr || 0);
+      const st = String(o.order_status);
 
-    const ordersByStatus = db
-      .prepare(
-        `SELECT order_status as status, COUNT(*) as count
-         FROM orders
-         GROUP BY order_status`
-      )
-      .all();
+      statusMap.set(st, (statusMap.get(st) || 0) + 1);
+
+      if (day === todayIso) todays_orders++;
+      if (st !== "Cancelled") {
+        total_sales += total;
+        nonCancelledCount++;
+        if (day.startsWith(monthPrefix)) monthly_revenue += total;
+      }
+      if (["Order Placed", "Payment Confirmed", "Processing", "Packed"].includes(st)) {
+        pending_orders++;
+      } else if (st === "Delivered") {
+        delivered_orders++;
+      } else if (st === "Cancelled") {
+        cancelled_orders++;
+      }
+
+      if (day >= fourteenDaysAgo) {
+        const entry = dailyMap.get(day) || { orders: 0, revenue: 0 };
+        entry.orders += 1;
+        if (st !== "Cancelled") entry.revenue += total;
+        dailyMap.set(day, entry);
+      }
+    }
+
+    const dailySales = Array.from(dailyMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([day, val]) => ({ day, orders: val.orders, revenue: val.revenue }));
+
+    const ordersByStatus = Array.from(statusMap.entries()).map(([status, count]) => ({
+      status,
+      count,
+    }));
+
+    const lowStock = await db.queryAll(
+      `SELECT pv.id, pv.product_id, p.name as product_name, p.sku, pv.colour_name, pv.size, pv.stock_quantity, pv.low_stock_threshold
+       FROM product_variants pv
+       JOIN products p ON p.id = pv.product_id
+       WHERE pv.stock_quantity <= pv.low_stock_threshold AND pv.is_active = TRUE
+       ORDER BY pv.stock_quantity ASC
+       LIMIT 20`
+    );
+
+    const bestsellingProducts = await db.queryAll(
+      `SELECT p.id, p.name, p.slug, p.selling_price_inr,
+              COALESCE(SUM(oi.quantity), 0) as units_sold,
+              COALESCE(SUM(oi.line_total_inr), 0) as revenue_inr
+       FROM products p
+       LEFT JOIN order_items oi ON oi.product_id = p.id
+       LEFT JOIN orders o ON o.id = oi.order_id AND o.order_status != 'Cancelled'
+       GROUP BY p.id, p.name, p.slug, p.selling_price_inr, p.is_bestseller
+       ORDER BY units_sold DESC, p.is_bestseller DESC
+       LIMIT 8`
+    );
+
+    const revenueByCategory = await db.queryAll(
+      `SELECT COALESCE(c.name, 'Uncategorized') as category_name,
+              COALESCE(SUM(oi.line_total_inr), 0) as revenue_inr,
+              COALESCE(SUM(oi.quantity), 0) as units
+       FROM categories c
+       LEFT JOIN products p ON p.category_id = c.id
+       LEFT JOIN order_items oi ON oi.product_id = p.id
+       GROUP BY c.id, c.name
+       ORDER BY revenue_inr DESC`
+    );
 
     return NextResponse.json({
-      summary,
+      summary: {
+        total_sales,
+        total_orders: allOrders.length,
+        todays_orders,
+        monthly_revenue,
+        avg_order_value:
+          nonCancelledCount > 0 ? Math.round(total_sales / nonCancelledCount) : 0,
+        pending_orders,
+        delivered_orders,
+        cancelled_orders,
+      },
       lowStock,
       bestsellingProducts,
       dailySales,

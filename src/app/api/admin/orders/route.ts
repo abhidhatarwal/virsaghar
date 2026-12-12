@@ -8,7 +8,7 @@ import { ensureSeeded } from "@/lib/seed";
 export async function GET(req: Request) {
   try {
     await requireAdmin();
-    ensureSeeded();
+    await ensureSeeded();
     const { searchParams } = new URL(req.url);
     const q = searchParams.get("q")?.trim() || "";
     const status = searchParams.get("status")?.trim() || "";
@@ -29,17 +29,20 @@ export async function GET(req: Request) {
       params.push(status);
     }
     if (dateFrom) {
-      where.push("date(created_at) >= date(?)");
+      where.push("CAST(created_at AS DATE) >= CAST(? AS DATE)");
       params.push(dateFrom);
     }
 
     const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
-    const db = getDb();
-    const rows = db
-      .prepare(`SELECT * FROM orders ${whereSql} ORDER BY created_at DESC LIMIT 200`)
-      .all(...params) as Record<string, unknown>[];
+    const db = await getDb();
+    const rows = await db.queryAll<Record<string, unknown>>(
+      `SELECT * FROM orders ${whereSql} ORDER BY created_at DESC LIMIT 200`,
+      params
+    );
 
-    return NextResponse.json({ orders: rows.map(hydrateOrder) });
+    return NextResponse.json({
+      orders: await Promise.all(rows.map((r) => hydrateOrder(r))),
+    });
   } catch (err) {
     return adminErrorResponse(err);
   }

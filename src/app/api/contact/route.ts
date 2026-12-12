@@ -25,12 +25,13 @@ export async function POST(req: Request) {
     );
   }
 
-  const db = getDb();
+  const db = await getDb();
   const id = crypto.randomUUID();
-  db.prepare(
+  await db.execute(
     `INSERT INTO contact_enquiries (id, name, email, phone, order_number, subject, message, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'new')`
-  ).run(id, name, email, phone, body.orderNumber?.trim() || null, subject, message);
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'new')`,
+    [id, name, email, phone, body.orderNumber?.trim() || null, subject, message]
+  );
 
   return NextResponse.json(
     {

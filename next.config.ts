@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
-  serverExternalPackages: [],
+  serverExternalPackages: ["pg"],
 };
 
 export default nextConfig;

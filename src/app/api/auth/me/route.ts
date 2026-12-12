@@ -13,13 +13,16 @@ export async function POST() {
 }
 
 export async function PATCH(req: Request) {
-  // Password update or reset for authenticated user
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const body = (await req.json()) as { newPassword?: string; fullName?: string; phone?: string };
-  const db = getDb();
+  const body = (await req.json()) as {
+    newPassword?: string;
+    fullName?: string;
+    phone?: string;
+  };
+  const db = await getDb();
 
   if (body.newPassword) {
     if (body.newPassword.length < 8) {
@@ -28,18 +31,20 @@ export async function PATCH(req: Request) {
         { status: 400 }
       );
     }
-    db.prepare(
-      "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?"
-    ).run(hashPassword(body.newPassword), user.id);
+    await db.execute(
+      "UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+      [hashPassword(body.newPassword), user.id]
+    );
   }
 
   if (body.fullName || body.phone !== undefined) {
-    db.prepare(
-      "UPDATE users SET full_name = ?, phone = ?, updated_at = datetime('now') WHERE id = ?"
-    ).run(
-      (body.fullName || user.full_name).trim(),
-      body.phone !== undefined ? body.phone.trim() || null : user.phone,
-      user.id
+    await db.execute(
+      "UPDATE users SET full_name = ?, phone = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+      [
+        (body.fullName || user.full_name).trim(),
+        body.phone !== undefined ? body.phone.trim() || null : user.phone,
+        user.id,
+      ]
     );
   }
 

@@ -13,14 +13,17 @@ export async function PATCH(
     const { id } = await context.params;
     const body = (await req.json()) as Record<string, unknown>;
 
-    const db = getDb();
-    const existing = db.prepare("SELECT * FROM products WHERE id = ?").get(id);
+    const db = await getDb();
+    const existing = await db.queryOne<Record<string, unknown>>(
+      "SELECT * FROM products WHERE id = ?",
+      [id]
+    );
     if (!existing) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
 
-    withTransaction((tx) => {
-      tx.prepare(
+    await withTransaction(async (tx) => {
+      await tx.execute(
         `UPDATE products SET
           name = COALESCE(?, name),
           short_description = COALESCE(?, short_description),
@@ -37,29 +40,36 @@ export async function PATCH(
           is_available = COALESCE(?, is_available),
           seo_title = COALESCE(?, seo_title),
           seo_description = COALESCE(?, seo_description),
-          updated_at = datetime('now')
-         WHERE id = ?`
-      ).run(
-        body.name !== undefined ? String(body.name) : null,
-        body.short_description !== undefined ? String(body.short_description) : null,
-        body.description !== undefined ? String(body.description) : null,
-        body.craftsmanship_details !== undefined ? String(body.craftsmanship_details) : null,
-        body.material_care !== undefined ? String(body.material_care) : null,
-        body.size_fit_notes !== undefined ? String(body.size_fit_notes) : null,
-        body.category_id !== undefined ? (body.category_id ? String(body.category_id) : null) : null,
-        body.selling_price_inr !== undefined ? Number(body.selling_price_inr) : null,
-        body.original_price_inr !== undefined
-          ? body.original_price_inr
-            ? Number(body.original_price_inr)
-            : null
-          : (existing as Record<string, unknown>).original_price_inr as number | null,
-        body.is_featured !== undefined ? (body.is_featured ? 1 : 0) : null,
-        body.is_bestseller !== undefined ? (body.is_bestseller ? 1 : 0) : null,
-        body.is_new_arrival !== undefined ? (body.is_new_arrival ? 1 : 0) : null,
-        body.is_available !== undefined ? (body.is_available ? 1 : 0) : null,
-        body.seo_title !== undefined ? String(body.seo_title) : null,
-        body.seo_description !== undefined ? String(body.seo_description) : null,
-        id
+          updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`,
+        [
+          body.name !== undefined ? String(body.name) : null,
+          body.short_description !== undefined ? String(body.short_description) : null,
+          body.description !== undefined ? String(body.description) : null,
+          body.craftsmanship_details !== undefined
+            ? String(body.craftsmanship_details)
+            : null,
+          body.material_care !== undefined ? String(body.material_care) : null,
+          body.size_fit_notes !== undefined ? String(body.size_fit_notes) : null,
+          body.category_id !== undefined
+            ? body.category_id
+              ? String(body.category_id)
+              : null
+            : null,
+          body.selling_price_inr !== undefined ? Number(body.selling_price_inr) : null,
+          body.original_price_inr !== undefined
+            ? body.original_price_inr
+              ? Number(body.original_price_inr)
+              : null
+            : (existing.original_price_inr as number | null),
+          body.is_featured !== undefined ? Boolean(body.is_featured) : null,
+          body.is_bestseller !== undefined ? Boolean(body.is_bestseller) : null,
+          body.is_new_arrival !== undefined ? Boolean(body.is_new_arrival) : null,
+          body.is_available !== undefined ? Boolean(body.is_available) : null,
+          body.seo_title !== undefined ? String(body.seo_title) : null,
+          body.seo_description !== undefined ? String(body.seo_description) : null,
+          id,
+        ]
       );
 
       if (Array.isArray(body.variants)) {
@@ -71,45 +81,54 @@ export async function PATCH(
           stock_quantity?: number;
         }[]) {
           if (v.id) {
-            tx.prepare(
-              "UPDATE product_variants SET stock_quantity = ? WHERE id = ? AND product_id = ?"
-            ).run(Math.max(0, Number(v.stock_quantity || 0)), v.id, id);
+            await tx.execute(
+              "UPDATE product_variants SET stock_quantity = ? WHERE id = ? AND product_id = ?",
+              [Math.max(0, Number(v.stock_quantity || 0)), v.id, id]
+            );
           } else if (v.colour_name && v.size) {
-            const sku = `${String((existing as Record<string, unknown>).sku)}-${v.colour_name.slice(0, 3).toUpperCase()}-${v.size}`;
-            tx.prepare(
+            const sku = `${String(existing.sku)}-${v.colour_name
+              .slice(0, 3)
+              .toUpperCase()}-${v.size}`;
+            await tx.execute(
               `INSERT INTO product_variants (id, product_id, colour_name, colour_hex, size, sku_variant, stock_quantity, is_active)
-               VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-               ON CONFLICT(product_id, colour_name, size) DO UPDATE SET stock_quantity = excluded.stock_quantity`
-            ).run(
-              crypto.randomUUID(),
-              id,
-              v.colour_name,
-              v.colour_hex || "#762F38",
-              v.size,
-              sku,
-              Math.max(0, Number(v.stock_quantity || 0))
+               VALUES (?, ?, ?, ?, ?, ?, ?, TRUE)
+               ON CONFLICT(product_id, colour_name, size) DO UPDATE SET stock_quantity = excluded.stock_quantity`,
+              [
+                crypto.randomUUID(),
+                id,
+                v.colour_name,
+                v.colour_hex || "#762F38",
+                v.size,
+                sku,
+                Math.max(0, Number(v.stock_quantity || 0)),
+              ]
             );
           }
         }
       }
 
       if (Array.isArray(body.images)) {
-        tx.prepare("DELETE FROM product_images WHERE product_id = ?").run(id);
-        (body.images as { url: string; alt_text?: string; view_type?: string }[]).forEach(
-          (img, idx) => {
-            tx.prepare(
-              `INSERT INTO product_images (id, product_id, url, alt_text, view_type, sort_order)
-               VALUES (?, ?, ?, ?, ?, ?)`
-            ).run(
+        await tx.execute("DELETE FROM product_images WHERE product_id = ?", [id]);
+        const imgs = body.images as {
+          url: string;
+          alt_text?: string;
+          view_type?: string;
+        }[];
+        for (let idx = 0; idx < imgs.length; idx++) {
+          const img = imgs[idx];
+          await tx.execute(
+            `INSERT INTO product_images (id, product_id, url, alt_text, view_type, sort_order)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [
               crypto.randomUUID(),
               id,
               img.url,
-              img.alt_text || String((existing as Record<string, unknown>).name),
+              img.alt_text || String(existing.name),
               img.view_type || (idx === 0 ? "main" : "alternate"),
-              idx
-            );
-          }
-        );
+              idx,
+            ]
+          );
+        }
       }
     });
 
@@ -126,14 +145,14 @@ export async function DELETE(
   try {
     await requireAdmin();
     const { id } = await context.params;
-    const db = getDb();
-    // Archive rather than hard-delete if referenced by orders
-    const inOrders = db
-      .prepare("SELECT COUNT(*) as cnt FROM order_items WHERE product_id = ?")
-      .get(id) as { cnt: number };
+    const db = await getDb();
+    const inOrders = await db.queryOne<{ cnt: number | string }>(
+      "SELECT COUNT(*) as cnt FROM order_items WHERE product_id = ?",
+      [id]
+    );
 
-    if (inOrders.cnt > 0) {
-      db.prepare("UPDATE products SET is_available = 0 WHERE id = ?").run(id);
+    if (Number(inOrders?.cnt ?? 0) > 0) {
+      await db.execute("UPDATE products SET is_available = FALSE WHERE id = ?", [id]);
       return NextResponse.json({
         ok: true,
         archived: true,
@@ -141,7 +160,7 @@ export async function DELETE(
       });
     }
 
-    db.prepare("DELETE FROM products WHERE id = ?").run(id);
+    await db.execute("DELETE FROM products WHERE id = ?", [id]);
     return NextResponse.json({ ok: true });
   } catch (err) {
     return adminErrorResponse(err);

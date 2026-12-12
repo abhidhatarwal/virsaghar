@@ -15,7 +15,7 @@ export async function dispatchOrderNotification(params: {
   subject: string;
   message: string;
 }): Promise<void> {
-  const db = getDb();
+  const db = await getDb();
 
   // 1. Email via Resend if configured
   const resendKey = process.env.RESEND_API_KEY;
@@ -47,16 +47,17 @@ export async function dispatchOrderNotification(params: {
     }
   }
 
-  db.prepare(
+  await db.execute(
     `INSERT INTO notification_logs (id, order_id, channel, recipient, event_type, status, detail)
-     VALUES (?, ?, 'email', ?, ?, ?, ?)`
-  ).run(
-    crypto.randomUUID(),
-    params.orderId,
-    params.email,
-    params.eventType,
-    emailStatus,
-    emailDetail
+     VALUES (?, ?, 'email', ?, ?, ?, ?)`,
+    [
+      crypto.randomUUID(),
+      params.orderId,
+      params.email,
+      params.eventType,
+      emailStatus,
+      emailDetail,
+    ]
   );
 
   // 2. WhatsApp Business Cloud API (optional)
@@ -94,16 +95,17 @@ export async function dispatchOrderNotification(params: {
       }
     }
 
-    db.prepare(
+    await db.execute(
       `INSERT INTO notification_logs (id, order_id, channel, recipient, event_type, status, detail)
-       VALUES (?, ?, 'whatsapp', ?, ?, ?, ?)`
-    ).run(
-      crypto.randomUUID(),
-      params.orderId,
-      params.phone,
-      params.eventType,
-      waStatus,
-      waDetail
+       VALUES (?, ?, 'whatsapp', ?, ?, ?, ?)`,
+      [
+        crypto.randomUUID(),
+        params.orderId,
+        params.phone,
+        params.eventType,
+        waStatus,
+        waDetail,
+      ]
     );
   }
 }

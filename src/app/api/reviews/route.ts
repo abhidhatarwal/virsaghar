@@ -24,26 +24,33 @@ export async function POST(req: Request) {
     const rating = Number(body.rating);
     const reviewText = (body.reviewText || "").trim();
 
-    if (!productId || !Number.isInteger(rating) || rating < 1 || rating > 5 || reviewText.length < 10) {
+    if (
+      !productId ||
+      !Number.isInteger(rating) ||
+      rating < 1 ||
+      rating > 5 ||
+      reviewText.length < 10
+    ) {
       return NextResponse.json(
-        { error: "Valid product, rating (1-5), and review text (10+ characters) are required." },
+        {
+          error:
+            "Valid product, rating (1-5), and review text (10+ characters) are required.",
+        },
         { status: 400 }
       );
     }
 
-    const db = getDb();
-    // Verify authentic purchase of this product by this user
-    const purchased = db
-      .prepare(
-        `SELECT o.id as order_id
-         FROM orders o
-         JOIN order_items oi ON oi.order_id = o.id
-         WHERE (o.user_id = ? OR LOWER(o.customer_email) = LOWER(?))
-         AND oi.product_id = ?
-         AND o.order_status != 'Cancelled'
-         LIMIT 1`
-      )
-      .get(user.id, user.email, productId) as { order_id: string } | undefined;
+    const db = await getDb();
+    const purchased = await db.queryOne<{ order_id: string }>(
+      `SELECT o.id as order_id
+       FROM orders o
+       JOIN order_items oi ON oi.order_id = o.id
+       WHERE (o.user_id = ? OR LOWER(o.customer_email) = LOWER(?))
+       AND oi.product_id = ?
+       AND o.order_status != 'Cancelled'
+       LIMIT 1`,
+      [user.id, user.email, productId]
+    );
 
     if (!purchased) {
       return NextResponse.json(
@@ -53,20 +60,21 @@ export async function POST(req: Request) {
     }
 
     const reviewId = crypto.randomUUID();
-    db.prepare(
+    await db.execute(
       `INSERT INTO reviews (
         id, product_id, user_id, order_id, customer_name, rating, review_text, photo_url,
         is_verified_purchase, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'pending')`
-    ).run(
-      reviewId,
-      productId,
-      user.id,
-      purchased.order_id,
-      user.full_name,
-      rating,
-      reviewText,
-      body.photoUrl?.trim() || null
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, TRUE, 'pending')`,
+      [
+        reviewId,
+        productId,
+        user.id,
+        purchased.order_id,
+        user.full_name,
+        rating,
+        reviewText,
+        body.photoUrl?.trim() || null,
+      ]
     );
 
     return NextResponse.json(

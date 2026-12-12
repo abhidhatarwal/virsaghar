@@ -6,7 +6,7 @@ import { hashPassword, setSessionCookie } from "@/lib/auth";
 
 export async function POST(req: Request) {
   try {
-    ensureSeeded();
+    await ensureSeeded();
     const body = (await req.json()) as {
       fullName?: string;
       email?: string;
@@ -26,10 +26,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const db = getDb();
-    const existing = db
-      .prepare("SELECT id FROM users WHERE LOWER(email) = ?")
-      .get(email);
+    const db = await getDb();
+    const existing = await db.queryOne(
+      "SELECT id FROM users WHERE LOWER(email) = ?",
+      [email]
+    );
     if (existing) {
       return NextResponse.json(
         { error: "An account with this email already exists." },
@@ -38,10 +39,11 @@ export async function POST(req: Request) {
     }
 
     const userId = crypto.randomUUID();
-    db.prepare(
+    await db.execute(
       `INSERT INTO users (id, email, phone, full_name, password_hash, role, email_verified, is_active)
-       VALUES (?, ?, ?, ?, ?, 'customer', 0, 1)`
-    ).run(userId, email, phone || null, fullName, hashPassword(password));
+       VALUES (?, ?, ?, ?, ?, 'customer', FALSE, TRUE)`,
+      [userId, email, phone || null, fullName, hashPassword(password)]
+    );
 
     await setSessionCookie(userId, "customer");
 

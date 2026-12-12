@@ -79,12 +79,11 @@ export async function getCurrentUser(): Promise<User | null> {
   const payload = verifySessionToken(token);
   if (!payload) return null;
 
-  const db = getDb();
-  const row = db
-    .prepare(
-      "SELECT id, email, phone, full_name, role, email_verified, is_active, created_at, updated_at FROM users WHERE id = ? AND is_active = 1"
-    )
-    .get(payload.uid) as Record<string, unknown> | undefined;
+  const db = await getDb();
+  const row = await db.queryOne<Record<string, unknown>>(
+    "SELECT id, email, phone, full_name, role, email_verified, is_active, created_at, updated_at FROM users WHERE id = ? AND is_active = TRUE",
+    [payload.uid]
+  );
 
   if (!row) return null;
 

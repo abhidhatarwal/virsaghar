@@ -7,7 +7,7 @@ import type { SiteSettings } from "@/lib/types";
 export async function GET() {
   try {
     await requireAdmin();
-    return NextResponse.json({ settings: getSiteSettings() });
+    return NextResponse.json({ settings: await getSiteSettings() });
   } catch (err) {
     return adminErrorResponse(err);
   }
@@ -17,7 +17,7 @@ export async function PUT(req: Request) {
   try {
     await requireAdmin();
     const body = (await req.json()) as Partial<SiteSettings>;
-    const updated = updateSiteSettings(body);
+    const updated = await updateSiteSettings(body);
     return NextResponse.json({ settings: updated });
   } catch (err) {
     return adminErrorResponse(err);

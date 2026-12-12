@@ -22,60 +22,60 @@ export async function PATCH(
       note?: string;
     };
 
-    const db = getDb();
-    const existing = db
-      .prepare("SELECT * FROM orders WHERE id = ?")
-      .get(id) as Record<string, unknown> | undefined;
+    const db = await getDb();
+    const existing = await db.queryOne<Record<string, unknown>>(
+      "SELECT * FROM orders WHERE id = ?",
+      [id]
+    );
 
     if (!existing) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    const updated = withTransaction((tx) => {
+    const updated = await withTransaction(async (tx) => {
       const nextStatus = body.order_status || String(existing.order_status);
       const nextPaymentStatus = body.payment_status || String(existing.payment_status);
 
-      // Restore inventory if transitioning to Cancelled from a non-cancelled status
-      if (
-        nextStatus === "Cancelled" &&
-        existing.order_status !== "Cancelled"
-      ) {
-        restoreOrderInventory(id);
+      if (nextStatus === "Cancelled" && existing.order_status !== "Cancelled") {
+        await restoreOrderInventory(id, tx);
       }
 
-      tx.prepare(
+      await tx.execute(
         `UPDATE orders SET
           order_status = ?,
           payment_status = ?,
           tracking_number = COALESCE(?, tracking_number),
           shipping_partner = COALESCE(?, shipping_partner),
           tracking_url = COALESCE(?, tracking_url),
-          updated_at = datetime('now')
-         WHERE id = ?`
-      ).run(
-        nextStatus,
-        nextPaymentStatus,
-        body.tracking_number !== undefined ? body.tracking_number || null : null,
-        body.shipping_partner !== undefined ? body.shipping_partner || null : null,
-        body.tracking_url !== undefined ? body.tracking_url || null : null,
-        id
+          updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`,
+        [
+          nextStatus,
+          nextPaymentStatus,
+          body.tracking_number !== undefined ? body.tracking_number || null : null,
+          body.shipping_partner !== undefined ? body.shipping_partner || null : null,
+          body.tracking_url !== undefined ? body.tracking_url || null : null,
+          id,
+        ]
       );
 
-      tx.prepare(
+      await tx.execute(
         `INSERT INTO order_status_history (id, order_id, status, note, changed_by)
-         VALUES (?, ?, ?, ?, ?)`
-      ).run(
-        crypto.randomUUID(),
-        id,
-        nextStatus,
-        body.note?.trim() || `Status updated to ${nextStatus}`,
-        admin.email
+         VALUES (?, ?, ?, ?, ?)`,
+        [
+          crypto.randomUUID(),
+          id,
+          nextStatus,
+          body.note?.trim() || `Status updated to ${nextStatus}`,
+          admin.email,
+        ]
       );
 
-      const row = tx
-        .prepare("SELECT * FROM orders WHERE id = ?")
-        .get(id) as Record<string, unknown>;
-      return hydrateOrder(row);
+      const row = await tx.queryOne<Record<string, unknown>>(
+        "SELECT * FROM orders WHERE id = ?",
+        [id]
+      );
+      return hydrateOrder(row!, tx);
     });
 
     if (

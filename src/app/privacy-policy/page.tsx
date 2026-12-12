@@ -5,8 +5,8 @@ import { PolicyPageView } from "@/components/PolicyPageView";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Privacy Policy" };
 
-export default function PrivacyPolicyPage() {
-  const settings = getSiteSettings();
+export default async function PrivacyPolicyPage() {
+  const settings = await getSiteSettings();
   return (
     <PolicyPageView
       eyebrow="VIRSA GHAR Legal"

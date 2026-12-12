@@ -10,7 +10,7 @@ import type { ShippingAddressSnapshot } from "@/lib/types";
 
 export async function POST(req: Request) {
   try {
-    ensureSeeded();
+    await ensureSeeded();
     const user = await getCurrentUser();
     const body = (await req.json()) as {
       customerName?: string;
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const order = createOrderAtomic({
+    const order = await createOrderAtomic({
       userId: user?.id || null,
       customerName: body.customerName.trim(),
       customerEmail: body.customerEmail.trim().toLowerCase(),
@@ -99,11 +99,12 @@ export async function POST(req: Request) {
           },
         });
 
-        const db = getDb();
-        db.prepare(
+        const db = await getDb();
+        await db.execute(
           `INSERT INTO payments (id, order_id, gateway, gateway_order_id, amount_inr, currency, status)
-           VALUES (?, ?, 'razorpay', ?, ?, 'INR', 'created')`
-        ).run(crypto.randomUUID(), order.id, rpOrder.id, order.total_inr);
+           VALUES (?, ?, 'razorpay', ?, ?, 'INR', 'created')`,
+          [crypto.randomUUID(), order.id, rpOrder.id, order.total_inr]
+        );
 
         return NextResponse.json({
           order,
@@ -115,18 +116,19 @@ export async function POST(req: Request) {
           },
         });
       } catch (rpErr) {
-        // Restore inventory if payment gateway order creation failed
-        const db = getDb();
-        restoreOrderInventory(order.id);
-        db.prepare(
-          "UPDATE orders SET payment_status = 'failed', order_status = 'Cancelled', updated_at = datetime('now') WHERE id = ?"
-        ).run(order.id);
-        db.prepare(
-          "INSERT INTO order_status_history (id, order_id, status, note, changed_by) VALUES (?, ?, 'Cancelled', ?, 'system')"
-        ).run(
-          crypto.randomUUID(),
-          order.id,
-          rpErr instanceof Error ? rpErr.message : "Razorpay order initiation failed"
+        const db = await getDb();
+        await restoreOrderInventory(order.id);
+        await db.execute(
+          "UPDATE orders SET payment_status = 'failed', order_status = 'Cancelled', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+          [order.id]
+        );
+        await db.execute(
+          "INSERT INTO order_status_history (id, order_id, status, note, changed_by) VALUES (?, ?, 'Cancelled', ?, 'system')",
+          [
+            crypto.randomUUID(),
+            order.id,
+            rpErr instanceof Error ? rpErr.message : "Razorpay order initiation failed",
+          ]
         );
         return NextResponse.json(
           {
@@ -140,7 +142,6 @@ export async function POST(req: Request) {
       }
     }
 
-    // Cash on Delivery confirmed immediately
     await dispatchOrderNotification({
       orderId: order.id,
       orderNumber: order.order_number,

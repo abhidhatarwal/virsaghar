@@ -4,7 +4,7 @@ import { fetchShiprocketTracking } from "@/lib/integrations/shiprocket";
 import { ensureSeeded } from "@/lib/seed";
 
 export async function GET(req: Request) {
-  ensureSeeded();
+  await ensureSeeded();
   const { searchParams } = new URL(req.url);
   const orderNumber = searchParams.get("orderNumber") || "";
   const contact = searchParams.get("contact") || "";
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     );
   }
 
-  const order = getOrderByNumberAndContact(orderNumber, contact);
+  const order = await getOrderByNumberAndContact(orderNumber, contact);
   if (!order) {
     return NextResponse.json(
       { error: "No matching order found. Please verify your Order ID and contact details." },

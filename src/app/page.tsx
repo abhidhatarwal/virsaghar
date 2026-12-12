@@ -16,20 +16,20 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const settings = getSiteSettings();
-  const categories = getCategories();
-  const occasions = getCollections("occasion");
-  const { products: bestsellers } = queryProducts({
+export default async function HomePage() {
+  const settings = await getSiteSettings();
+  const categories = await getCategories();
+  const occasions = await getCollections("occasion");
+  const { products: bestsellers } = await queryProducts({
     bestsellerOnly: true,
     limit: 8,
     sort: "bestselling",
   });
-  const { products: newArrivals } = queryProducts({
+  const { products: newArrivals } = await queryProducts({
     limit: 4,
     sort: "newest",
   });
-  const reviews = getApprovedReviewsForHome(6);
+  const reviews = await getApprovedReviewsForHome(6);
 
   const whyItems = [
     {

@@ -10,8 +10,8 @@ export const metadata: Metadata = {
     "Discover the story and cultural inspiration behind VIRSA GHAR (ਵਿਰਸਾ ਘਰ) — A Legacy in Every Step.",
 };
 
-export default function OurStoryPage() {
-  const settings = getSiteSettings();
+export default async function OurStoryPage() {
+  const settings = await getSiteSettings();
 
   return (
     <div className="bg-ivory">

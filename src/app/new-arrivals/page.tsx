@@ -14,16 +14,16 @@ export const metadata: Metadata = {
   description: "Latest Punjabi jutti releases from VIRSA GHAR.",
 };
 
-export default function NewArrivalsPage() {
-  const { products } = queryProducts({ sort: "newest", limit: 100 });
+export default async function NewArrivalsPage() {
+  const { products } = await queryProducts({ sort: "newest", limit: 100 });
   return (
     <CatalogExplorer
       title="New Arrivals"
       subtitle="Fresh from our collection — ordered automatically by latest publication date."
       initialProducts={products}
-      categories={getCategories()}
-      collections={getCollections()}
-      availableColours={getAvailableColours()}
+      categories={await getCategories()}
+      collections={await getCollections()}
+      availableColours={await getAvailableColours()}
     />
   );
 }

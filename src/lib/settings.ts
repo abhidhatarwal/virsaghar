@@ -203,18 +203,22 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   size_chart_verified: false,
 };
 
-export function getSiteSettings(): SiteSettings {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT value_json FROM site_settings WHERE key = 'main'")
-    .get() as { value_json: string } | undefined;
+export async function getSiteSettings(): Promise<SiteSettings> {
+  const db = await getDb();
+  const row = await db.queryOne<{ value_json: unknown }>(
+    "SELECT value_json FROM site_settings WHERE key = 'main'"
+  );
 
   if (!row) {
     return DEFAULT_SITE_SETTINGS;
   }
 
   try {
-    const parsed = JSON.parse(row.value_json) as Partial<SiteSettings>;
+    const parsed = (
+      typeof row.value_json === "string"
+        ? JSON.parse(row.value_json)
+        : row.value_json
+    ) as Partial<SiteSettings>;
     const resolvedLogo =
       !parsed.logo_url || parsed.logo_url === "/images/virsa-ghar-logo.jpg"
         ? DEFAULT_SITE_SETTINGS.logo_url
@@ -236,8 +240,10 @@ export function getSiteSettings(): SiteSettings {
   }
 }
 
-export function updateSiteSettings(partial: Partial<SiteSettings>): SiteSettings {
-  const current = getSiteSettings();
+export async function updateSiteSettings(
+  partial: Partial<SiteSettings>
+): Promise<SiteSettings> {
+  const current = await getSiteSettings();
   const next: SiteSettings = {
     ...current,
     ...partial,
@@ -249,11 +255,12 @@ export function updateSiteSettings(partial: Partial<SiteSettings>): SiteSettings
     },
     policies: { ...current.policies, ...(partial.policies || {}) },
   };
-  const db = getDb();
-  db.prepare(
+  const db = await getDb();
+  await db.execute(
     `INSERT INTO site_settings (key, value_json, updated_at)
-     VALUES ('main', ?, datetime('now'))
-     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = datetime('now')`
-  ).run(JSON.stringify(next));
+     VALUES ('main', ?, CURRENT_TIMESTAMP)
+     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP`,
+    [JSON.stringify(next)]
+  );
   return next;
 }

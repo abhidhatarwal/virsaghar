@@ -5,8 +5,8 @@ import { PolicyPageView } from "@/components/PolicyPageView";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Shipping Policy" };
 
-export default function ShippingPolicyPage() {
-  const settings = getSiteSettings();
+export default async function ShippingPolicyPage() {
+  const settings = await getSiteSettings();
   return (
     <PolicyPageView
       eyebrow="VIRSA GHAR Policies"

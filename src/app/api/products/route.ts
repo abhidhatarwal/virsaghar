@@ -23,6 +23,6 @@ export async function GET(req: Request) {
     limit: searchParams.get("limit") ? Number(searchParams.get("limit")) : 24,
   };
 
-  const result = queryProducts(filters);
+  const result = await queryProducts(filters);
   return NextResponse.json(result);
 }

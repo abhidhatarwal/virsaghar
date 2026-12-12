@@ -16,17 +16,15 @@ export async function GET(req: Request) {
     await requireAdmin();
     const { searchParams } = new URL(req.url);
     const type = searchParams.get("type") || "orders";
-    const db = getDb();
+    const db = await getDb();
 
     if (type === "inventory") {
-      const rows = db
-        .prepare(
-          `SELECT p.sku, p.name, pv.colour_name, pv.size, pv.sku_variant, pv.stock_quantity, pv.low_stock_threshold, p.selling_price_inr
-           FROM product_variants pv
-           JOIN products p ON p.id = pv.product_id
-           ORDER BY p.name ASC, CAST(pv.size AS INTEGER) ASC`
-        )
-        .all() as Record<string, unknown>[];
+      const rows = await db.queryAll<Record<string, unknown>>(
+        `SELECT p.sku, p.name, pv.colour_name, pv.size, pv.sku_variant, pv.stock_quantity, pv.low_stock_threshold, p.selling_price_inr
+         FROM product_variants pv
+         JOIN products p ON p.id = pv.product_id
+         ORDER BY p.name ASC, CAST(pv.size AS INT) ASC`
+      );
 
       const header = "SKU,Product,Colour,Size,VariantSKU,Stock,LowStockThreshold,PriceINR";
       const lines = rows.map((r) =>
@@ -52,14 +50,12 @@ export async function GET(req: Request) {
       });
     }
 
-    const rows = db
-      .prepare(
-        `SELECT order_number, created_at, customer_name, customer_email, customer_phone,
-                payment_method, payment_status, order_status, subtotal_inr, discount_inr,
-                shipping_inr, total_inr, coupon_code, tracking_number
-         FROM orders ORDER BY created_at DESC`
-      )
-      .all() as Record<string, unknown>[];
+    const rows = await db.queryAll<Record<string, unknown>>(
+      `SELECT order_number, created_at, customer_name, customer_email, customer_phone,
+              payment_method, payment_status, order_status, subtotal_inr, discount_inr,
+              shipping_inr, total_inr, coupon_code, tracking_number
+       FROM orders ORDER BY created_at DESC`
+    );
 
     const header =
       "OrderNumber,CreatedAt,CustomerName,Email,Phone,PaymentMethod,PaymentStatus,OrderStatus,SubtotalINR,DiscountINR,ShippingINR,TotalINR,CouponCode,TrackingNumber";
