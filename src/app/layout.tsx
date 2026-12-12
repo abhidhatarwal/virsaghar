@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, DM_Sans, Noto_Sans_Gurmukhi } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/components/StoreProvider";
-import { getSiteSettings } from "@/lib/settings";
+import { DEFAULT_SITE_SETTINGS, getSiteSettings } from "@/lib/settings";
 import { ensureSeeded } from "@/lib/seed";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -67,8 +67,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  await ensureSeeded();
-  const settings = await getSiteSettings();
+  let settings = DEFAULT_SITE_SETTINGS;
+  try {
+    await ensureSeeded();
+    settings = await getSiteSettings();
+  } catch (err) {
+    console.warn("RootLayout DB fallback during build/startup:", err);
+  }
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
   const orgJsonLd = {
