@@ -1,0 +1,330 @@
+export type UserRole = "customer" | "admin";
+
+export interface User {
+  id: string;
+  email: string;
+  phone: string | null;
+  full_name: string;
+  role: UserRole;
+  email_verified: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Address {
+  id: string;
+  user_id: string;
+  label: string;
+  full_name: string;
+  phone: string;
+  house_flat: string;
+  street_locality: string;
+  landmark: string | null;
+  city: string;
+  state: string;
+  pin_code: string;
+  country: string;
+  is_default: boolean;
+  created_at: string;
+}
+
+export interface Category {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  image_url: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface Collection {
+  id: string;
+  slug: string;
+  name: string;
+  subtitle: string;
+  description: string;
+  image_url: string;
+  type: "collection" | "occasion" | "heritage";
+  sort_order: number;
+  is_active: boolean;
+}
+
+export type ImageViewType =
+  | "main"
+  | "alternate"
+  | "side"
+  | "top"
+  | "sole"
+  | "detail"
+  | "lifestyle";
+
+export interface ProductImage {
+  id: string;
+  product_id: string;
+  url: string;
+  alt_text: string;
+  view_type: ImageViewType;
+  sort_order: number;
+}
+
+export interface ProductVariant {
+  id: string;
+  product_id: string;
+  colour_name: string;
+  colour_hex: string;
+  size: string;
+  sku_variant: string;
+  stock_quantity: number;
+  low_stock_threshold: number;
+  is_active: boolean;
+}
+
+export interface Product {
+  id: string;
+  slug: string;
+  sku: string;
+  name: string;
+  short_description: string;
+  description: string;
+  craftsmanship_details: string;
+  material_care: string;
+  size_fit_notes: string;
+  category_id: string | null;
+  selling_price_inr: number;
+  original_price_inr: number | null;
+  is_featured: boolean;
+  is_bestseller: boolean;
+  is_new_arrival: boolean;
+  is_available: boolean;
+  is_demo: boolean;
+  seo_title: string;
+  seo_description: string;
+  published_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProductWithDetails extends Product {
+  category_name: string | null;
+  category_slug: string | null;
+  images: ProductImage[];
+  variants: ProductVariant[];
+  collections: { id: string; slug: string; name: string; type: string }[];
+  avg_rating: number;
+  review_count: number;
+  total_stock: number;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  description: string;
+  discount_type: "percentage" | "fixed";
+  discount_value: number;
+  min_order_inr: number;
+  max_discount_inr: number | null;
+  first_order_only: boolean;
+  usage_limit: number | null;
+  used_count: number;
+  product_id: string | null;
+  collection_id: string | null;
+  expires_at: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export const ORDER_STATUSES = [
+  "Order Placed",
+  "Payment Confirmed",
+  "Processing",
+  "Packed",
+  "Shipped",
+  "Out for Delivery",
+  "Delivered",
+  "Cancelled",
+  "Return Requested",
+  "Refunded",
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export interface ShippingAddressSnapshot {
+  full_name: string;
+  phone: string;
+  email: string;
+  house_flat: string;
+  street_locality: string;
+  landmark?: string;
+  city: string;
+  state: string;
+  pin_code: string;
+  country: string;
+}
+
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  product_id: string;
+  variant_id: string;
+  product_name: string;
+  product_slug: string;
+  colour_name: string;
+  size: string;
+  unit_price_inr: number;
+  quantity: number;
+  line_total_inr: number;
+  image_url: string;
+}
+
+export interface OrderStatusHistory {
+  id: string;
+  order_id: string;
+  status: string;
+  note: string;
+  changed_by: string;
+  created_at: string;
+}
+
+export interface Order {
+  id: string;
+  order_number: string;
+  user_id: string | null;
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string;
+  shipping_address: ShippingAddressSnapshot;
+  billing_address: ShippingAddressSnapshot | null;
+  delivery_method: "standard" | "express" | "cod";
+  payment_method: "razorpay" | "cod";
+  payment_status: "pending" | "paid" | "failed" | "refunded";
+  order_status: OrderStatus;
+  subtotal_inr: number;
+  discount_inr: number;
+  shipping_inr: number;
+  total_inr: number;
+  coupon_code: string | null;
+  gift_message: string | null;
+  gift_packaging: boolean;
+  tracking_number: string | null;
+  shipping_partner: string | null;
+  tracking_url: string | null;
+  created_at: string;
+  updated_at: string;
+  items?: OrderItem[];
+  history?: OrderStatusHistory[];
+}
+
+export interface Review {
+  id: string;
+  product_id: string;
+  product_name?: string;
+  user_id: string | null;
+  order_id: string | null;
+  customer_name: string;
+  rating: number;
+  review_text: string;
+  photo_url: string | null;
+  is_verified_purchase: boolean;
+  status: "pending" | "approved" | "rejected" | "hidden";
+  admin_reply: string | null;
+  created_at: string;
+}
+
+export interface ContactEnquiry {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  order_number: string | null;
+  subject: string;
+  message: string;
+  status: "new" | "in_progress" | "resolved";
+  created_at: string;
+}
+
+export interface FAQItem {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+}
+
+export interface InstagramPost {
+  id: string;
+  image_url: string;
+  caption: string;
+  link_url: string;
+}
+
+export interface SiteSettings {
+  brand_name: string;
+  brand_name_punjabi: string;
+  tagline: string;
+  logo_url: string;
+  currency: string;
+  currency_symbol: string;
+  support_email: string;
+  whatsapp_number: string;
+  instagram_url: string;
+  business_address: string;
+  show_business_address: boolean;
+  gst_number: string;
+  show_gst_details: boolean;
+  announcements: string[];
+  free_shipping_threshold_inr: number | null;
+  standard_shipping_inr: number;
+  express_shipping_inr: number;
+  delivery_estimate_standard: string;
+  delivery_estimate_express: string;
+  cod_enabled: boolean;
+  cod_fee_inr: number;
+  return_window_days: number;
+  exchange_conditions: string;
+  tax_included_in_price: boolean;
+  hero: {
+    image_url: string;
+    heading: string;
+    subtitle: string;
+    description: string;
+    primary_cta_label: string;
+    primary_cta_href: string;
+    secondary_cta_label: string;
+    secondary_cta_href: string;
+  };
+  heritage: {
+    image_url: string;
+    heading: string;
+    lead: string;
+    body_paragraphs: string[];
+    closing_line: string;
+    cta_label: string;
+    cta_href: string;
+  };
+  cultural_banner: {
+    image_url: string;
+    heading: string;
+    subtitle: string;
+    cta_label: string;
+    cta_href: string;
+  };
+  shop_dropdown_links: { label: string; href: string }[];
+  instagram_posts: InstagramPost[];
+  faqs: FAQItem[];
+  policies: {
+    shipping: string;
+    returns: string;
+    refund: string;
+    cancellation: string;
+    privacy: string;
+    terms: string;
+  };
+  size_chart: {
+    in_size: string;
+    uk_size: string;
+    eu_size: string;
+    foot_length_cm: string;
+  }[];
+  size_chart_verified: boolean;
+}
