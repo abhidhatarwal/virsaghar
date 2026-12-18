@@ -61,6 +61,7 @@ export function AdminDashboardClient({
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
 
   const [tab, setTab] = useState<
     "overview" | "products" | "orders" | "customers" | "coupons" | "reviews" | "cms"
@@ -162,7 +163,12 @@ export function AdminDashboardClient({
         fetch("/api/admin/settings"),
       ]);
 
-    if (ovRes.ok) setOverview((await ovRes.json()) as OverviewData);
+    if (ovRes.ok) {
+      setOverview((await ovRes.json()) as OverviewData);
+    } else {
+      const errBody = (await ovRes.json().catch(() => ({}))) as { error?: string };
+      setStatusBanner(errBody.error || `Failed to load overview (${ovRes.status}).`);
+    }
     if (prRes.ok) {
       const d = (await prRes.json()) as {
         products: ProductWithDetails[];
@@ -210,21 +216,31 @@ export function AdminDashboardClient({
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError("");
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: loginEmail, password: loginPassword }),
-    });
-    const d = (await res.json()) as { user?: AuthUser; error?: string };
-    if (!res.ok || !d.user) {
-      setLoginError(d.error || "Invalid credentials.");
-      return;
+    setLoggingIn(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: loginEmail.trim(),
+          password: loginPassword,
+        }),
+      });
+      const d = (await res.json()) as { user?: AuthUser; error?: string };
+      if (!res.ok || !d.user) {
+        setLoginError(d.error || "Invalid credentials.");
+        return;
+      }
+      if (d.user.role !== "admin") {
+        setLoginError("Access denied. Administrator role is required.");
+        return;
+      }
+      setUser(d.user);
+    } catch {
+      setLoginError("Unable to reach server. Please try again.");
+    } finally {
+      setLoggingIn(false);
     }
-    if (d.user.role !== "admin") {
-      setLoginError("Access denied. Administrator role is required.");
-      return;
-    }
-    setUser(d.user);
   };
 
   const handleImageUpload = async (file: File) => {
@@ -234,7 +250,7 @@ export function AdminDashboardClient({
     const d = (await res.json()) as { url?: string; error?: string };
     if (res.ok && d.url) {
       setNpImageUrl(d.url);
-      setStatusBanner("Image uploaded to /public/uploads.");
+      setStatusBanner("Image uploaded successfully.");
     } else {
       setStatusBanner(d.error || "Upload failed.");
     }
@@ -367,9 +383,10 @@ export function AdminDashboardClient({
             {loginError && <p className="text-xs text-maroon">{loginError}</p>}
             <button
               type="submit"
-              className="w-full py-3 bg-charcoal text-ivory hover:bg-maroon text-xs uppercase tracking-[0.18em] transition-colors"
+              disabled={loggingIn}
+              className="w-full py-3 bg-charcoal text-ivory hover:bg-maroon text-xs uppercase tracking-[0.18em] transition-colors disabled:opacity-60"
             >
-              Enter Admin Console
+              {loggingIn ? "Signing In..." : "Enter Admin Console"}
             </button>
           </form>
 
@@ -469,6 +486,11 @@ export function AdminDashboardClient({
         )}
 
         {/* 1. OVERVIEW */}
+        {tab === "overview" && !overview && (
+          <div className="p-8 bg-cream border border-beige text-sm text-charcoal/75">
+            Loading store analytics & overview...
+          </div>
+        )}
         {tab === "overview" && overview && (
           <div className="space-y-8">
             <div className="flex flex-wrap items-center justify-between gap-3">

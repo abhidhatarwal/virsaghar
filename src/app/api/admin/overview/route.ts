@@ -81,7 +81,7 @@ export async function GET() {
        LIMIT 20`
     );
 
-    const bestsellingProducts = await db.queryAll(
+    const bestsellingProductsRaw = await db.queryAll<Record<string, unknown>>(
       `SELECT p.id, p.name, p.slug, p.selling_price_inr,
               COALESCE(SUM(oi.quantity), 0) as units_sold,
               COALESCE(SUM(oi.line_total_inr), 0) as revenue_inr
@@ -93,7 +93,16 @@ export async function GET() {
        LIMIT 8`
     );
 
-    const revenueByCategory = await db.queryAll(
+    const bestsellingProducts = bestsellingProductsRaw.map((r) => ({
+      id: String(r.id),
+      name: String(r.name),
+      slug: String(r.slug),
+      selling_price_inr: Number(r.selling_price_inr || 0),
+      units_sold: Number(r.units_sold || 0),
+      revenue_inr: Number(r.revenue_inr || 0),
+    }));
+
+    const revenueByCategoryRaw = await db.queryAll<Record<string, unknown>>(
       `SELECT COALESCE(c.name, 'Uncategorized') as category_name,
               COALESCE(SUM(oi.line_total_inr), 0) as revenue_inr,
               COALESCE(SUM(oi.quantity), 0) as units
@@ -103,6 +112,12 @@ export async function GET() {
        GROUP BY c.id, c.name
        ORDER BY revenue_inr DESC`
     );
+
+    const revenueByCategory = revenueByCategoryRaw.map((r) => ({
+      category_name: String(r.category_name),
+      revenue_inr: Number(r.revenue_inr || 0),
+      units: Number(r.units || 0),
+    }));
 
     return NextResponse.json({
       summary: {

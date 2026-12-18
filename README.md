@@ -23,7 +23,10 @@ Visit `http://localhost:3000`.
 
 On first startup, the relational database (`./data/virsaghar.db`) automatically seeds:
 
-- **Admin Account:** `admin@virsaghar.in` / `ChangeMe@Virsa2026!` (override via `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD` before first boot; change immediately after login).
+- **Admin Accounts (Only 2 active):**
+  - `abhi@virsaghar.shop` / `Abhi@virsa9`
+  - `bharat@virsaghar.shop` / `Bharat@virsa7`
+  *(Optionally override via `ADMIN_ABHI_PASSWORD` / `ADMIN_BHARAT_PASSWORD`.)*
 - **Demo Customer Account:** `ananya.gill@example.com` / `VirsaCustomer@2026`
 - **Demo Order Tracking Preview:** Order ID `VG-2026-1001` with email `ananya.gill@example.com`
 - **Demo Products:** 8 seeded Punjabi jutti SKUs (`is_demo = 1`) with replaceable placeholder photography in `public/images/demo/`. Replace with verified studio photography and workshop specifications before launch.

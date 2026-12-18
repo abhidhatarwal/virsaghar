@@ -42,8 +42,8 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
     assert.equal(custAdminAttempt.status, 403);
   });
 
-  it("allows admin authentication, overview metrics, and CSV export", async () => {
-    const adminLogin = await fetch(`${BASE}/api/auth/login`, {
+  it("allows only Abhi and Bharat admin authentication, rejects legacy admin, and returns overview + CSV export", async () => {
+    const legacyAttempt = await fetch(`${BASE}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -51,16 +51,40 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
         password: "ChangeMe@Virsa2026!",
       }),
     });
-    assert.equal(adminLogin.status, 200);
-    const adminCookie = extractCookie(adminLogin);
+    assert.equal(legacyAttempt.status, 401);
 
-    const ov = await fetch(`${BASE}/api/admin/overview`, {
-      headers: { Cookie: adminCookie },
+    for (const creds of [
+      { email: "abhi@virsaghar.shop", password: "Abhi@virsa9" },
+      { email: "bharat@virsaghar.shop", password: "Bharat@virsa7" },
+    ]) {
+      const adminLogin = await fetch(`${BASE}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(creds),
+      });
+      assert.equal(adminLogin.status, 200);
+      const loginData = await adminLogin.json();
+      assert.equal(loginData.user.role, "admin");
+      const adminCookie = extractCookie(adminLogin);
+
+      const ov = await fetch(`${BASE}/api/admin/overview`, {
+        headers: { Cookie: adminCookie },
+      });
+      assert.equal(ov.status, 200);
+      const ovData = await ov.json();
+      assert.ok(ovData.summary);
+      assert.ok(Array.isArray(ovData.lowStock));
+    }
+
+    const abhiLogin = await fetch(`${BASE}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "abhi@virsaghar.shop",
+        password: "Abhi@virsa9",
+      }),
     });
-    assert.equal(ov.status, 200);
-    const ovData = await ov.json();
-    assert.ok(ovData.summary);
-    assert.ok(Array.isArray(ovData.lowStock));
+    const adminCookie = extractCookie(abhiLogin);
 
     const csv = await fetch(`${BASE}/api/admin/export?type=orders`, {
       headers: { Cookie: adminCookie },

@@ -26,23 +26,57 @@ export async function ensureSeeded(): Promise<void> {
       );
     }
 
-    const adminEmail = process.env.ADMIN_SEED_EMAIL || "admin@virsaghar.in";
-    const adminPass = process.env.ADMIN_SEED_PASSWORD || "ChangeMe@Virsa2026!";
-    const existingAdmin = await db.queryOne("SELECT id FROM users WHERE email = ?", [
-      adminEmail,
-    ]);
-    if (!existingAdmin) {
+    const adminAccounts = [
+      {
+        id: "usr-admin-abhi",
+        email: "abhi@virsaghar.shop",
+        fullName: "Abhi",
+        password: process.env.ADMIN_ABHI_PASSWORD || "Abhi@virsa9",
+      },
+      {
+        id: "usr-admin-bharat",
+        email: "bharat@virsaghar.shop",
+        fullName: "Bharat",
+        password: process.env.ADMIN_BHARAT_PASSWORD || "Bharat@virsa7",
+      },
+    ];
+
+    // Enforce that ONLY these 2 admin accounts exist in the database
+    await db.execute(
+      "DELETE FROM users WHERE role = 'admin' AND LOWER(email) NOT IN ('abhi@virsaghar.shop', 'bharat@virsaghar.shop')"
+    );
+
+    const adminSyncRow = await db.queryOne(
+      "SELECT key FROM site_settings WHERE key = 'admin_accounts_v2'"
+    );
+
+    for (const adm of adminAccounts) {
+      const existing = await db.queryOne<{ id: string; role: string; is_active: unknown }>(
+        "SELECT id, role, is_active FROM users WHERE LOWER(email) = ?",
+        [adm.email]
+      );
+      if (!existing) {
+        await db.execute(
+          `INSERT INTO users (id, email, phone, full_name, password_hash, role, email_verified, is_active)
+           VALUES (?, ?, NULL, ?, ?, 'admin', TRUE, TRUE)`,
+          [adm.id, adm.email, adm.fullName, hashPassword(adm.password)]
+        );
+      } else if (!adminSyncRow || existing.role !== "admin" || !existing.is_active) {
+        await db.execute(
+          `UPDATE users
+           SET email = ?, full_name = ?, password_hash = ?, role = 'admin', email_verified = TRUE, is_active = TRUE, updated_at = CURRENT_TIMESTAMP
+           WHERE id = ?`,
+          [adm.email, adm.fullName, hashPassword(adm.password), existing.id]
+        );
+      }
+    }
+
+    if (!adminSyncRow) {
       await db.execute(
-        `INSERT INTO users (id, email, phone, full_name, password_hash, role, email_verified, is_active)
-         VALUES (?, ?, ?, ?, ?, 'admin', TRUE, TRUE)
-         ON CONFLICT (email) DO NOTHING`,
-        [
-          "usr-admin-1",
-          adminEmail,
-          "+919800000000",
-          "Virsa Ghar Administrator",
-          hashPassword(adminPass),
-        ]
+        `INSERT INTO site_settings (key, value_json, updated_at)
+         VALUES ('admin_accounts_v2', ?, CURRENT_TIMESTAMP)
+         ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP`,
+        [JSON.stringify({ admins: adminAccounts.map((a) => a.email) })]
       );
     }
 
