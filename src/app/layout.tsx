@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { StoreProvider } from "@/components/StoreProvider";
 import { DEFAULT_SITE_SETTINGS, getSiteSettings } from "@/lib/settings";
@@ -12,8 +12,15 @@ import { SizeGuideModal } from "@/components/SizeGuideModal";
 import { WhatsAppFloating } from "@/components/WhatsAppFloating";
 import { CookieConsent } from "@/components/CookieConsent";
 
+export const viewport: Viewport = {
+  themeColor: "#842632",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+  applicationName: "VIRSA GHAR",
   title: {
     default: "VIRSA GHAR (ਵਿਰਸਾ ਘਰ) — A Legacy in Every Step | Premium Punjabi Juttis",
     template: "%s | VIRSA GHAR",
@@ -30,6 +37,22 @@ export const metadata: Metadata = {
     "Traditional jutti from Punjab",
     "Virsa Ghar",
   ],
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icons/icon-192-transparent.png", type: "image/png", sizes: "192x192" },
+    ],
+    shortcut: [{ url: "/favicon.ico" }],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "VIRSA GHAR",
+  },
   openGraph: {
     type: "website",
     locale: "en_IN",
@@ -37,6 +60,7 @@ export const metadata: Metadata = {
     title: "VIRSA GHAR — A Legacy in Every Step",
     description:
       "Premium Punjabi juttis celebrating cultural heritage and timeless footwear aesthetics.",
+    images: ["/icons/icon-512.png"],
   },
 };
 
