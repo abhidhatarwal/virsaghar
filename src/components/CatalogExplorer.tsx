@@ -410,19 +410,19 @@ export function CatalogExplorer({
         )}
       </div>
 
-      {/* 1-Tap Horizontal Filter by Jutti Type */}
+      {/* Editorial Underline Tabs: Filter by Jutti Type */}
       {!lockedCategorySlug && categories.length > 0 && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-charcoal/12 no-scrollbar">
+        <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-charcoal/15 no-scrollbar">
           <button
             type="button"
             onClick={() => setSelectedCategory("")}
-            className={`shrink-0 px-4 py-2 rounded-full text-xs font-medium transition-colors border ${
+            className={`shrink-0 py-3 text-xs uppercase tracking-[0.16em] border-b-2 transition-colors ${
               selectedCategory === ""
-                ? "bg-maroon text-ivory border-maroon"
-                : "bg-ivory text-charcoal border-charcoal/15 hover:border-maroon"
+                ? "border-maroon text-maroon font-semibold"
+                : "border-transparent text-charcoal/65 hover:text-charcoal"
             }`}
           >
-            All Types
+            All Juttis
           </button>
           {categories.map((c) => (
             <button
@@ -431,15 +431,58 @@ export function CatalogExplorer({
               onClick={() =>
                 setSelectedCategory((prev) => (prev === c.slug ? "" : c.slug))
               }
-              className={`shrink-0 px-4 py-2 rounded-full text-xs font-medium transition-colors border ${
+              className={`shrink-0 py-3 text-xs uppercase tracking-[0.16em] border-b-2 transition-colors ${
                 selectedCategory === c.slug
-                  ? "bg-maroon text-ivory border-maroon"
-                  : "bg-ivory text-charcoal border-charcoal/15 hover:border-maroon"
+                  ? "border-maroon text-maroon font-semibold"
+                  : "border-transparent text-charcoal/65 hover:text-charcoal"
               }`}
             >
               {c.name}
             </button>
           ))}
+        </div>
+      )}
+
+      {/* Segmented Shop by Occasion Filter Bar */}
+      {!lockedCollectionSlug && occasions.length > 0 && (
+        <div className="pt-4 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
+          <span className="text-[10px] uppercase tracking-[0.22em] text-gold-dark font-semibold shrink-0">
+            Shop by Occasion
+          </span>
+          <div className="flex items-center gap-1.5 overflow-x-auto bg-parchment/60 border border-charcoal/12 rounded-xl p-1 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setSelectedCollection("")}
+              className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs transition-all ${
+                selectedCollection === ""
+                  ? "bg-ivory text-charcoal font-medium shadow-xs border border-charcoal/12"
+                  : "text-charcoal/70 hover:text-charcoal"
+              }`}
+            >
+              All Occasions
+            </button>
+            {occasions.map((occ) => {
+              const active = selectedCollection === occ.slug;
+              return (
+                <button
+                  key={occ.id}
+                  type="button"
+                  onClick={() =>
+                    setSelectedCollection((prev) =>
+                      prev === occ.slug ? "" : occ.slug
+                    )
+                  }
+                  className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs transition-all ${
+                    active
+                      ? "bg-maroon text-ivory font-medium shadow-xs"
+                      : "text-charcoal/75 hover:text-maroon hover:bg-ivory/60"
+                  }`}
+                >
+                  {occ.name}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 

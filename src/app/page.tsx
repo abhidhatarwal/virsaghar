@@ -12,7 +12,7 @@ import {
   NewsletterSection,
   ReviewsSection,
 } from "@/components/HomeClientSections";
-import { Atelier3DFrame, ParallaxImage, Reveal } from "@/components/ScrollMotion";
+import { ParallaxImage, Reveal } from "@/components/ScrollMotion";
 
 export const dynamic = "force-dynamic";
 
@@ -40,52 +40,46 @@ export default async function HomePage() {
 
   return (
     <div>
-      {/* C. Hero Section — Uncovered Landscape Showcase + Concise Editorial Intro */}
-      <section className="bg-ivory border-b border-charcoal/15">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-10 lg:py-12">
-          <div className="grid lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-10 items-center">
-            <div className="lg:col-span-5 space-y-3 sm:space-y-4 order-2 lg:order-1">
-              <h1 className="animate-hero-rise editorial-heading text-3xl sm:text-5xl xl:text-[52px] font-medium tracking-[0.015em] text-charcoal leading-[1.06]">
-                {settings.hero.heading}
-              </h1>
+      {/* C. Hero Section — Full-Bleed Background Photo with Editorial Text Overlay */}
+      <section className="relative min-h-[64vh] sm:min-h-[74vh] lg:min-h-[82vh] flex items-end sm:items-center overflow-hidden border-b border-gold/40 bg-charcoal">
+        <img
+          src={settings.hero.image_url}
+          alt="VIRSA GHAR traditional Punjabi juttis editorial showcase"
+          className="animate-hero-image absolute inset-0 w-full h-full object-cover object-[62%_60%] sm:object-center"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-t from-[#18130F]/88 via-[#18130F]/42 to-[#18130F]/10 sm:bg-gradient-to-r sm:from-[#18130F]/84 sm:via-[#18130F]/38 sm:to-transparent pointer-events-none"
+          aria-hidden="true"
+        />
 
-              <p className="animate-hero-rise-delay-1 editorial-heading italic text-xl sm:text-2xl lg:text-[26px] text-maroon leading-snug">
-                {settings.hero.subtitle}
-              </p>
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-24 pb-9 sm:py-16">
+          <div className="max-w-xl space-y-3 sm:space-y-4 text-ivory">
+            <h1 className="animate-hero-rise editorial-heading text-3xl sm:text-5xl xl:text-[58px] font-medium tracking-[0.02em] text-ivory leading-[1.05] drop-shadow-sm">
+              {settings.hero.heading}
+            </h1>
 
-              <p className="animate-hero-rise-delay-2 text-xs sm:text-base text-charcoal/80 max-w-md leading-relaxed">
-                {settings.hero.description}
-              </p>
+            <p className="animate-hero-rise-delay-1 editorial-heading italic text-xl sm:text-2xl lg:text-[28px] text-gold-light leading-snug drop-shadow-xs">
+              {settings.hero.subtitle}
+            </p>
 
-              <div className="animate-hero-rise-delay-3 pt-1 flex flex-wrap items-center gap-4 sm:gap-6">
-                <Link
-                  href={settings.hero.primary_cta_href}
-                  className="px-6 py-3 sm:px-7 sm:py-3.5 bg-maroon text-ivory hover:bg-maroon-dark transition-all duration-200 hover:-translate-y-0.5 text-[11px] sm:text-xs uppercase tracking-[0.2em] font-medium"
-                >
-                  {settings.hero.primary_cta_label}
-                </Link>
-                <Link
-                  href={settings.hero.secondary_cta_href}
-                  className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs uppercase tracking-[0.18em] font-medium text-charcoal hover:text-maroon underline underline-offset-8 decoration-gold/70 transition-colors"
-                >
-                  <span>{settings.hero.secondary_cta_label}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
+            <p className="animate-hero-rise-delay-2 text-xs sm:text-base text-ivory/90 max-w-md leading-relaxed">
+              {settings.hero.description}
+            </p>
 
-            <div className="lg:col-span-7 order-1 lg:order-2">
-              <Atelier3DFrame>
-                <div className="p-1.5 sm:p-2.5 bg-parchment border border-gold/55 shadow-sm">
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-cream">
-                    <img
-                      src={settings.hero.image_url}
-                      alt="VIRSA GHAR traditional Punjabi juttis editorial showcase"
-                      className="animate-hero-image w-full h-full object-cover object-center"
-                    />
-                  </div>
-                </div>
-              </Atelier3DFrame>
+            <div className="animate-hero-rise-delay-3 pt-2 flex flex-wrap items-center gap-4 sm:gap-6">
+              <Link
+                href={settings.hero.primary_cta_href}
+                className="px-6 py-3 sm:px-7 sm:py-3.5 bg-ivory text-charcoal hover:bg-gold-light transition-all duration-200 hover:-translate-y-0.5 text-[11px] sm:text-xs uppercase tracking-[0.2em] font-semibold"
+              >
+                {settings.hero.primary_cta_label}
+              </Link>
+              <Link
+                href={settings.hero.secondary_cta_href}
+                className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs uppercase tracking-[0.18em] font-medium text-ivory hover:text-gold-light underline underline-offset-8 decoration-gold-light/80 transition-colors"
+              >
+                <span>{settings.hero.secondary_cta_label}</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           </div>
         </div>
@@ -163,21 +157,39 @@ export default async function HomePage() {
           ))}
         </div>
 
-        {/* Occasion Quick Edits (Zero duplicate product photo cards) */}
+        {/* Redesigned Shop by Occasion Architectural Filter Bar */}
         {occasions.length > 0 && (
-          <div className="pt-5 mt-5 border-t border-charcoal/10 flex flex-wrap items-center gap-2 sm:gap-3">
-            <span className="text-[10px] uppercase tracking-[0.22em] text-gold-dark font-semibold mr-1">
-              {hs.occasions.eyebrow}:
-            </span>
-            {occasions.map((occ) => (
+          <div className="mt-7 border border-charcoal/15 bg-parchment/40">
+            <div className="px-4 py-2 border-b border-charcoal/12 flex items-center justify-between bg-parchment/70">
+              <span className="text-[10px] uppercase tracking-[0.24em] text-maroon font-semibold">
+                {hs.occasions.eyebrow}
+              </span>
               <Link
-                key={occ.id}
-                href={`/collections/${occ.slug}`}
-                className="px-3.5 py-1.5 bg-parchment/80 border border-charcoal/15 hover:border-maroon hover:text-maroon transition-colors text-xs"
+                href="/shop"
+                className="text-[10px] uppercase tracking-[0.18em] text-charcoal/65 hover:text-maroon"
               >
-                {occ.name}
+                All Edits →
               </Link>
-            ))}
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-charcoal/12">
+              {occasions.map((occ) => (
+                <Link
+                  key={occ.id}
+                  href={`/collections/${occ.slug}`}
+                  className="group px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-3 hover:bg-ivory transition-colors"
+                >
+                  <div className="min-w-0">
+                    <p className="editorial-heading text-base sm:text-lg font-medium text-charcoal group-hover:text-maroon transition-colors truncate">
+                      {occ.name}
+                    </p>
+                    <p className="hidden sm:block text-[11px] text-charcoal/60 truncate">
+                      {occ.subtitle || occ.description}
+                    </p>
+                  </div>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-charcoal/40 group-hover:text-maroon group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                </Link>
+              ))}
+            </div>
           </div>
         )}
       </section>
