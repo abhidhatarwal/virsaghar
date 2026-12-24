@@ -16,10 +16,10 @@ export function Footer() {
   return (
     <footer className="bg-cream border-t border-charcoal/15 text-charcoal">
       <div className="phulkari-rule" aria-hidden="true" />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-charcoal/15">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-7 sm:gap-10 pb-8 sm:pb-12 border-b border-charcoal/15">
           {/* Brand Column */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="col-span-2 lg:col-span-2 space-y-3 sm:space-y-4">
             <div className="flex items-center gap-3.5">
               <img
                 src={settings.logo_url}

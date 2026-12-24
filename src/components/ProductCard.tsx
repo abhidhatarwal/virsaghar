@@ -82,7 +82,7 @@ export function ProductCard({ product }: { product: ProductWithDetails }) {
       }}
     >
       {/* Editorial Frame with Smooth Dual-Image 3D Crossfade */}
-      <div className="relative aspect-[3/4] bg-cream border border-charcoal/15 group-hover:border-gold/80 group-hover:shadow-[0_14px_30px_-14px_rgba(38,35,31,0.22)] transition-all duration-400 overflow-hidden">
+      <div className="relative aspect-[4/5] sm:aspect-[3/4] bg-cream border border-charcoal/15 group-hover:border-gold/80 group-hover:shadow-[0_14px_30px_-14px_rgba(38,35,31,0.22)] transition-all duration-400 overflow-hidden">
         <Link href={`/products/${product.slug}`} className="block w-full h-full">
           {mainImg ? (
             <>
@@ -191,20 +191,20 @@ export function ProductCard({ product }: { product: ProductWithDetails }) {
       </div>
 
       {/* Editorial Caption Block */}
-      <div className="pt-3.5 pb-1 flex flex-col flex-1 justify-between space-y-1.5 border-b border-charcoal/10">
+      <div className="pt-2.5 sm:pt-3.5 pb-1 flex flex-col flex-1 justify-between space-y-1 border-b border-charcoal/10">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.16em] text-charcoal/55 mb-0.5">
+          <div className="hidden sm:block text-[10px] uppercase tracking-[0.16em] text-charcoal/55 mb-0.5">
             <span>{product.category_name || "Punjabi Jutti"}</span>
           </div>
           <Link
             href={`/products/${product.slug}`}
-            className="block editorial-heading text-lg leading-snug text-charcoal group-hover:text-maroon transition-colors line-clamp-1 font-medium"
+            className="block editorial-heading text-base sm:text-lg leading-snug text-charcoal group-hover:text-maroon transition-colors line-clamp-1 font-medium"
           >
             {product.name}
           </Link>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pb-2">
+        <div className="flex items-center justify-between gap-1.5 pb-1.5 sm:pb-2">
           <div className="flex items-baseline gap-2 flex-wrap">
             <span className="text-sm font-medium text-charcoal">
               {formatINR(product.selling_price_inr)}

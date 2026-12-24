@@ -15,13 +15,13 @@ export function RecentlyViewedStrip() {
   const rv = settings.homepage_sections.recently_viewed;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-charcoal/15">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 border-t border-charcoal/15">
+      <div className="flex items-end justify-between gap-4 pb-6">
         <div>
           <p className="text-[10px] uppercase tracking-[0.24em] text-gold-dark font-medium">
             {rv.eyebrow}
           </p>
-          <h2 className="editorial-heading text-3xl sm:text-4xl font-medium">
+          <h2 className="editorial-heading text-2xl sm:text-4xl font-medium">
             {rv.heading}
           </h2>
         </div>
@@ -32,7 +32,7 @@ export function RecentlyViewedStrip() {
           {rv.cta_label}
         </Link>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-7">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
         {recentlyViewed.slice(0, 4).map((p) => (
           <ProductCard key={p.id} product={p} />
         ))}
@@ -46,43 +46,38 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
   const rev = settings.homepage_sections.reviews;
 
   return (
-    <section className="bg-parchment border-y border-charcoal/15 py-16 sm:py-24">
+    <section className="bg-parchment border-y border-charcoal/15 py-10 sm:py-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Reveal className="grid lg:grid-cols-12 gap-8 items-end pb-12 border-b border-charcoal/15">
-          <div className="lg:col-span-7 space-y-2">
-            <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
+        <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-6 sm:pb-8 border-b border-charcoal/15">
+          <div className="space-y-1">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-maroon font-semibold">
               {rev.eyebrow}
             </p>
-            <h2 className="editorial-heading text-4xl sm:text-5xl font-medium">
+            <h2 className="editorial-heading text-3xl sm:text-5xl font-medium">
               {rev.heading}
             </h2>
           </div>
-          <p className="lg:col-span-5 text-sm text-charcoal/75 leading-relaxed lg:text-right">
+          <p className="text-xs sm:text-sm text-charcoal/75 sm:text-right max-w-md">
             {rev.note}
           </p>
         </Reveal>
 
         {reviews.length === 0 ? (
-          <Reveal delay={100} className="mt-10 grid md:grid-cols-12 gap-8 items-center bg-ivory border border-charcoal/15 p-8 sm:p-10">
-            <div className="md:col-span-4 border-b md:border-b-0 md:border-r border-charcoal/15 pb-6 md:pb-0 md:pr-8">
-              <p className="text-[10px] uppercase tracking-[0.24em] text-gold-dark font-medium">
-                {rev.empty_eyebrow}
+          <Reveal delay={60} className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-ivory border border-charcoal/15 p-5 sm:p-7">
+            <div className="space-y-1">
+              <p className="text-[10px] uppercase tracking-[0.22em] text-gold-dark font-medium">
+                {rev.empty_eyebrow} · {rev.empty_heading}
               </p>
-              <p className="editorial-heading text-2xl sm:text-3xl font-medium mt-1 text-charcoal">
-                {rev.empty_heading}
-              </p>
-            </div>
-            <div className="md:col-span-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-              <p className="text-sm text-charcoal/80 leading-relaxed max-w-xl">
+              <p className="text-xs sm:text-sm text-charcoal/80 leading-relaxed max-w-2xl">
                 {rev.empty_body}
               </p>
-              <Link
-                href="/shop"
-                className="shrink-0 inline-block px-6 py-3 border border-charcoal text-xs uppercase tracking-[0.18em] text-charcoal hover:bg-maroon hover:text-ivory hover:border-maroon transition-colors text-center"
-              >
-                {rev.empty_cta_label}
-              </Link>
             </div>
+            <Link
+              href="/shop"
+              className="shrink-0 inline-block px-5 py-2.5 border border-charcoal text-[11px] uppercase tracking-[0.18em] text-charcoal hover:bg-maroon hover:text-ivory hover:border-maroon transition-colors text-center"
+            >
+              {rev.empty_cta_label}
+            </Link>
           </Reveal>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-10">
@@ -179,16 +174,16 @@ export function NewsletterSection() {
   };
 
   return (
-    <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-ivory border-t border-charcoal/15">
-      <Reveal className="max-w-5xl mx-auto grid md:grid-cols-12 gap-8 md:gap-12 items-center">
-        <div className="md:col-span-6 space-y-3">
-          <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
+    <section className="py-10 sm:py-16 px-4 sm:px-6 lg:px-8 bg-ivory border-t border-charcoal/15">
+      <Reveal className="max-w-5xl mx-auto grid md:grid-cols-12 gap-5 md:gap-10 items-center">
+        <div className="md:col-span-6 space-y-1.5 sm:space-y-2.5">
+          <p className="text-[10px] uppercase tracking-[0.24em] text-maroon font-semibold">
             {nl.eyebrow}
           </p>
-          <h2 className="editorial-heading text-4xl sm:text-5xl font-medium">
+          <h2 className="editorial-heading text-3xl sm:text-5xl font-medium">
             {nl.heading}
           </h2>
-          <p className="text-sm sm:text-base text-charcoal/80 leading-relaxed max-w-md">
+          <p className="text-xs sm:text-base text-charcoal/80 leading-relaxed max-w-md">
             {nl.description}
           </p>
         </div>
