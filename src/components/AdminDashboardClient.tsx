@@ -1732,7 +1732,9 @@ export function AdminDashboardClient({
             )}
 
             {/* 12. DIRECT EMAIL SYSTEM */}
-            {tab === "emails" && <AdminEmailsView onStatusBanner={setStatusBanner} />}
+            {tab === "emails" && (
+              <AdminEmailsView user={user} onStatusBanner={setStatusBanner} />
+            )}
 
             {/* 13. TASKS PAGE */}
             {tab === "tasks" && <AdminTasksView onStatusBanner={setStatusBanner} />}
