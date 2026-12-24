@@ -21,6 +21,13 @@ interface SentEmailRow {
   created_at: string;
 }
 
+interface SenderOption {
+  email: string;
+  label: string;
+  displayName: string;
+  group: string;
+}
+
 const EMAIL_PRESETS = [
   {
     label: "Blank Custom Email",
@@ -47,6 +54,8 @@ export function AdminEmailsView({
   onStatusBanner: (msg: string) => void;
 }) {
   const [emails, setEmails] = useState<SentEmailRow[]>([]);
+  const [senderOptions, setSenderOptions] = useState<SenderOption[]>([]);
+  const [fromEmail, setFromEmail] = useState("");
   const [teamRecipients, setTeamRecipients] = useState<
     { name: string; email: string; title: string }[]
   >([]);
@@ -65,10 +74,14 @@ export function AdminEmailsView({
     if (res.ok) {
       const d = (await res.json()) as {
         emails: SentEmailRow[];
+        senderOptions?: SenderOption[];
+        defaultSenderEmail?: string;
         teamRecipients: { name: string; email: string; title: string }[];
         customerRecipients: { name: string; email: string }[];
       };
       setEmails(d.emails || []);
+      setSenderOptions(d.senderOptions || []);
+      setFromEmail((prev) => prev || d.defaultSenderEmail || d.senderOptions?.[0]?.email || "");
       setTeamRecipients(d.teamRecipients || []);
       setCustomerRecipients(d.customerRecipients || []);
     }
@@ -86,6 +99,7 @@ export function AdminEmailsView({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          fromEmail,
           to,
           subject,
           message,
@@ -99,7 +113,7 @@ export function AdminEmailsView({
         error?: string;
       };
       if (res.ok && d.ok) {
-        onStatusBanner(`Email dispatched to ${to}.`);
+        onStatusBanner(`Email dispatched from ${fromEmail || "VIRSA GHAR"} to ${to}.`);
         setTo("");
         setSubject("");
         setMessage("");
@@ -141,8 +155,38 @@ export function AdminEmailsView({
               <Mail className="w-4 h-4 text-maroon" />
               Compose Email
             </h2>
-            <span className="text-[10px] text-neutral-400">From: orders@virsaghar.shop</span>
+            {fromEmail && (
+              <span className="text-[10px] text-maroon font-medium truncate max-w-[180px]">
+                {fromEmail}
+              </span>
+            )}
           </div>
+
+          {/* Sender Address Picker */}
+          {senderOptions.length > 0 && (
+            <label className="block">
+              <span className="block pb-1 text-[11px] font-medium text-neutral-600">
+                Send From
+              </span>
+              <select
+                value={fromEmail}
+                onChange={(e) => setFromEmail(e.target.value)}
+                className={inputCls}
+              >
+                {Array.from(new Set(senderOptions.map((o) => o.group))).map((grp) => (
+                  <optgroup key={grp} label={grp}>
+                    {senderOptions
+                      .filter((o) => o.group === grp)
+                      .map((o) => (
+                        <option key={o.email} value={o.email}>
+                          {o.label}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          )}
 
           {/* Recipient Type Switcher */}
           <div className="grid grid-cols-3 gap-1.5 bg-[#FAF8F4] p-1 rounded-xl border border-neutral-200 text-xs">
@@ -281,7 +325,8 @@ export function AdminEmailsView({
                     </span>
                   </div>
                   <p className="text-[11px] text-neutral-500">
-                    To: <strong className="text-charcoal">{em.recipient_email}</strong> · Sent by{" "}
+                    From: <strong className="text-maroon">{em.sender_email}</strong> · To:{" "}
+                    <strong className="text-charcoal">{em.recipient_email}</strong> · By{" "}
                     {em.sender_name} · {em.created_at.slice(0, 16).replace("T", " ")}
                   </p>
                   <p className="text-neutral-600 line-clamp-2">{em.body}</p>

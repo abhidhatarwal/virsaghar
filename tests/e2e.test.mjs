@@ -462,11 +462,12 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
     });
     assert.equal(profUpdate.status, 200);
 
-    // Direct Email system (using @example.com safe test domain)
+    // Direct Email system (using @example.com safe test domain + custom sender mailbox)
     const emailRes = await fetch(`${BASE}/api/admin/emails`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: abhiCookie },
       body: JSON.stringify({
+        fromEmail: "care@virsaghar.shop",
         to: "customer@example.com",
         subject: "Sizing Follow-up",
         message: "Checking in on your Virsa Ghar jutti order.",
@@ -474,12 +475,20 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
       }),
     });
     assert.equal(emailRes.status, 201);
+    const sentEmailData = await emailRes.json();
+    assert.equal(sentEmailData.fromEmail, "care@virsaghar.shop");
     const emailsListRes = await fetch(`${BASE}/api/admin/emails`, {
       headers: { Cookie: abhiCookie },
     });
     assert.equal(emailsListRes.status, 200);
     const emailsData = await emailsListRes.json();
-    assert.ok(emailsData.emails.some((e) => e.recipient_email === "customer@example.com"));
+    assert.ok(emailsData.emails.some((e) => e.recipient_email === "customer@example.com" && e.sender_email === "care@virsaghar.shop"));
+    assert.ok(emailsData.senderOptions.some((o) => o.email === "abhi@virsaghar.shop"));
+    assert.ok(emailsData.senderOptions.some((o) => o.email === "brand@virsaghar.shop"));
+    assert.ok(emailsData.senderOptions.some((o) => o.email === "care@virsaghar.shop"));
+    assert.ok(emailsData.senderOptions.some((o) => o.email === "info@virsaghar.shop"));
+    assert.ok(emailsData.senderOptions.some((o) => o.email === "order@virsaghar.shop"));
+    assert.ok(emailsData.senderOptions.some((o) => o.email === "bharat@virsaghar.shop"));
 
     const custRes = await fetch(`${BASE}/api/admin/customers`, {
       headers: { Cookie: abhiCookie },

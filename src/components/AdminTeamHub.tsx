@@ -1,8 +1,25 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, X } from "lucide-react";
-import { DEPARTMENT_CONFIG, DEPARTMENT_LIST } from "@/lib/departments";
+import {
+  Briefcase,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Mail,
+  Plus,
+  ShieldCheck,
+  Users,
+  X,
+} from "lucide-react";
+import {
+  ALL_CAPABILITIES,
+  CAPABILITY_LABELS,
+  DEPARTMENT_CONFIG,
+  DEPARTMENT_LIST,
+  resolveCapabilities,
+} from "@/lib/departments";
 import type {
   DepartmentKey,
   StaffActivityLog,
@@ -231,9 +248,19 @@ export function AdminTeamDirectoryView({
   const [newStaffTitle, setNewStaffTitle] = useState("");
 
   const [editingStaff, setEditingStaff] = useState<StaffProfile | null>(null);
+  const [selectedStaff, setSelectedStaff] = useState<StaffProfile | null>(null);
   const [editStaffDept, setEditStaffDept] = useState<DepartmentKey>("brand_marketing");
   const [editStaffTitle, setEditStaffTitle] = useState("");
   const [editStaffPassword, setEditStaffPassword] = useState("");
+
+  useEffect(() => {
+    if (!selectedStaff) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedStaff(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedStaff]);
 
   const loadStaff = useCallback(async () => {
     const res = await fetch("/api/portal/staff", { cache: "no-store" });
@@ -486,7 +513,15 @@ export function AdminTeamDirectoryView({
                 const meta = DEPARTMENT_CONFIG[m.department] || DEPARTMENT_CONFIG.executive;
                 return (
                   <tr key={m.user_id} className="hover:bg-[#FAF8F4]">
-                    <td className="p-4 font-semibold text-charcoal">{m.full_name}</td>
+                    <td className="p-4">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedStaff(m)}
+                        className="font-semibold text-charcoal hover:text-maroon hover:underline underline-offset-2 text-left transition-colors"
+                      >
+                        {m.full_name}
+                      </button>
+                    </td>
                     <td className="p-4 text-maroon font-medium">{m.job_title}</td>
                     <td className="p-4">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${meta.badgeCls}`}>
@@ -537,6 +572,255 @@ export function AdminTeamDirectoryView({
           </table>
         </div>
       </div>
+
+      {/* Staff Member Profile Modal (Opened when clicking any name in Directory) */}
+      {selectedStaff && (() => {
+        const meta =
+          DEPARTMENT_CONFIG[selectedStaff.department] || DEPARTMENT_CONFIG.executive;
+        const emailLower = selectedStaff.email.toLowerCase();
+        const manager = selectedStaff.reports_to_email
+          ? staff.find(
+              (s) => s.email.toLowerCase() === selectedStaff.reports_to_email.toLowerCase()
+            ) || null
+          : null;
+        const directReports = staff.filter((s) => {
+          if (s.user_id === selectedStaff.user_id) return false;
+          if (emailLower === "abhi@virsaghar.shop") {
+            return (
+              s.reports_to_email.toLowerCase() === "abhi@virsaghar.shop" ||
+              s.department === "brand_marketing" ||
+              s.department === "tech_support"
+            );
+          }
+          if (emailLower === "bharat@virsaghar.shop") {
+            return (
+              s.reports_to_email.toLowerCase() === "bharat@virsaghar.shop" ||
+              s.department === "inventory_dispatch" ||
+              s.department === "finance_accounts"
+            );
+          }
+          return s.reports_to_email.toLowerCase() === emailLower;
+        });
+
+        const resolvedCaps = resolveCapabilities(
+          selectedStaff.role,
+          selectedStaff.department,
+          selectedStaff.custom_permissions
+        );
+
+        const fmtDate = (iso?: string | null) => {
+          if (!iso) return "—";
+          const d = new Date(iso);
+          if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+          return d.toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          });
+        };
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setSelectedStaff(null)}
+          >
+            <div
+              className="bg-white rounded-2xl shadow-2xl border border-neutral-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Identity Header */}
+              <div className="bg-gradient-to-r from-[#26231F] via-[#4A2026] to-[#762F38] px-6 py-6 relative">
+                <button
+                  type="button"
+                  onClick={() => setSelectedStaff(null)}
+                  aria-label="Close profile"
+                  className="absolute top-4 right-4 p-1.5 rounded-lg bg-white/10 text-[#FAF6EC] hover:bg-white/20 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 pr-8">
+                  <div className="w-16 h-16 rounded-2xl bg-[#762F38] border-2 border-[#E8C778]/70 flex items-center justify-center text-2xl font-bold text-[#E8C778] shrink-0">
+                    {selectedStaff.full_name.slice(0, 1).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="editorial-heading text-2xl sm:text-3xl font-bold text-[#E8C778] leading-tight">
+                        {selectedStaff.full_name}
+                      </h3>
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#E8C778] text-[#26231F] text-[10px] font-bold uppercase tracking-wider">
+                        {selectedStaff.job_title}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#FAF6EC]/90 mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Mail className="w-3.5 h-3.5 text-[#E8C778]" />
+                        {selectedStaff.email}
+                      </span>
+                    </p>
+                    <div className="flex flex-wrap gap-2 mt-3 text-[11px]">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-medium ${
+                          selectedStaff.is_active
+                            ? "bg-emerald-950/70 text-emerald-200 border border-emerald-400/40"
+                            : "bg-red-950/70 text-red-200 border border-red-400/40"
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3 h-3" />
+                        {selectedStaff.is_active ? "Active" : "Paused"}
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-[#FAF6EC] border border-[#E8C778]/40 font-medium">
+                        {meta.name}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 space-y-5 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="p-3 rounded-xl bg-[#FAF8F4] border border-neutral-200/70">
+                    <p className="text-[10px] uppercase tracking-wider text-neutral-400 flex items-center gap-1">
+                      <Briefcase className="w-3 h-3" /> Designation
+                    </p>
+                    <p className="font-semibold text-charcoal mt-1">{selectedStaff.job_title}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#FAF8F4] border border-neutral-200/70">
+                    <p className="text-[10px] uppercase tracking-wider text-neutral-400 flex items-center gap-1">
+                      <Building2 className="w-3 h-3" /> Department
+                    </p>
+                    <p className="font-semibold text-charcoal mt-1">{meta.shortName}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#FAF8F4] border border-neutral-200/70">
+                    <p className="text-[10px] uppercase tracking-wider text-neutral-400 flex items-center gap-1">
+                      <Calendar className="w-3 h-3" /> Joined
+                    </p>
+                    <p className="font-semibold text-charcoal mt-1">
+                      {fmtDate(selectedStaff.created_at)}
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#FAF8F4] border border-neutral-200/70">
+                    <p className="text-[10px] uppercase tracking-wider text-neutral-400 flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> Last Active
+                    </p>
+                    <p className="font-semibold text-charcoal mt-1">
+                      {selectedStaff.last_seen_at
+                        ? fmtDate(selectedStaff.last_seen_at)
+                        : "Today"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Reporting & Direct Reports */}
+                <div className="space-y-3">
+                  <h4 className="text-xs font-semibold text-charcoal flex items-center gap-1.5">
+                    <Users className="w-4 h-4 text-maroon" />
+                    Reporting Structure
+                  </h4>
+                  {manager ? (
+                    <div className="p-3 rounded-xl bg-[#FAF8F4] border border-neutral-200/80">
+                      <p className="text-[10px] uppercase tracking-wider text-neutral-400">
+                        Reports Directly To
+                      </p>
+                      <p className="font-semibold text-charcoal mt-0.5">
+                        {manager.full_name} ·{" "}
+                        <span className="text-maroon">{manager.job_title}</span> ({manager.email})
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded-xl bg-[#FAF8F4] border border-neutral-200/80">
+                      <p className="text-[10px] uppercase tracking-wider text-neutral-400">
+                        Leadership Level
+                      </p>
+                      <p className="font-semibold text-charcoal mt-0.5">
+                        Executive Leadership · VIRSA GHAR
+                      </p>
+                    </div>
+                  )}
+
+                  {directReports.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-[10px] uppercase tracking-wider text-neutral-400 font-semibold">
+                        Direct Reports ({directReports.length})
+                      </p>
+                      <div className="grid sm:grid-cols-2 gap-2">
+                        {directReports.map((dr) => (
+                          <button
+                            key={dr.user_id}
+                            type="button"
+                            onClick={() => setSelectedStaff(dr)}
+                            className="p-2.5 rounded-xl border border-neutral-200/80 text-left hover:border-maroon/50 transition-colors"
+                          >
+                            <p className="font-semibold text-charcoal truncate">{dr.full_name}</p>
+                            <p className="text-[11px] text-maroon truncate">{dr.job_title}</p>
+                            <p className="text-[10px] text-neutral-400 truncate">{dr.email}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {selectedStaff.notes && (
+                  <div className="p-3.5 rounded-xl bg-[#FAF8F4] border border-neutral-200/80">
+                    <p className="text-[10px] uppercase tracking-wider text-neutral-400">
+                      Role Focus &amp; Notes
+                    </p>
+                    <p className="text-charcoal mt-1 leading-relaxed">{selectedStaff.notes}</p>
+                  </div>
+                )}
+
+                {/* Capabilities Scope */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-semibold text-charcoal flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                      Portal Access Scope
+                    </h4>
+                    <span className="text-[11px] text-neutral-400 tabular-nums">
+                      {resolvedCaps.length}/{ALL_CAPABILITIES.length} enabled
+                    </span>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-1.5">
+                    {resolvedCaps.map((cap) => (
+                      <div
+                        key={cap}
+                        className="px-3 py-2 rounded-lg bg-[#FAF8F4] border border-neutral-200/70 flex items-center justify-between gap-2"
+                      >
+                        <span className="text-charcoal font-medium truncate">
+                          {CAPABILITY_LABELS[cap]?.label || cap}
+                        </span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 shrink-0">
+                          Allowed
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {isExecutive && (
+                  <div className="flex justify-end gap-2 pt-3 border-t border-neutral-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingStaff(selectedStaff);
+                        setEditStaffDept(selectedStaff.department);
+                        setEditStaffTitle(selectedStaff.job_title);
+                        setEditStaffPassword("");
+                        setSelectedStaff(null);
+                      }}
+                      className="px-4 py-2 rounded-xl bg-charcoal text-ivory text-xs font-medium hover:bg-maroon transition-colors"
+                    >
+                      Edit Role &amp; Access
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireStaff } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
+import { DEPARTMENT_LIST } from "@/lib/departments";
 import { sendTransactionalEmail } from "@/lib/integrations/notifications";
 import {
   ensurePortalSchema,
@@ -9,6 +10,99 @@ import {
   listStaffProfiles,
   logStaffActivity,
 } from "@/lib/portal";
+import type { StaffProfile } from "@/lib/types";
+
+type StaffActor = Awaited<ReturnType<typeof requireStaff>>;
+
+interface SenderOption {
+  email: string;
+  label: string;
+  displayName: string;
+  group: "Your Personal Email" | "Department Emails" | "Common Emails" | "Team Members";
+}
+
+const COMMON_MAILBOXES: Array<{ email: string; displayName: string; label: string }> = [
+  {
+    email: "orders@virsaghar.shop",
+    displayName: "VIRSA GHAR Orders",
+    label: "orders@virsaghar.shop — Orders",
+  },
+  {
+    email: "order@virsaghar.shop",
+    displayName: "VIRSA GHAR Order Desk",
+    label: "order@virsaghar.shop — Order Desk",
+  },
+  {
+    email: "care@virsaghar.shop",
+    displayName: "VIRSA GHAR Care",
+    label: "care@virsaghar.shop — Customer Care",
+  },
+  {
+    email: "info@virsaghar.shop",
+    displayName: "VIRSA GHAR Info",
+    label: "info@virsaghar.shop — General Info",
+  },
+  {
+    email: "support@virsaghar.shop",
+    displayName: "VIRSA GHAR Support",
+    label: "support@virsaghar.shop — Support",
+  },
+];
+
+function buildSenderOptions(user: StaffActor, staff: StaffProfile[]): SenderOption[] {
+  const options: SenderOption[] = [];
+  const seen = new Set<string>();
+
+  const pushUnique = (opt: SenderOption) => {
+    const key = opt.email.toLowerCase();
+    if (!key.endsWith("@virsaghar.shop") || seen.has(key)) return;
+    seen.add(key);
+    options.push(opt);
+  };
+
+  // 1. Logged-in person's own @virsaghar.shop email
+  pushUnique({
+    email: user.email,
+    displayName: `${user.full_name} · VIRSA GHAR`,
+    label: `${user.email} — ${user.full_name} (${user.job_title || "Your Email"})`,
+    group: "Your Personal Email",
+  });
+
+  // 2. Each department's official mailbox
+  for (const dept of DEPARTMENT_LIST) {
+    pushUnique({
+      email: dept.email,
+      displayName: `VIRSA GHAR · ${dept.shortName}`,
+      label: `${dept.email} — ${dept.name}`,
+      group: "Department Emails",
+    });
+  }
+
+  // 3. Common store mailboxes (order, care, info, etc.)
+  for (const box of COMMON_MAILBOXES) {
+    pushUnique({
+      email: box.email,
+      displayName: box.displayName,
+      label: box.label,
+      group: "Common Emails",
+    });
+  }
+
+  // 4. Personal emails of active team members (@virsaghar.shop) for executive dispatch
+  if (user.role === "admin") {
+    for (const member of staff) {
+      if (!member.is_active) continue;
+      pushUnique({
+        email: member.email,
+        displayName: `${member.full_name} · VIRSA GHAR`,
+        label: `${member.email} — ${member.full_name} (${member.job_title})`,
+        group: "Team Members",
+      });
+    }
+  }
+
+  return options;
+}
 
 export async function GET() {
   try {
@@ -35,8 +129,12 @@ export async function GET() {
       }));
     }
 
+    const senderOptions = buildSenderOptions(user, staff);
+
     return NextResponse.json({
       emails,
+      senderOptions,
+      defaultSenderEmail: senderOptions[0]?.email || "orders@virsaghar.shop",
       teamRecipients: staff.map((s) => ({
         name: s.full_name,
         email: s.email,
@@ -53,6 +151,7 @@ export async function POST(req: Request) {
   try {
     const user = await requireStaff();
     const body = (await req.json()) as {
+      fromEmail?: string;
       to?: string;
       subject?: string;
       message?: string;
@@ -70,6 +169,18 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+
+    const staff = await listStaffProfiles();
+    const senderOptions = buildSenderOptions(user, staff);
+    const requestedFrom = (body.fromEmail || "").trim().toLowerCase();
+    const chosenSender =
+      senderOptions.find((o) => o.email.toLowerCase() === requestedFrom) ||
+      senderOptions[0] || {
+        email: "orders@virsaghar.shop",
+        displayName: "VIRSA GHAR",
+      };
+
+    const fromHeader = `${chosenSender.displayName} <${chosenSender.email}>`;
 
     const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.virsaghar.shop").replace(
       /\/$/,
@@ -99,18 +210,19 @@ export async function POST(req: Request) {
       <p style="margin:24px 0 0;font-size:12px;color:#6B655D;">Sent by ${user.full_name} (${user.job_title || "VIRSA GHAR"})</p>
     </div>
     <div style="padding:16px 28px;border-top:1px solid #DED5C7;background:#F8F5EF;font-size:12px;color:#6B655D;">
-      <a href="${siteUrl}" style="color:#762F38;text-decoration:none;">www.virsaghar.shop</a> · care@virsaghar.shop
+      <a href="${siteUrl}" style="color:#762F38;text-decoration:none;">www.virsaghar.shop</a> · ${chosenSender.email}
     </div>
   </div>
 </body>
 </html>`;
 
     const result = await sendTransactionalEmail({
+      from: fromHeader,
       to,
       subject,
-      text: `${message}\n\n— ${user.full_name} (${user.job_title || "VIRSA GHAR"})`,
+      text: `${message}\n\n— ${user.full_name} (${user.job_title || "VIRSA GHAR"})\nReply to: ${chosenSender.email}`,
       html,
-      replyTo: body.replyTo?.trim() || "care@virsaghar.shop",
+      replyTo: body.replyTo?.trim() || chosenSender.email,
     });
 
     const db = await ensurePortalSchema();
@@ -126,7 +238,7 @@ export async function POST(req: Request) {
         id,
         user.id,
         user.full_name,
-        user.email,
+        chosenSender.email,
         to,
         body.recipientType || "custom",
         subject.slice(0, 200),
@@ -143,13 +255,14 @@ export async function POST(req: Request) {
       department: user.department || "executive",
       action: `Sent Email (${result.status})`,
       target: to,
-      details: subject.slice(0, 120),
+      details: `From ${chosenSender.email} · ${subject.slice(0, 100)}`,
     });
 
     return NextResponse.json(
       {
         ok: result.ok,
         id,
+        fromEmail: chosenSender.email,
         status: result.status,
         detail: result.detail,
       },

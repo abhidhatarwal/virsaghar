@@ -62,10 +62,12 @@ export async function sendTransactionalEmail(params: {
   subject: string;
   text: string;
   html?: string;
+  from?: string;
   replyTo?: string;
 }): Promise<{ ok: boolean; status: string; detail: string }> {
   const resendKey = process.env.RESEND_API_KEY;
-  const emailFrom = process.env.EMAIL_FROM || "Virsa Ghar <orders@virsaghar.shop>";
+  const emailFrom =
+    params.from?.trim() || process.env.EMAIL_FROM || "Virsa Ghar <orders@virsaghar.shop>";
   const recipient = params.to.trim();
 
   if (!resendKey) {

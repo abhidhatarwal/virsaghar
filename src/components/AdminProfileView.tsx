@@ -14,7 +14,11 @@ import {
   User as UserIcon,
   Users,
 } from "lucide-react";
-import { ALL_CAPABILITIES, DEPARTMENT_CONFIG } from "@/lib/departments";
+import {
+  ALL_CAPABILITIES,
+  CAPABILITY_LABELS,
+  DEPARTMENT_CONFIG,
+} from "@/lib/departments";
 import type { DepartmentKey, StaffCapability } from "@/lib/types";
 import type { AuthUser } from "./StoreProvider";
 
@@ -22,25 +26,6 @@ const cardCls =
   "bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)]";
 const inputCls =
   "w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F4] border border-neutral-200 text-xs text-charcoal placeholder:text-neutral-400 focus:bg-white focus:border-maroon focus:outline-none transition-colors";
-
-const CAPABILITY_LABELS: Record<StaffCapability, { label: string; group: string }> = {
-  overview: { label: "Executive Dashboard & Revenue Metrics", group: "Dashboard" },
-  analytics: { label: "Behavioral Site Analytics & Funnel", group: "Dashboard" },
-  website: { label: "Website Content & Banners Editor", group: "Storefront" },
-  products: { label: "Products, Photos & Merchandising", group: "Commerce" },
-  inventory: { label: "Size 3–10 Inventory & Low-Stock Control", group: "Commerce" },
-  orders_dispatch: { label: "Order Fulfillment, Courier & Tracking", group: "Commerce" },
-  orders_finance: { label: "Payment Verification, Refunds & Cancellations", group: "Finance" },
-  orders_read: { label: "View Customer Orders", group: "Commerce" },
-  customers: { label: "Customer Directory & Spend History", group: "Care" },
-  coupons: { label: "Discount Coupons & Campaigns", group: "Promotions" },
-  reviews: { label: "Customer Review Moderation", group: "Care" },
-  enquiries: { label: "Support Inbox & Newsletter Subscribers", group: "Care" },
-  settings: { label: "Store Configuration, Shipping & GST", group: "Settings" },
-  export_inventory: { label: "Export Inventory CSV", group: "Exports" },
-  export_finance: { label: "Export Orders & Accounting CSV", group: "Exports" },
-  staff_manage: { label: "Provision Staff & Manage Role Access", group: "Executive" },
-};
 
 interface ProfileDetails {
   id: string;

@@ -156,6 +156,28 @@ export const DEPARTMENT_LIST: DepartmentDefinition[] = [
   DEPARTMENT_CONFIG.finance_accounts,
 ];
 
+export const CAPABILITY_LABELS: Record<
+  StaffCapability,
+  { label: string; group: string }
+> = {
+  overview: { label: "Executive Dashboard & Revenue Metrics", group: "Dashboard" },
+  analytics: { label: "Behavioral Site Analytics & Funnel", group: "Dashboard" },
+  website: { label: "Website Content & Banners Editor", group: "Storefront" },
+  products: { label: "Products, Photos & Merchandising", group: "Commerce" },
+  inventory: { label: "Size 3–10 Inventory & Low-Stock Control", group: "Commerce" },
+  orders_dispatch: { label: "Order Fulfillment, Courier & Tracking", group: "Commerce" },
+  orders_finance: { label: "Payment Verification, Refunds & Cancellations", group: "Finance" },
+  orders_read: { label: "View Customer Orders", group: "Commerce" },
+  customers: { label: "Customer Directory & Spend History", group: "Care" },
+  coupons: { label: "Discount Coupons & Campaigns", group: "Promotions" },
+  reviews: { label: "Customer Review Moderation", group: "Care" },
+  enquiries: { label: "Support Inbox & Newsletter Subscribers", group: "Care" },
+  settings: { label: "Store Configuration, Shipping & GST", group: "Settings" },
+  export_inventory: { label: "Export Inventory CSV", group: "Exports" },
+  export_finance: { label: "Export Orders & Accounting CSV", group: "Exports" },
+  staff_manage: { label: "Provision Staff & Manage Role Access", group: "Executive" },
+};
+
 export function resolveCapabilities(
   role: UserRole,
   department?: DepartmentKey | null,

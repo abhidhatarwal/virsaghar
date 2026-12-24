@@ -117,7 +117,6 @@ export function AdminDashboardClient({
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [tab, setTab] = useState<AdminPageId>("overview");
-  const [settingsSub, setSettingsSub] = useState<"general" | "coupons">("general");
 
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [products, setProducts] = useState<ProductWithDetails[]>([]);
@@ -296,7 +295,6 @@ export function AdminDashboardClient({
       const t = sp.get("tab");
       if (t === "coupons") {
         setTab("settings");
-        setSettingsSub("coupons");
         return;
       }
       if (t === "reviews") {
@@ -322,12 +320,6 @@ export function AdminDashboardClient({
       if (t && valid.includes(t as AdminPageId)) setTab(t as AdminPageId);
     }
   }, []);
-
-  useEffect(() => {
-    if (user && !userHasCapability(user, "settings") && userHasCapability(user, "coupons")) {
-      setSettingsSub("coupons");
-    }
-  }, [user]);
 
   useEffect(() => {
     if (isStaff) void loadAll();
@@ -1760,369 +1752,387 @@ export function AdminDashboardClient({
               />
             )}
 
-            {/* 18. STORE SETTINGS (INCLUDES COUPONS) */}
+            {/* 18. STORE SETTINGS & COUPONS (50:50 SPLIT) */}
             {tab === "settings" && (
               <div className="space-y-6">
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                  <div>
-                    <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                      Operations, Policy &amp; Promotions
-                    </p>
-                    <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
-                      Store Settings
-                    </h1>
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+                    Operations, Policy &amp; Promotions
+                  </p>
+                  <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
+                    Store Settings &amp; Coupons
+                  </h1>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                  {/* Left 50%: Store Settings Sections */}
+                  <div className="space-y-6">
+                    {!userHasCapability(user, "settings") ? (
+                      <div className={`${cardCls} p-6 text-xs text-neutral-500`}>
+                        Store configuration settings are restricted for your department.
+                      </div>
+                    ) : (
+                      settings && (
+                        <form onSubmit={handleSaveSettings} className="space-y-5 text-xs">
+                          <div className={`${cardCls} p-6 space-y-3.5`}>
+                            <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                              <h2 className="editorial-heading text-2xl font-medium">
+                                Brand &amp; Contact
+                              </h2>
+                              <button
+                                type="submit"
+                                disabled={savingSettings}
+                                className="px-4 py-2 rounded-lg bg-maroon text-ivory text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-maroon-dark transition-colors disabled:opacity-60"
+                              >
+                                {savingSettings ? "Saving..." : "Save Settings"}
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                              <label className="block">
+                                <span className="block pb-1 text-neutral-600">Brand Name</span>
+                                <input
+                                  value={settings.brand_name}
+                                  onChange={(e) =>
+                                    setSettings({ ...settings, brand_name: e.target.value })
+                                  }
+                                  className={inputCls}
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="block pb-1 text-neutral-600">Punjabi Name</span>
+                                <input
+                                  value={settings.brand_name_punjabi}
+                                  onChange={(e) =>
+                                    setSettings({
+                                      ...settings,
+                                      brand_name_punjabi: e.target.value,
+                                    })
+                                  }
+                                  className={inputCls}
+                                />
+                              </label>
+                            </div>
+                            <label className="block">
+                              <span className="block pb-1 text-neutral-600">Support Email</span>
+                              <input
+                                value={settings.support_email}
+                                onChange={(e) =>
+                                  setSettings({ ...settings, support_email: e.target.value })
+                                }
+                                className={inputCls}
+                              />
+                            </label>
+                            <div className="grid grid-cols-2 gap-3">
+                              <label className="block">
+                                <span className="block pb-1 text-neutral-600">
+                                  WhatsApp Number
+                                </span>
+                                <input
+                                  value={settings.whatsapp_number}
+                                  onChange={(e) =>
+                                    setSettings({
+                                      ...settings,
+                                      whatsapp_number: e.target.value,
+                                    })
+                                  }
+                                  className={inputCls}
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="block pb-1 text-neutral-600">GSTIN Number</span>
+                                <input
+                                  value={settings.gst_number}
+                                  onChange={(e) =>
+                                    setSettings({ ...settings, gst_number: e.target.value })
+                                  }
+                                  className={inputCls}
+                                />
+                              </label>
+                            </div>
+                            <label className="block">
+                              <span className="block pb-1 text-neutral-600">Business Address</span>
+                              <input
+                                value={settings.business_address}
+                                onChange={(e) =>
+                                  setSettings({
+                                    ...settings,
+                                    business_address: e.target.value,
+                                  })
+                                }
+                                className={inputCls}
+                              />
+                            </label>
+                          </div>
+
+                          <div className={`${cardCls} p-6 space-y-3.5`}>
+                            <h2 className="editorial-heading text-2xl font-medium border-b border-neutral-100 pb-3">
+                              Shipping, COD &amp; Returns
+                            </h2>
+                            <div className="grid grid-cols-2 gap-3">
+                              <label className="block">
+                                <span className="block pb-1 text-neutral-600">
+                                  Standard Shipping (₹)
+                                </span>
+                                <input
+                                  type="number"
+                                  value={settings.standard_shipping_inr}
+                                  onChange={(e) =>
+                                    setSettings({
+                                      ...settings,
+                                      standard_shipping_inr: Number(e.target.value),
+                                    })
+                                  }
+                                  className={inputCls}
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="block pb-1 text-neutral-600">
+                                  Free Shipping Min (₹)
+                                </span>
+                                <input
+                                  type="number"
+                                  value={settings.free_shipping_threshold_inr ?? ""}
+                                  onChange={(e) =>
+                                    setSettings({
+                                      ...settings,
+                                      free_shipping_threshold_inr: e.target.value
+                                        ? Number(e.target.value)
+                                        : null,
+                                    })
+                                  }
+                                  className={inputCls}
+                                />
+                              </label>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                              <label className="block">
+                                <span className="block pb-1 text-neutral-600">COD Fee (₹)</span>
+                                <input
+                                  type="number"
+                                  value={settings.cod_fee_inr}
+                                  onChange={(e) =>
+                                    setSettings({
+                                      ...settings,
+                                      cod_fee_inr: Number(e.target.value),
+                                    })
+                                  }
+                                  className={inputCls}
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="block pb-1 text-neutral-600">
+                                  Return Window (Days)
+                                </span>
+                                <input
+                                  type="number"
+                                  value={settings.return_window_days}
+                                  onChange={(e) =>
+                                    setSettings({
+                                      ...settings,
+                                      return_window_days: Number(e.target.value),
+                                    })
+                                  }
+                                  className={inputCls}
+                                />
+                              </label>
+                            </div>
+                            <div className="flex flex-wrap gap-4 pt-1">
+                              <label className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={settings.cod_enabled}
+                                  onChange={(e) =>
+                                    setSettings({
+                                      ...settings,
+                                      cod_enabled: e.target.checked,
+                                    })
+                                  }
+                                  className="accent-maroon"
+                                />
+                                <span>Enable Cash on Delivery</span>
+                              </label>
+                              <label className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={settings.show_gst_details}
+                                  onChange={(e) =>
+                                    setSettings({
+                                      ...settings,
+                                      show_gst_details: e.target.checked,
+                                    })
+                                  }
+                                  className="accent-maroon"
+                                />
+                                <span>Show GSTIN on site</span>
+                              </label>
+                            </div>
+                          </div>
+                        </form>
+                      )
+                    )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    {userHasCapability(user, "settings") && userHasCapability(user, "coupons") && (
-                      <div className="inline-flex bg-white border border-neutral-200 rounded-xl p-1 gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setSettingsSub("general")}
-                          className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                            settingsSub === "general" ? "bg-charcoal text-ivory" : "text-neutral-600"
-                          }`}
-                        >
-                          General &amp; Shipping
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSettingsSub("coupons")}
-                          className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                            settingsSub === "coupons" ? "bg-charcoal text-ivory" : "text-neutral-600"
-                          }`}
-                        >
-                          Coupons ({coupons.length})
-                        </button>
+
+                  {/* Right 50%: Coupons */}
+                  <div className={`${cardCls} p-6 space-y-5`}>
+                    <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                      <h2 className="editorial-heading text-2xl font-medium">
+                        Coupons ({coupons.length})
+                      </h2>
+                    </div>
+
+                    {!userHasCapability(user, "coupons") ? (
+                      <p className="text-xs text-neutral-500 py-4">
+                        Coupon management is restricted for your department.
+                      </p>
+                    ) : (
+                      <div className="space-y-5">
+                        {(isExecutive || userDept === "brand_marketing") && (
+                          <form
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              const res = await fetch("/api/admin/coupons", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                  code: cpCode,
+                                  discount_type: cpType,
+                                  discount_value: Number(cpValue),
+                                  min_order_inr: Number(cpMinOrder),
+                                  description: cpDesc,
+                                }),
+                              });
+                              if (res.ok) {
+                                setCpCode("");
+                                setCpDesc("");
+                                setStatusBanner("Coupon created.");
+                                void loadAll();
+                              }
+                            }}
+                            className="p-4 rounded-xl bg-[#FAF8F4] border border-neutral-200/80 space-y-3"
+                          >
+                            <p className="text-xs font-semibold text-charcoal">
+                              Create New Coupon
+                            </p>
+                            <div className="grid grid-cols-2 gap-3">
+                              <input
+                                required
+                                placeholder="Code (e.g. FESTIVE15)"
+                                value={cpCode}
+                                onChange={(e) => setCpCode(e.target.value)}
+                                className={`${inputCls} bg-white uppercase`}
+                              />
+                              <select
+                                value={cpType}
+                                onChange={(e) =>
+                                  setCpType(e.target.value as "percentage" | "fixed")
+                                }
+                                className={`${inputCls} bg-white`}
+                              >
+                                <option value="percentage">Percentage (%)</option>
+                                <option value="fixed">Fixed Amount (₹)</option>
+                              </select>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                              <input
+                                required
+                                type="number"
+                                placeholder="Value"
+                                value={cpValue}
+                                onChange={(e) => setCpValue(e.target.value)}
+                                className={`${inputCls} bg-white`}
+                              />
+                              <input
+                                type="number"
+                                placeholder="Min Order ₹"
+                                value={cpMinOrder}
+                                onChange={(e) => setCpMinOrder(e.target.value)}
+                                className={`${inputCls} bg-white`}
+                              />
+                            </div>
+                            <div className="flex flex-col sm:flex-row gap-3">
+                              <input
+                                placeholder="Description"
+                                value={cpDesc}
+                                onChange={(e) => setCpDesc(e.target.value)}
+                                className={`${inputCls} bg-white`}
+                              />
+                              <button
+                                type="submit"
+                                className="px-5 py-2.5 rounded-xl bg-charcoal text-ivory text-xs uppercase tracking-[0.14em] font-medium hover:bg-maroon transition-colors shrink-0"
+                              >
+                                Create Coupon
+                              </button>
+                            </div>
+                          </form>
+                        )}
+
+                        {coupons.length === 0 ? (
+                          <p className="text-xs text-neutral-500 text-center py-6">
+                            No coupons created yet.
+                          </p>
+                        ) : (
+                          <div className="space-y-3">
+                            {coupons.map((c) => (
+                              <div
+                                key={c.id}
+                                className="p-4 rounded-xl bg-[#FAF8F4] border border-neutral-200/80 flex flex-wrap items-center justify-between gap-3 text-xs"
+                              >
+                                <div>
+                                  <p className="font-semibold text-sm tracking-wide">{c.code}</p>
+                                  <p className="text-neutral-600">{c.description}</p>
+                                  <p className="text-neutral-400 pt-1">
+                                    {c.discount_type === "percentage"
+                                      ? `${c.discount_value}% off`
+                                      : `₹${c.discount_value} off`}{" "}
+                                    · Min ₹{c.min_order_inr} · Used {c.used_count} times
+                                  </p>
+                                </div>
+                                {(isExecutive || userDept === "brand_marketing") && (
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        await fetch("/api/admin/coupons", {
+                                          method: "PATCH",
+                                          headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({
+                                            id: c.id,
+                                            is_active: !c.is_active,
+                                          }),
+                                        });
+                                        void loadAll();
+                                      }}
+                                      className={`px-3 py-1.5 rounded-full font-medium border ${
+                                        c.is_active
+                                          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                          : "border-neutral-200 bg-neutral-100 text-neutral-500"
+                                      }`}
+                                    >
+                                      {c.is_active ? "Active" : "Paused"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        await fetch(`/api/admin/coupons?id=${c.id}`, {
+                                          method: "DELETE",
+                                        });
+                                        void loadAll();
+                                      }}
+                                      className="p-2 rounded-lg text-neutral-400 hover:text-maroon hover:bg-red-50 transition-colors"
+                                      aria-label="Delete coupon"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
                 </div>
-
-                {settingsSub === "coupons" && userHasCapability(user, "coupons") ? (
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    {(isExecutive || userDept === "brand_marketing") && (
-                      <form
-                        onSubmit={async (e) => {
-                          e.preventDefault();
-                          const res = await fetch("/api/admin/coupons", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                              code: cpCode,
-                              discount_type: cpType,
-                              discount_value: Number(cpValue),
-                              min_order_inr: Number(cpMinOrder),
-                              description: cpDesc,
-                            }),
-                          });
-                          if (res.ok) {
-                            setCpCode("");
-                            setCpDesc("");
-                            setStatusBanner("Coupon created.");
-                            void loadAll();
-                          }
-                        }}
-                        className={`lg:col-span-5 ${cardCls} p-6 space-y-3.5`}
-                      >
-                        <h2 className="editorial-heading text-2xl font-medium">Create Coupon</h2>
-                        <input
-                          required
-                          placeholder="Code (e.g. FESTIVE15)"
-                          value={cpCode}
-                          onChange={(e) => setCpCode(e.target.value)}
-                          className={`${inputCls} uppercase`}
-                        />
-                        <select
-                          value={cpType}
-                          onChange={(e) =>
-                            setCpType(e.target.value as "percentage" | "fixed")
-                          }
-                          className={inputCls}
-                        >
-                          <option value="percentage">Percentage (%)</option>
-                          <option value="fixed">Fixed Amount (₹)</option>
-                        </select>
-                        <div className="grid grid-cols-2 gap-3">
-                          <input
-                            required
-                            type="number"
-                            placeholder="Value"
-                            value={cpValue}
-                            onChange={(e) => setCpValue(e.target.value)}
-                            className={inputCls}
-                          />
-                          <input
-                            type="number"
-                            placeholder="Min Order ₹"
-                            value={cpMinOrder}
-                            onChange={(e) => setCpMinOrder(e.target.value)}
-                            className={inputCls}
-                          />
-                        </div>
-                        <input
-                          placeholder="Description"
-                          value={cpDesc}
-                          onChange={(e) => setCpDesc(e.target.value)}
-                          className={inputCls}
-                        />
-                        <button
-                          type="submit"
-                          className="w-full py-2.5 rounded-lg bg-charcoal text-ivory text-xs uppercase tracking-[0.16em] font-medium hover:bg-maroon transition-colors"
-                        >
-                          Create Coupon
-                        </button>
-                      </form>
-                    )}
-
-                    <div
-                      className={
-                        isExecutive || userDept === "brand_marketing"
-                          ? "lg:col-span-7 space-y-3"
-                          : "lg:col-span-12 space-y-3"
-                      }
-                    >
-                      {coupons.map((c) => (
-                        <div
-                          key={c.id}
-                          className={`${cardCls} p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-xs`}
-                        >
-                          <div>
-                            <p className="font-semibold text-sm tracking-wide">{c.code}</p>
-                            <p className="text-neutral-600">{c.description}</p>
-                            <p className="text-neutral-400 pt-1">
-                              {c.discount_type === "percentage"
-                                ? `${c.discount_value}% off`
-                                : `₹${c.discount_value} off`}{" "}
-                              · Min ₹{c.min_order_inr} · Used {c.used_count} times
-                            </p>
-                          </div>
-                          {(isExecutive || userDept === "brand_marketing") && (
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  await fetch("/api/admin/coupons", {
-                                    method: "PATCH",
-                                    headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify({ id: c.id, is_active: !c.is_active }),
-                                  });
-                                  void loadAll();
-                                }}
-                                className={`px-3 py-1.5 rounded-full font-medium border ${
-                                  c.is_active
-                                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                                    : "border-neutral-200 bg-neutral-100 text-neutral-500"
-                                }`}
-                              >
-                                {c.is_active ? "Active" : "Paused"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  await fetch(`/api/admin/coupons?id=${c.id}`, {
-                                    method: "DELETE",
-                                  });
-                                  void loadAll();
-                                }}
-                                className="p-2 rounded-lg text-neutral-400 hover:text-maroon hover:bg-red-50 transition-colors"
-                                aria-label="Delete coupon"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  settings && (
-                    <form onSubmit={handleSaveSettings} className="space-y-6">
-                      <div className="flex justify-end">
-                        <button
-                          type="submit"
-                          disabled={savingSettings}
-                          className="px-6 py-2.5 rounded-lg bg-maroon text-ivory text-xs uppercase tracking-[0.18em] font-medium hover:bg-maroon-dark transition-colors disabled:opacity-60"
-                        >
-                          {savingSettings ? "Saving..." : "Save Settings"}
-                        </button>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-                        <div className={`${cardCls} p-6 space-y-3.5`}>
-                          <h2 className="editorial-heading text-2xl font-medium">
-                            Brand &amp; Contact
-                          </h2>
-                          <div className="grid grid-cols-2 gap-3">
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">Brand Name</span>
-                              <input
-                                value={settings.brand_name}
-                                onChange={(e) =>
-                                  setSettings({ ...settings, brand_name: e.target.value })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">Punjabi Name</span>
-                              <input
-                                value={settings.brand_name_punjabi}
-                                onChange={(e) =>
-                                  setSettings({
-                                    ...settings,
-                                    brand_name_punjabi: e.target.value,
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                          </div>
-                          <label className="block">
-                            <span className="block pb-1 text-neutral-600">Support Email</span>
-                            <input
-                              value={settings.support_email}
-                              onChange={(e) =>
-                                setSettings({ ...settings, support_email: e.target.value })
-                              }
-                              className={inputCls}
-                            />
-                          </label>
-                          <div className="grid grid-cols-2 gap-3">
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">WhatsApp Number</span>
-                              <input
-                                value={settings.whatsapp_number}
-                                onChange={(e) =>
-                                  setSettings({ ...settings, whatsapp_number: e.target.value })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">GSTIN Number</span>
-                              <input
-                                value={settings.gst_number}
-                                onChange={(e) =>
-                                  setSettings({ ...settings, gst_number: e.target.value })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                          </div>
-                          <label className="block">
-                            <span className="block pb-1 text-neutral-600">Business Address</span>
-                            <input
-                              value={settings.business_address}
-                              onChange={(e) =>
-                                setSettings({ ...settings, business_address: e.target.value })
-                              }
-                              className={inputCls}
-                            />
-                          </label>
-                        </div>
-
-                        <div className={`${cardCls} p-6 space-y-3.5`}>
-                          <h2 className="editorial-heading text-2xl font-medium">
-                            Shipping, COD &amp; Returns
-                          </h2>
-                          <div className="grid grid-cols-2 gap-3">
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">
-                                Standard Shipping (₹)
-                              </span>
-                              <input
-                                type="number"
-                                value={settings.standard_shipping_inr}
-                                onChange={(e) =>
-                                  setSettings({
-                                    ...settings,
-                                    standard_shipping_inr: Number(e.target.value),
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">
-                                Free Shipping Min (₹)
-                              </span>
-                              <input
-                                type="number"
-                                value={settings.free_shipping_threshold_inr ?? ""}
-                                onChange={(e) =>
-                                  setSettings({
-                                    ...settings,
-                                    free_shipping_threshold_inr: e.target.value
-                                      ? Number(e.target.value)
-                                      : null,
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                          </div>
-                          <div className="grid grid-cols-2 gap-3">
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">COD Fee (₹)</span>
-                              <input
-                                type="number"
-                                value={settings.cod_fee_inr}
-                                onChange={(e) =>
-                                  setSettings({ ...settings, cod_fee_inr: Number(e.target.value) })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">
-                                Return Window (Days)
-                              </span>
-                              <input
-                                type="number"
-                                value={settings.return_window_days}
-                                onChange={(e) =>
-                                  setSettings({
-                                    ...settings,
-                                    return_window_days: Number(e.target.value),
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                          </div>
-                          <div className="flex flex-wrap gap-4 pt-1">
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={settings.cod_enabled}
-                                onChange={(e) =>
-                                  setSettings({ ...settings, cod_enabled: e.target.checked })
-                                }
-                                className="accent-maroon"
-                              />
-                              <span>Enable Cash on Delivery</span>
-                            </label>
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={settings.show_gst_details}
-                                onChange={(e) =>
-                                  setSettings({
-                                    ...settings,
-                                    show_gst_details: e.target.checked,
-                                  })
-                                }
-                                className="accent-maroon"
-                              />
-                              <span>Show GSTIN on site</span>
-                            </label>
-                          </div>
-                        </div>
-                      </div>
-                    </form>
-                  )
-                )}
               </div>
             )}
           </main>
