@@ -334,8 +334,16 @@ export function AdminTeamDirectoryView({
           )}
         </div>
       ) : (
-        isExecutive && (
-          <div className="flex justify-end">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+              Staff &amp; Role Management
+            </p>
+            <h2 className="editorial-heading text-2xl sm:text-3xl font-medium">
+              Team Directory ({staff.length})
+            </h2>
+          </div>
+          {isExecutive && (
             <button
               type="button"
               onClick={() => setShowAddStaff((v) => !v)}
@@ -344,8 +352,8 @@ export function AdminTeamDirectoryView({
               <Plus className="w-3.5 h-3.5" />
               <span>Add Staff Member</span>
             </button>
-          </div>
-        )
+          )}
+        </div>
       )}
 
       {showAddStaff && isExecutive && (
