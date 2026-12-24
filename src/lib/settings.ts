@@ -331,25 +331,25 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
         "Rooted in culture, crafted for comfort, and styled for modern wardrobes.",
       pillars: [
         {
-          index: "01",
+          index: "",
           punjabi: "ਪੰਜਾਬੀ ਵਿਰਸਾ",
           title: "Inspired by Punjabi Heritage",
           text: "Rooted in the rich cultural traditions of Punjab, honouring motifs and silhouettes remembered across generations.",
         },
         {
-          index: "02",
+          index: "",
           punjabi: "ਬਾਰੀਕ ਹੁਨਰ",
           title: "Beautiful Craftsmanship",
           text: "Celebrating the intricate needlework, threadwork, and quiet architectural balance of classic Punjabi juttis.",
         },
         {
-          index: "03",
+          index: "",
           punjabi: "ਹਰ ਜਸ਼ਨ ਲਈ",
           title: "Made for Every Occasion",
           text: "Curated thoughtfully for bridal pheras, festive gatherings, and understated everyday wear.",
         },
         {
-          index: "04",
+          index: "",
           punjabi: "ਸਦਾਬਹਾਰ ਅੰਦਾਜ਼",
           title: "A Touch of Tradition",
           text: "Bringing timeless Punjabi aesthetics effortlessly into contemporary Indian wardrobes.",

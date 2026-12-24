@@ -208,7 +208,7 @@ export async function ensureSeeded(): Promise<void> {
     }
 
     const prodCopySyncV2 = await db.queryOne(
-      "SELECT key FROM site_settings WHERE key = 'production_copy_v2'"
+      "SELECT key FROM site_settings WHERE key = 'production_copy_v3'"
     );
     if (!prodCopySyncV2) {
       const mainRow = await db.queryOne<{ value_json: unknown }>(
@@ -254,7 +254,7 @@ export async function ensureSeeded(): Promise<void> {
 
       await db.execute(
         `INSERT INTO site_settings (key, value_json, updated_at)
-         VALUES ('production_copy_v2', '{"applied":true}', CURRENT_TIMESTAMP)
+         VALUES ('production_copy_v3', '{"applied":true}', CURRENT_TIMESTAMP)
          ON CONFLICT (key) DO NOTHING`
       );
     }

@@ -13,6 +13,7 @@ import {
   RecentlyViewedStrip,
   ReviewsSection,
 } from "@/components/HomeClientSections";
+import { ParallaxImage, Reveal, SilkRule } from "@/components/ScrollMotion";
 
 export const dynamic = "force-dynamic";
 
@@ -36,37 +37,40 @@ export default async function HomePage() {
   const trailingCategory = categories[5];
   const hs = settings.homepage_sections;
 
-  return (
-    <div className="animate-fade-in">
-      {/* C. Hero Section — Unobstructed Editorial Photograph + Joined Title Canvas */}
-      <section className="bg-ivory border-b border-charcoal/15">
-        <div className="relative w-full h-[46vh] sm:h-[52vh] lg:h-[58vh] min-h-[320px] max-h-[600px] overflow-hidden bg-cream">
-          <img
-            src={settings.hero.image_url}
-            alt="VIRSA GHAR traditional Punjabi juttis editorial showcase"
-            className="w-full h-full object-cover object-[50%_58%]"
-          />
-        </div>
+  const marqueeItems = [
+    settings.brand_name,
+    settings.brand_name_punjabi,
+    settings.tagline,
+    "Phulkari",
+    "Tilla & Zari",
+    "Bridal Edits",
+    "Punjab",
+  ];
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
-          <div className="grid lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-            <div className="lg:col-span-7 space-y-2.5">
-              <h1 className="editorial-heading text-3xl sm:text-5xl xl:text-[54px] font-medium tracking-[0.015em] text-charcoal leading-[1.06]">
+  return (
+    <div>
+      {/* C. Hero Section — Unobstructed Editorial Split Sanctuary */}
+      <section className="bg-ivory border-b border-charcoal/15">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 min-h-[72vh] flex items-center">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full">
+            {/* Editorial Copy Canvas (Zero overlap over photo) */}
+            <div className="lg:col-span-5 space-y-5 sm:space-y-6 order-2 lg:order-1">
+              <h1 className="animate-hero-rise editorial-heading text-4xl sm:text-5xl xl:text-[56px] font-medium tracking-[0.015em] text-charcoal leading-[1.04]">
                 {settings.hero.heading}
               </h1>
-              <p className="editorial-heading italic text-xl sm:text-2xl text-maroon leading-snug">
+
+              <p className="animate-hero-rise-delay-1 editorial-heading italic text-2xl sm:text-3xl text-maroon leading-snug">
                 {settings.hero.subtitle}
               </p>
-            </div>
 
-            <div className="lg:col-span-5 space-y-4">
-              <p className="text-sm sm:text-base text-charcoal/80 leading-relaxed">
+              <p className="animate-hero-rise-delay-2 text-sm sm:text-base text-charcoal/80 max-w-md leading-relaxed">
                 {settings.hero.description}
               </p>
-              <div className="flex flex-wrap items-center gap-5 sm:gap-6">
+
+              <div className="animate-hero-rise-delay-3 pt-2 flex flex-wrap items-center gap-6">
                 <Link
                   href={settings.hero.primary_cta_href}
-                  className="px-7 py-3.5 bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-xs uppercase tracking-[0.22em] font-medium"
+                  className="px-8 py-4 bg-maroon text-ivory hover:bg-maroon-dark transition-all duration-300 hover:-translate-y-0.5 text-xs uppercase tracking-[0.22em] font-medium shadow-xs"
                 >
                   {settings.hero.primary_cta_label}
                 </Link>
@@ -79,15 +83,49 @@ export default async function HomePage() {
                 </Link>
               </div>
             </div>
+
+            {/* 100% Uncovered Landscape Atelier Frame */}
+            <div className="lg:col-span-7 order-1 lg:order-2">
+              <div className="p-2 sm:p-3 bg-parchment border border-gold/55 shadow-sm">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-cream">
+                  <img
+                    src={settings.hero.image_url}
+                    alt="VIRSA GHAR traditional Punjabi juttis editorial showcase"
+                    className="animate-hero-image w-full h-full object-cover object-center"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="phulkari-rule" aria-hidden="true" />
+      {/* Flowing Silk Heritage Marquee */}
+      <div
+        className="bg-parchment border-b border-charcoal/12 overflow-hidden py-3"
+        aria-hidden="true"
+      >
+        <div className="animate-silk-marquee items-center gap-10 text-[11px] uppercase tracking-[0.28em] text-charcoal/70 whitespace-nowrap">
+          {[...marqueeItems, ...marqueeItems, ...marqueeItems].map((word, idx) => (
+            <span key={idx} className="inline-flex items-center gap-10">
+              <span
+                className={
+                  /[\u0A00-\u0A7F]/.test(word)
+                    ? "gurmukhi-text normal-case tracking-normal text-sm text-maroon font-medium"
+                    : ""
+                }
+              >
+                {word}
+              </span>
+              <span className="text-gold text-[10px]">◆</span>
+            </span>
+          ))}
+        </div>
+      </div>
 
-      {/* D. Shop by Category — Asymmetric Lookbook Index */}
+      {/* D. Shop by Category — Asymmetric Lookbook */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-        <div className="grid lg:grid-cols-12 gap-6 items-end pb-10 border-b border-charcoal/15">
+        <Reveal className="grid lg:grid-cols-12 gap-6 items-end pb-10 border-b border-charcoal/15">
           <div className="lg:col-span-7 space-y-2">
             <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
               {hs.categories.eyebrow}
@@ -99,99 +137,101 @@ export default async function HomePage() {
           <p className="lg:col-span-5 text-sm text-charcoal/75 leading-relaxed lg:text-right">
             {hs.categories.description}
           </p>
-        </div>
+        </Reveal>
 
         <div className="pt-10 grid lg:grid-cols-12 gap-6 sm:gap-8">
           {featuredCategory && (
-            <Link
-              href={`/collections/${featuredCategory.slug}`}
-              className="lg:col-span-5 group flex flex-col justify-between bg-parchment border border-charcoal/15 hover:border-gold transition-colors p-4 sm:p-5"
-            >
-              <div className="relative aspect-[3/4] overflow-hidden bg-cream">
-                <img
-                  src={featuredCategory.image_url}
-                  alt={featuredCategory.name}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="pt-5 space-y-2">
-                <p className="text-[10px] uppercase tracking-[0.22em] text-gold-dark font-medium">
-                  {hs.categories.featured_badge}
-                </p>
-                <h3 className="editorial-heading text-3xl text-charcoal group-hover:text-maroon transition-colors">
-                  {featuredCategory.name}
-                </h3>
-                <p className="text-sm text-charcoal/75 leading-relaxed">
-                  {featuredCategory.description}
-                </p>
-                <span className="inline-flex items-center gap-1 pt-2 text-[11px] uppercase tracking-[0.2em] font-medium text-maroon group-hover:underline underline-offset-4">
-                  Shop {featuredCategory.name} →
-                </span>
-              </div>
-            </Link>
+            <Reveal delay={80} className="lg:col-span-5 flex">
+              <Link
+                href={`/collections/${featuredCategory.slug}`}
+                className="w-full group flex flex-col justify-between bg-parchment border border-charcoal/15 hover:border-gold transition-all duration-500 p-4 sm:p-5"
+              >
+                <div className="relative aspect-[3/4] overflow-hidden bg-cream">
+                  <img
+                    src={featuredCategory.image_url}
+                    alt={featuredCategory.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  />
+                </div>
+                <div className="pt-5 space-y-2">
+                  <p className="text-[10px] uppercase tracking-[0.22em] text-gold-dark font-medium">
+                    {hs.categories.featured_badge}
+                  </p>
+                  <h3 className="editorial-heading text-3xl text-charcoal group-hover:text-maroon transition-colors">
+                    {featuredCategory.name}
+                  </h3>
+                  <p className="text-sm text-charcoal/75 leading-relaxed">
+                    {featuredCategory.description}
+                  </p>
+                  <span className="inline-flex items-center gap-1 pt-2 text-[11px] uppercase tracking-[0.2em] font-medium text-maroon group-hover:underline underline-offset-4">
+                    Shop {featuredCategory.name} →
+                  </span>
+                </div>
+              </Link>
+            </Reveal>
           )}
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-7">
-            {gridCategories.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/collections/${cat.slug}`}
-                className="group flex flex-col border-b border-charcoal/15 pb-4"
-              >
-                <div className="relative aspect-[4/3] overflow-hidden bg-cream border border-charcoal/10 group-hover:border-gold transition-colors">
-                  <img
-                    src={cat.image_url}
-                    alt={cat.name}
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                  />
-                </div>
-                <div className="pt-3.5 space-y-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="editorial-heading text-2xl text-charcoal group-hover:text-maroon transition-colors">
-                      {cat.name}
-                    </h3>
-                    <span className="text-[10px] uppercase tracking-[0.18em] text-maroon opacity-80 group-hover:opacity-100 shrink-0">
-                      {hs.categories.cta_label}
-                    </span>
+            {gridCategories.map((cat, idx) => (
+              <Reveal key={cat.id} delay={120 + idx * 80}>
+                <Link
+                  href={`/collections/${cat.slug}`}
+                  className="group flex flex-col border-b border-charcoal/15 pb-4"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden bg-cream border border-charcoal/10 group-hover:border-gold transition-colors">
+                    <img
+                      src={cat.image_url}
+                      alt={cat.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                    />
                   </div>
-                  <p className="text-xs text-charcoal/70 line-clamp-2 leading-relaxed">
-                    {cat.description}
-                  </p>
-                </div>
-              </Link>
+                  <div className="pt-3.5 space-y-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="editorial-heading text-2xl text-charcoal group-hover:text-maroon transition-colors">
+                        {cat.name}
+                      </h3>
+                      <span className="text-[10px] uppercase tracking-[0.18em] text-maroon opacity-80 group-hover:opacity-100 shrink-0">
+                        {hs.categories.cta_label}
+                      </span>
+                    </div>
+                    <p className="text-xs text-charcoal/70 line-clamp-2 leading-relaxed">
+                      {cat.description}
+                    </p>
+                  </div>
+                </Link>
+              </Reveal>
             ))}
           </div>
 
           {trailingCategory && (
-            <Link
-              href={`/collections/${trailingCategory.slug}`}
-              className="lg:col-span-12 group grid md:grid-cols-12 gap-6 items-center border border-charcoal/15 hover:border-gold transition-colors bg-ivory p-4 sm:p-5"
-            >
-              <div className="md:col-span-5 aspect-[16/9] md:aspect-[16/8] overflow-hidden bg-cream">
-                <img
-                  src={trailingCategory.image_url}
-                  alt={trailingCategory.name}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="md:col-span-7 md:px-4 space-y-2">
-                <span className="text-[10px] uppercase tracking-[0.22em] text-gold-dark font-medium">
-                  {hs.categories.trailing_eyebrow}
-                </span>
-                <h3 className="editorial-heading text-3xl text-charcoal group-hover:text-maroon transition-colors">
-                  {trailingCategory.name}
-                </h3>
-                <p className="text-sm text-charcoal/75 max-w-xl leading-relaxed">
-                  {trailingCategory.description}
-                </p>
-                <span className="inline-block pt-1 text-[11px] uppercase tracking-[0.2em] font-medium text-maroon group-hover:underline underline-offset-4">
-                  Explore {trailingCategory.name} →
-                </span>
-              </div>
-            </Link>
+            <Reveal delay={180} className="lg:col-span-12">
+              <Link
+                href={`/collections/${trailingCategory.slug}`}
+                className="group grid md:grid-cols-12 gap-6 items-center border border-charcoal/15 hover:border-gold transition-colors bg-ivory p-4 sm:p-5"
+              >
+                <div className="md:col-span-5 aspect-[16/9] md:aspect-[16/8] overflow-hidden bg-cream">
+                  <img
+                    src={trailingCategory.image_url}
+                    alt={trailingCategory.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  />
+                </div>
+                <div className="md:col-span-7 md:px-4 space-y-2">
+                  <h3 className="editorial-heading text-3xl text-charcoal group-hover:text-maroon transition-colors">
+                    {trailingCategory.name}
+                  </h3>
+                  <p className="text-sm text-charcoal/75 max-w-xl leading-relaxed">
+                    {trailingCategory.description}
+                  </p>
+                  <span className="inline-block pt-1 text-[11px] uppercase tracking-[0.2em] font-medium text-maroon group-hover:underline underline-offset-4">
+                    Explore {trailingCategory.name} →
+                  </span>
+                </div>
+              </Link>
+            </Reveal>
           )}
         </div>
       </section>
@@ -199,7 +239,7 @@ export default async function HomePage() {
       {/* E. Bestselling Collection */}
       <section className="bg-parchment border-y border-charcoal/15 py-16 sm:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 border-b border-charcoal/15">
+          <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 border-b border-charcoal/15">
             <div className="space-y-1.5">
               <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
                 {hs.bestsellers.eyebrow}
@@ -217,43 +257,35 @@ export default async function HomePage() {
             >
               {hs.bestsellers.cta_label}
             </Link>
-          </div>
+          </Reveal>
 
           <div className="pt-10 grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-7">
-            {bestsellers.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {bestsellers.map((product, idx) => (
+              <Reveal key={product.id} delay={(idx % 4) * 90}>
+                <ProductCard product={product} />
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      {/* F. Brand Heritage Storytelling — Atelier Monograph */}
+      {/* F. Brand Heritage Storytelling — Parallax Atelier Story */}
       <section className="bg-ivory py-16 sm:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-            <div className="lg:col-span-6">
+            <Reveal direction="left" className="lg:col-span-6">
               <div className="relative">
                 <div className="hidden sm:block absolute -inset-3 border border-gold/45 pointer-events-none translate-x-3 translate-y-3" />
-                <div className="relative aspect-[10/11] overflow-hidden bg-cream border border-charcoal/15">
-                  <img
-                    src={settings.heritage.image_url}
-                    alt="Traditional Punjabi jutti craft inspiration"
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+                <ParallaxImage
+                  src={settings.heritage.image_url}
+                  alt="Traditional Punjabi jutti craft inspiration"
+                  className="aspect-[10/11] bg-cream border border-charcoal/15"
+                  speed={0.07}
+                />
               </div>
-              {(settings.heritage.caption_left || settings.heritage.caption_punjabi) && (
-                <div className="pt-5 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-charcoal/65">
-                  <span>{settings.heritage.caption_left}</span>
-                  <span className="gurmukhi-text tracking-normal text-xs text-maroon">
-                    {settings.heritage.caption_punjabi}
-                  </span>
-                </div>
-              )}
-            </div>
+            </Reveal>
 
-            <div className="lg:col-span-6 space-y-6">
+            <Reveal direction="right" delay={120} className="lg:col-span-6 space-y-6">
               <p className="text-[10px] uppercase tracking-[0.26em] text-gold-dark font-semibold">
                 {settings.heritage.eyebrow}
               </p>
@@ -277,23 +309,25 @@ export default async function HomePage() {
               <div className="pt-2">
                 <Link
                   href={settings.heritage.cta_href}
-                  className="inline-flex items-center gap-2 px-7 py-3.5 border border-charcoal text-xs uppercase tracking-[0.22em] font-medium text-charcoal hover:bg-maroon hover:text-ivory hover:border-maroon transition-colors"
+                  className="inline-flex items-center gap-2 px-7 py-3.5 border border-charcoal text-xs uppercase tracking-[0.22em] font-medium text-charcoal hover:bg-maroon hover:text-ivory hover:border-maroon transition-all duration-300"
                 >
                   <span>{settings.heritage.cta_label}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
-      <div className="phulkari-rule" aria-hidden="true" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SilkRule />
+      </div>
 
       {/* G. Shop by Occasion — Staggered 4-Part Lookbook */}
       <section className="bg-ivory py-16 sm:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-12 gap-6 items-end pb-12 border-b border-charcoal/15">
+          <Reveal className="grid lg:grid-cols-12 gap-6 items-end pb-12 border-b border-charcoal/15">
             <div className="lg:col-span-7 space-y-2">
               <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
                 {hs.occasions.eyebrow}
@@ -305,7 +339,7 @@ export default async function HomePage() {
             <p className="lg:col-span-5 text-sm text-charcoal/75 lg:text-right">
               {hs.occasions.description}
             </p>
-          </div>
+          </Reveal>
 
           <div className="pt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7 items-start">
             {occasions.map((occ, idx) => {
@@ -318,33 +352,31 @@ export default async function HomePage() {
                   ? "lg:pt-14"
                   : "";
               return (
-                <Link
-                  key={occ.id}
-                  href={`/collections/${occ.slug}`}
-                  className={`group block ${stagger}`}
-                >
-                  <div className="relative aspect-[3/4] overflow-hidden bg-cream border border-charcoal/15 group-hover:border-gold transition-colors">
-                    <img
-                      src={occ.image_url}
-                      alt={occ.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                    />
-                  </div>
-                  <div className="pt-4 border-b border-charcoal/15 pb-3 space-y-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="editorial-heading text-2xl font-medium text-charcoal group-hover:text-maroon transition-colors">
-                        {occ.name}
-                      </h3>
-                      <span className="text-[10px] uppercase tracking-[0.18em] text-maroon group-hover:underline shrink-0">
-                        {hs.occasions.cta_label}
-                      </span>
+                <Reveal key={occ.id} delay={idx * 100} className={stagger}>
+                  <Link href={`/collections/${occ.slug}`} className="group block">
+                    <div className="relative aspect-[3/4] overflow-hidden bg-cream border border-charcoal/15 group-hover:border-gold transition-colors">
+                      <img
+                        src={occ.image_url}
+                        alt={occ.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                      />
                     </div>
-                    <p className="text-xs text-charcoal/70 line-clamp-2">
-                      {occ.subtitle || occ.description}
-                    </p>
-                  </div>
-                </Link>
+                    <div className="pt-4 border-b border-charcoal/15 pb-3 space-y-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="editorial-heading text-2xl font-medium text-charcoal group-hover:text-maroon transition-colors">
+                          {occ.name}
+                        </h3>
+                        <span className="text-[10px] uppercase tracking-[0.18em] text-maroon group-hover:underline shrink-0">
+                          {hs.occasions.cta_label}
+                        </span>
+                      </div>
+                      <p className="text-xs text-charcoal/70 line-clamp-2">
+                        {occ.subtitle || occ.description}
+                      </p>
+                    </div>
+                  </Link>
+                </Reveal>
               );
             })}
           </div>
@@ -353,7 +385,7 @@ export default async function HomePage() {
 
       {/* H. New Arrivals */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 border-t border-charcoal/15">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 border-b border-charcoal/15">
+        <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 border-b border-charcoal/15">
           <div className="space-y-1.5">
             <p className="text-[10px] uppercase tracking-[0.26em] text-gold-dark font-semibold">
               {hs.new_arrivals.eyebrow}
@@ -368,11 +400,13 @@ export default async function HomePage() {
           >
             {hs.new_arrivals.cta_label}
           </Link>
-        </div>
+        </Reveal>
 
         <div className="pt-10 grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-7">
-          {newArrivals.map((product) => (
-            <ProductCard key={product.id} product={product} />
+          {newArrivals.map((product, idx) => (
+            <Reveal key={product.id} delay={idx * 90}>
+              <ProductCard product={product} />
+            </Reveal>
           ))}
         </div>
       </section>
@@ -380,7 +414,10 @@ export default async function HomePage() {
       {/* I. Punjabi Cultural Editorial Banner */}
       <section className="bg-maroon-dark text-ivory border-y border-gold/40">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-6 p-8 sm:p-14 lg:p-16 flex flex-col justify-center space-y-6">
+          <Reveal
+            direction="left"
+            className="lg:col-span-6 p-8 sm:p-14 lg:p-16 flex flex-col justify-center space-y-6"
+          >
             <p className="text-[10px] uppercase tracking-[0.28em] text-gold-light font-medium">
               {settings.cultural_banner.eyebrow}
             </p>
@@ -398,24 +435,24 @@ export default async function HomePage() {
                 {settings.cultural_banner.cta_label}
               </Link>
             </div>
-          </div>
+          </Reveal>
 
           <div className="lg:col-span-6 relative min-h-[320px] sm:min-h-[420px] overflow-hidden border-t lg:border-t-0 lg:border-l border-gold/30">
-            <img
+            <ParallaxImage
               src={settings.cultural_banner.image_url}
               alt="Punjabi Phulkari textiles and heritage footwear"
-              loading="lazy"
-              className="w-full h-full object-cover"
+              className="w-full h-full min-h-[320px] sm:min-h-[420px]"
+              speed={0.07}
             />
           </div>
         </div>
       </section>
 
-      {/* J. Why VIRSA GHAR? — Editorial Craft Ledger */}
+      {/* J. Why VIRSA GHAR? — Sculpted Craft Values */}
       <section className="bg-ivory py-16 sm:py-24 border-b border-charcoal/15">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-            <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-28">
+            <Reveal className="lg:col-span-4 space-y-4 lg:sticky lg:top-28">
               <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
                 {hs.why_virsa.eyebrow}
               </p>
@@ -428,23 +465,24 @@ export default async function HomePage() {
               <p className="text-sm text-charcoal/75 leading-relaxed pt-1">
                 {hs.why_virsa.description}
               </p>
-            </div>
+            </Reveal>
 
             <div className="lg:col-span-8 divide-y divide-charcoal/15 border-y border-charcoal/15">
               {hs.why_virsa.pillars.map((item, idx) => (
-                <div
-                  key={item.index || idx}
+                <Reveal
+                  key={item.title || idx}
+                  delay={idx * 90}
                   className="py-7 sm:py-8 grid sm:grid-cols-12 gap-4 items-baseline"
                 >
-                  <div className="sm:col-span-3 flex items-baseline gap-3">
-                    <span className="editorial-heading text-2xl text-gold-dark font-medium">
-                      {item.index}
+                  <div className="sm:col-span-4 flex items-baseline gap-2.5">
+                    <span className="text-gold text-xs" aria-hidden="true">
+                      ◆
                     </span>
-                    <span className="gurmukhi-text text-xs text-maroon/80">
+                    <span className="gurmukhi-text text-sm text-maroon font-medium">
                       {item.punjabi}
                     </span>
                   </div>
-                  <div className="sm:col-span-9 space-y-1.5">
+                  <div className="sm:col-span-8 space-y-1.5">
                     <h3 className="editorial-heading text-2xl font-medium text-charcoal">
                       {item.title}
                     </h3>
@@ -452,16 +490,16 @@ export default async function HomePage() {
                       {item.text}
                     </p>
                   </div>
-                </div>
+                </Reveal>
               ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* K. Instagram Section — Asymmetric Contact Sheet */}
+      {/* K. Instagram Section — Staggered Visual Journal */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 border-b border-charcoal/15">
+        <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 border-b border-charcoal/15">
           <div className="space-y-1.5">
             <p className="text-[10px] uppercase tracking-[0.26em] text-gold-dark font-semibold">
               {hs.instagram.eyebrow}
@@ -483,30 +521,33 @@ export default async function HomePage() {
             <Instagram className="w-4 h-4" />
             <span>{hs.instagram.cta_label}</span>
           </a>
-        </div>
+        </Reveal>
 
         <div className="pt-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 items-start">
           {settings.instagram_posts.slice(0, 6).map((post, i) => (
-            <a
+            <Reveal
               key={post.id || i}
-              href={post.link_url || settings.instagram_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`group relative aspect-[4/5] overflow-hidden bg-cream border border-charcoal/15 hover:border-gold transition-colors ${
-                i % 2 === 1 ? "lg:mt-6" : ""
-              }`}
+              delay={i * 75}
+              className={i % 2 === 1 ? "lg:mt-6" : ""}
             >
-              <img
-                src={post.image_url}
-                alt={post.caption || "VIRSA GHAR Instagram journal"}
-                loading="lazy"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-              />
-              <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-charcoal/75 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between text-ivory">
-                <p className="text-xs line-clamp-1 pr-2">{post.caption}</p>
-                <Instagram className="w-3.5 h-3.5 shrink-0" />
-              </div>
-            </a>
+              <a
+                href={post.link_url || settings.instagram_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group relative block aspect-[4/5] overflow-hidden bg-cream border border-charcoal/15 hover:border-gold transition-colors"
+              >
+                <img
+                  src={post.image_url}
+                  alt={post.caption || "VIRSA GHAR Instagram journal"}
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                />
+                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-charcoal/75 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between text-ivory">
+                  <p className="text-xs line-clamp-1 pr-2">{post.caption}</p>
+                  <Instagram className="w-3.5 h-3.5 shrink-0" />
+                </div>
+              </a>
+            </Reveal>
           ))}
         </div>
       </section>

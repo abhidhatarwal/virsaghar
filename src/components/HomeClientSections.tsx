@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Star } from "lucide-react";
 import { useStore } from "./StoreProvider";
 import { ProductCard } from "./ProductCard";
+import { Reveal } from "./ScrollMotion";
 import type { Review } from "@/lib/types";
 
 export function RecentlyViewedStrip() {
@@ -47,7 +48,7 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
   return (
     <section className="bg-parchment border-y border-charcoal/15 py-16 sm:py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid lg:grid-cols-12 gap-8 items-end pb-12 border-b border-charcoal/15">
+        <Reveal className="grid lg:grid-cols-12 gap-8 items-end pb-12 border-b border-charcoal/15">
           <div className="lg:col-span-7 space-y-2">
             <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
               {rev.eyebrow}
@@ -59,10 +60,10 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
           <p className="lg:col-span-5 text-sm text-charcoal/75 leading-relaxed lg:text-right">
             {rev.note}
           </p>
-        </div>
+        </Reveal>
 
         {reviews.length === 0 ? (
-          <div className="mt-10 grid md:grid-cols-12 gap-8 items-center bg-ivory border border-charcoal/15 p-8 sm:p-10">
+          <Reveal delay={100} className="mt-10 grid md:grid-cols-12 gap-8 items-center bg-ivory border border-charcoal/15 p-8 sm:p-10">
             <div className="md:col-span-4 border-b md:border-b-0 md:border-r border-charcoal/15 pb-6 md:pb-0 md:pr-8">
               <p className="text-[10px] uppercase tracking-[0.24em] text-gold-dark font-medium">
                 {rev.empty_eyebrow}
@@ -82,7 +83,7 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
                 {rev.empty_cta_label}
               </Link>
             </div>
-          </div>
+          </Reveal>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-10">
             {reviews.map((r) => (
@@ -179,7 +180,7 @@ export function NewsletterSection() {
 
   return (
     <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-ivory border-t border-charcoal/15">
-      <div className="max-w-5xl mx-auto grid md:grid-cols-12 gap-8 md:gap-12 items-center">
+      <Reveal className="max-w-5xl mx-auto grid md:grid-cols-12 gap-8 md:gap-12 items-center">
         <div className="md:col-span-6 space-y-3">
           <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
             {nl.eyebrow}
@@ -232,7 +233,7 @@ export function NewsletterSection() {
             </p>
           )}
         </form>
-      </div>
+      </Reveal>
     </section>
   );
 }
