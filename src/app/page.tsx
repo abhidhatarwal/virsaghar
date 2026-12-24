@@ -40,42 +40,42 @@ export default async function HomePage() {
 
   return (
     <div>
-      {/* C. Hero Section — Full-Bleed Background Photo with Editorial Text Overlay */}
-      <section data-section="Hero Banner" className="relative min-h-[64vh] sm:min-h-[74vh] lg:min-h-[82vh] flex items-end sm:items-center overflow-hidden border-b border-gold/40 bg-charcoal">
+      {/* C. Hero Section — Full-Bleed Background Photo with High-Contrast Editorial Overlay */}
+      <section data-section="Hero Banner" className="relative min-h-[66vh] sm:min-h-[74vh] lg:min-h-[82vh] flex items-end sm:items-center overflow-hidden border-b border-gold/40 bg-charcoal">
         <img
           src={settings.hero.image_url}
           alt="VIRSA GHAR traditional Punjabi juttis editorial showcase"
-          className="animate-hero-image absolute inset-0 w-full h-full object-cover object-[62%_60%] sm:object-center"
+          className="animate-hero-image absolute inset-0 w-full h-full object-cover object-[68%_60%] sm:object-[60%_center]"
         />
         <div
-          className="absolute inset-0 bg-gradient-to-t from-[#18130F]/88 via-[#18130F]/42 to-[#18130F]/10 sm:bg-gradient-to-r sm:from-[#18130F]/84 sm:via-[#18130F]/38 sm:to-transparent pointer-events-none"
+          className="absolute inset-0 bg-[linear-gradient(to_top,rgba(16,12,9,0.94)_0%,rgba(16,12,9,0.78)_48%,rgba(16,12,9,0.22)_82%,rgba(16,12,9,0.08)_100%)] sm:bg-[linear-gradient(90deg,rgba(16,12,9,0.93)_0%,rgba(16,12,9,0.82)_32%,rgba(16,12,9,0.44)_52%,rgba(16,12,9,0.04)_76%)] pointer-events-none"
           aria-hidden="true"
         />
 
         <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-24 pb-9 sm:py-16">
-          <div className="max-w-xl space-y-3 sm:space-y-4 text-ivory">
-            <h1 className="animate-hero-rise editorial-heading text-3xl sm:text-5xl xl:text-[58px] font-medium tracking-[0.02em] text-ivory leading-[1.05] drop-shadow-sm">
+          <div className="max-w-[440px] space-y-3 sm:space-y-4 text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.7)]">
+            <h1 className="animate-hero-rise editorial-heading text-3xl sm:text-5xl xl:text-[54px] font-medium tracking-[0.02em] text-white leading-[1.06]">
               {settings.hero.heading}
             </h1>
 
-            <p className="animate-hero-rise-delay-1 editorial-heading italic text-xl sm:text-2xl lg:text-[28px] text-gold-light leading-snug drop-shadow-xs">
+            <p className="animate-hero-rise-delay-1 editorial-heading italic text-xl sm:text-2xl lg:text-[26px] font-medium text-[#F5DFB5] leading-snug">
               {settings.hero.subtitle}
             </p>
 
-            <p className="animate-hero-rise-delay-2 text-xs sm:text-base text-ivory/90 max-w-md leading-relaxed">
+            <p className="animate-hero-rise-delay-2 text-xs sm:text-[15px] text-[#FAF6EE] leading-relaxed">
               {settings.hero.description}
             </p>
 
-            <div className="animate-hero-rise-delay-3 pt-2 flex flex-wrap items-center gap-4 sm:gap-6">
+            <div className="animate-hero-rise-delay-3 pt-2 flex flex-wrap items-center gap-3 sm:gap-4 [text-shadow:none]">
               <Link
                 href={settings.hero.primary_cta_href}
-                className="px-6 py-3 sm:px-7 sm:py-3.5 bg-ivory text-charcoal hover:bg-gold-light transition-all duration-200 hover:-translate-y-0.5 text-[11px] sm:text-xs uppercase tracking-[0.2em] font-semibold"
+                className="px-6 py-3 sm:px-7 sm:py-3.5 bg-ivory text-charcoal hover:bg-gold-light transition-all duration-200 hover:-translate-y-0.5 text-[11px] sm:text-xs uppercase tracking-[0.2em] font-semibold shadow-md"
               >
                 {settings.hero.primary_cta_label}
               </Link>
               <Link
                 href={settings.hero.secondary_cta_href}
-                className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs uppercase tracking-[0.18em] font-medium text-ivory hover:text-gold-light underline underline-offset-8 decoration-gold-light/80 transition-colors"
+                className="inline-flex items-center gap-1.5 px-5 py-3 sm:py-3.5 border border-white/55 bg-black/40 backdrop-blur-xs text-[11px] sm:text-xs uppercase tracking-[0.18em] font-medium text-white hover:bg-white hover:text-charcoal transition-colors"
               >
                 <span>{settings.hero.secondary_cta_label}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
