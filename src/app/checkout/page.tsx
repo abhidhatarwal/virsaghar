@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, Gift, Lock, ShieldCheck } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
 import type { Order } from "@/lib/types";
+import { trackEvent } from "@/lib/track";
 
 declare global {
   interface Window {
@@ -57,6 +58,18 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    if (cart.length > 0) {
+      trackEvent({
+        event_type: "checkout_start",
+        path: "/checkout",
+        label: `Items: ${cart.length}`,
+        metadata: { subtotal: cartSubtotal },
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -188,6 +201,15 @@ export default function CheckoutPage() {
       }
 
       if (paymentMethod === "cod") {
+        trackEvent(
+          {
+            event_type: "order_completed",
+            path: "/checkout",
+            label: data.order.order_number,
+            metadata: { totalInr: data.order.total_inr, method: "cod" },
+          },
+          true
+        );
         clearCart();
         setConfirmedOrder(data.order);
         setSubmitting(false);
@@ -242,6 +264,15 @@ export default function CheckoutPage() {
             error?: string;
           };
           if (verifyRes.ok && verifyData.order) {
+            trackEvent(
+              {
+                event_type: "order_completed",
+                path: "/checkout",
+                label: verifyData.order.order_number,
+                metadata: { totalInr: verifyData.order.total_inr, method: "razorpay" },
+              },
+              true
+            );
             clearCart();
             setConfirmedOrder(verifyData.order);
           } else {

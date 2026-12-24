@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
   AlertTriangle,
   ArrowUpRight,
   BarChart3,
@@ -29,6 +30,7 @@ import {
   type SiteSettings,
 } from "@/lib/types";
 import type { AuthUser } from "./StoreProvider";
+import { AdminAnalyticsTab } from "./AdminAnalyticsTab";
 
 interface OverviewData {
   summary: {
@@ -64,6 +66,7 @@ interface OverviewData {
 
 type AdminTab =
   | "overview"
+  | "analytics"
   | "products"
   | "orders"
   | "customers"
@@ -73,6 +76,7 @@ type AdminTab =
 
 const ADMIN_NAV: { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "overview", label: "Overview", icon: BarChart3 },
+  { id: "analytics", label: "Site Analytics", icon: Activity },
   { id: "products", label: "Products & Stock", icon: Package },
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "customers", label: "Customers", icon: Users },
@@ -243,6 +247,7 @@ export function AdminDashboardClient({
       const t = sp.get("tab");
       if (
         t === "overview" ||
+        t === "analytics" ||
         t === "products" ||
         t === "orders" ||
         t === "customers" ||
@@ -623,6 +628,9 @@ export function AdminDashboardClient({
                 </button>
               </div>
             )}
+
+            {/* 1B. SITE ANALYTICS */}
+            {tab === "analytics" && <AdminAnalyticsTab />}
 
             {/* 1. OVERVIEW */}
             {tab === "overview" && !overview && (

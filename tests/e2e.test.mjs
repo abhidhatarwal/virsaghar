@@ -215,4 +215,116 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
     });
     assert.equal(enq.status, 201);
   });
+
+  it("collects shopper behavioral analytics and protects + serves the admin Site Analytics report", async () => {
+    const unauth = await fetch(`${BASE}/api/admin/analytics`);
+    assert.equal(unauth.status, 401);
+
+    const sessionId = `test_sess_${crypto.randomUUID().slice(0, 8)}`;
+    const visitorId = `test_vis_${crypto.randomUUID().slice(0, 8)}`;
+    const collectRes = await fetch(`${BASE}/api/analytics/collect`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        events: [
+          {
+            visitor_id: visitorId,
+            session_id: sessionId,
+            event_type: "page_view",
+            path: "/",
+            device_type: "mobile",
+            referrer: "instagram.com",
+          },
+          {
+            visitor_id: visitorId,
+            session_id: sessionId,
+            event_type: "click",
+            path: "/",
+            section: "Hero Banner",
+            label: "SHOP COLLECTION",
+            target_url: "/shop",
+            device_type: "mobile",
+          },
+          {
+            visitor_id: visitorId,
+            session_id: sessionId,
+            event_type: "product_view",
+            path: "/products/riwayat-maroon-phulkari-jutti",
+            product_id: "prod_riwayat",
+            product_name: "Riwayat Maroon Phulkari Jutti",
+            category_slug: "phulkari-juttis",
+            device_type: "mobile",
+          },
+          {
+            visitor_id: visitorId,
+            session_id: sessionId,
+            event_type: "add_to_cart",
+            path: "/products/riwayat-maroon-phulkari-jutti",
+            product_id: "prod_riwayat",
+            product_name: "Riwayat Maroon Phulkari Jutti",
+            category_slug: "phulkari-juttis",
+            device_type: "mobile",
+          },
+          {
+            visitor_id: visitorId,
+            session_id: sessionId,
+            event_type: "page_leave",
+            path: "/",
+            duration_ms: 42000,
+            scroll_pct: 80,
+            device_type: "mobile",
+          },
+          {
+            visitor_id: visitorId,
+            session_id: sessionId,
+            event_type: "search",
+            path: "/search",
+            label: "phulkari bridal",
+            metadata: { results_count: 2 },
+            device_type: "mobile",
+          },
+          // /admin path must be stripped and never recorded in shopper analytics
+          {
+            visitor_id: visitorId,
+            session_id: sessionId,
+            event_type: "page_view",
+            path: "/admin",
+            device_type: "desktop",
+          },
+        ],
+      }),
+    });
+    assert.equal(collectRes.status, 200);
+    const collectData = await collectRes.json();
+    assert.equal(collectData.ok, true);
+    assert.equal(collectData.recorded, 6);
+
+    const adminLogin = await fetch(`${BASE}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "abhi@virsaghar.shop",
+        password: "Abhi@virsa9",
+      }),
+    });
+    const adminCookie = extractCookie(adminLogin);
+
+    const reportRes = await fetch(`${BASE}/api/admin/analytics?days=30`, {
+      headers: { Cookie: adminCookie },
+    });
+    assert.equal(reportRes.status, 200);
+    const report = await reportRes.json();
+    assert.ok(report.kpis.uniqueVisitors >= 1);
+    assert.ok(report.kpis.pageviews >= 1);
+    assert.ok(report.kpis.addToCarts >= 1);
+    assert.ok(report.topPages.some((p) => p.path === "/"));
+    assert.ok(report.topClicks.some((c) => c.label === "SHOP COLLECTION"));
+    assert.ok(
+      report.mostLikedProducts.some(
+        (p) => p.productName === "Riwayat Maroon Phulkari Jutti"
+      )
+    );
+    assert.ok(report.searchDemand.some((s) => s.query === "phulkari bridal"));
+    assert.ok(!report.topPages.some((p) => p.path.startsWith("/admin")));
+  });
 });

@@ -11,6 +11,7 @@ import { QuickViewModal } from "@/components/QuickViewModal";
 import { SizeGuideModal } from "@/components/SizeGuideModal";
 import { WhatsAppFloating } from "@/components/WhatsAppFloating";
 import { CookieConsent } from "@/components/CookieConsent";
+import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 
 export const viewport: Viewport = {
   themeColor: "#842632",
@@ -121,6 +122,7 @@ export default async function RootLayout({
           <SizeGuideModal />
           <WhatsAppFloating />
           <CookieConsent />
+          <AnalyticsTracker />
         </StoreProvider>
       </body>
     </html>

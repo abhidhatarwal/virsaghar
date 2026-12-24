@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { ProductWithDetails, SiteSettings, UserRole } from "@/lib/types";
+import { trackEvent } from "@/lib/track";
 
 export interface CartItem {
   variantId: string;
@@ -82,9 +83,22 @@ export function StoreProvider({
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [isCartOpen, setCartOpen] = useState(false);
   const [isSearchOpen, setSearchOpen] = useState(false);
-  const [quickViewProduct, setQuickViewProduct] = useState<ProductWithDetails | null>(null);
+  const [quickViewProduct, setQuickViewProductState] = useState<ProductWithDetails | null>(null);
   const [isSizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+
+  const setQuickViewProduct = useCallback((product: ProductWithDetails | null) => {
+    setQuickViewProductState(product);
+    if (product) {
+      trackEvent({
+        event_type: "quick_view",
+        path: typeof window !== "undefined" ? window.location.pathname : "/",
+        product_id: product.id,
+        product_name: product.name,
+        category_slug: product.category_slug || "",
+      });
+    }
+  }, []);
 
   const showToast = useCallback((message: string, showCartCta = false) => {
     setToast({ message, showCartCta });
@@ -192,6 +206,14 @@ export function StoreProvider({
         }
         return next;
       });
+      trackEvent({
+        event_type: "add_to_cart",
+        path: typeof window !== "undefined" ? window.location.pathname : "/",
+        product_id: item.productId,
+        product_name: item.name,
+        label: `Size ${item.size} · ${item.colourName}`,
+        metadata: { size: item.size, colour: item.colourName, priceInr: item.priceInr },
+      });
       showToast(`Added ${item.name} (Size ${item.size}) to your bag.`, true);
     },
     [showToast]
@@ -260,6 +282,12 @@ export function StoreProvider({
         }
       }
 
+      trackEvent({
+        event_type: exists ? "wishlist_remove" : "wishlist_add",
+        path: typeof window !== "undefined" ? window.location.pathname : "/",
+        product_id: productId,
+      });
+
       showToast(exists ? "Removed from Wishlist." : "Saved to your Wishlist.");
     },
     [wishlistIds, user, showToast]
@@ -271,6 +299,13 @@ export function StoreProvider({
   );
 
   const trackProductView = useCallback((product: ProductWithDetails) => {
+    trackEvent({
+      event_type: "product_view",
+      path: typeof window !== "undefined" ? window.location.pathname : `/products/${product.slug}`,
+      product_id: product.id,
+      product_name: product.name,
+      category_slug: product.category_slug || "",
+    });
     setRecentlyViewed((prev) => {
       const filtered = prev.filter((p) => p.id !== product.id);
       const next = [product, ...filtered].slice(0, 8);
@@ -286,6 +321,11 @@ export function StoreProvider({
   const addSearchTerm = useCallback((term: string) => {
     const clean = term.trim();
     if (!clean) return;
+    trackEvent({
+      event_type: "search",
+      path: typeof window !== "undefined" ? window.location.pathname : "/search",
+      label: clean,
+    });
     setRecentSearches((prev) => {
       const next = [clean, ...prev.filter((t) => t.toLowerCase() !== clean.toLowerCase())].slice(
         0,

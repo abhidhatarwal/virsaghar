@@ -41,7 +41,7 @@ export default async function HomePage() {
   return (
     <div>
       {/* C. Hero Section — Full-Bleed Background Photo with Editorial Text Overlay */}
-      <section className="relative min-h-[64vh] sm:min-h-[74vh] lg:min-h-[82vh] flex items-end sm:items-center overflow-hidden border-b border-gold/40 bg-charcoal">
+      <section data-section="Hero Banner" className="relative min-h-[64vh] sm:min-h-[74vh] lg:min-h-[82vh] flex items-end sm:items-center overflow-hidden border-b border-gold/40 bg-charcoal">
         <img
           src={settings.hero.image_url}
           alt="VIRSA GHAR traditional Punjabi juttis editorial showcase"
@@ -116,7 +116,7 @@ export default async function HomePage() {
       </div>
 
       {/* D. Shop by Category (Single compact 6-up row on desktop, 2x3 on mobile) + Occasion Quick Links */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-14">
+      <section data-section="Shop by Category" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-14">
         <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-5 border-b border-charcoal/15">
           <div className="space-y-0.5">
             <p className="text-[10px] uppercase tracking-[0.24em] text-maroon font-semibold">
@@ -159,7 +159,7 @@ export default async function HomePage() {
 
         {/* Redesigned Shop by Occasion Architectural Filter Bar */}
         {occasions.length > 0 && (
-          <div className="mt-7 border border-charcoal/15 bg-parchment/40">
+          <div data-section="Shop by Occasion" className="mt-7 border border-charcoal/15 bg-parchment/40">
             <div className="px-4 py-2 border-b border-charcoal/12 flex items-center justify-between bg-parchment/70">
               <span className="text-[10px] uppercase tracking-[0.24em] text-maroon font-semibold">
                 {hs.occasions.eyebrow}
@@ -195,7 +195,7 @@ export default async function HomePage() {
       </section>
 
       {/* E. Featured Collection (4 Signature Juttis — Zero duplicate product rows) */}
-      <section className="bg-parchment border-y border-charcoal/15 py-9 sm:py-14">
+      <section data-section="Featured Juttis" className="bg-parchment border-y border-charcoal/15 py-9 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-5 border-b border-charcoal/15">
             <div className="space-y-0.5">
@@ -236,7 +236,7 @@ export default async function HomePage() {
       </section>
 
       {/* F. Heritage & Cultural Story (Consolidated Split Section) */}
-      <section className="bg-ivory py-9 sm:py-14">
+      <section data-section="Heritage Story" className="bg-ivory py-9 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-6 lg:gap-12 items-center">
             <Reveal direction="left" className="lg:col-span-5">
@@ -291,7 +291,7 @@ export default async function HomePage() {
       </section>
 
       {/* J. Why VIRSA GHAR? (Compact 4-Column Horizontal Strip) */}
-      <section className="bg-maroon-dark text-ivory py-8 sm:py-12 border-y border-gold/30">
+      <section data-section="Why VIRSA GHAR" className="bg-maroon-dark text-ivory py-8 sm:py-12 border-y border-gold/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-ivory/15 pb-4">
             <h2 className="editorial-heading text-2xl sm:text-3xl font-medium">
