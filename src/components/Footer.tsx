@@ -14,19 +14,20 @@ export function Footer() {
   const cleanWa = settings.whatsapp_number.replace(/[^\d]/g, "");
 
   return (
-    <footer className="bg-golden-ribbon border-t border-gold/40 text-charcoal">
+    <footer className="bg-cream border-t border-charcoal/15 text-charcoal">
+      <div className="phulkari-rule" aria-hidden="true" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-gold/30">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-charcoal/15">
           {/* Brand Column */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3.5">
               <img
                 src={settings.logo_url}
                 alt={`${settings.brand_name} Crest`}
-                className="h-14 w-14 object-contain drop-shadow-[0_2px_6px_rgba(38,35,31,0.16)]"
+                className="h-14 w-14 object-contain"
               />
               <div>
-                <p className="editorial-heading text-2xl font-semibold tracking-[0.12em]">
+                <p className="editorial-heading text-2xl font-semibold tracking-[0.14em]">
                   {settings.brand_name}
                 </p>
                 <p className="gurmukhi-text text-xs text-maroon font-medium">
@@ -34,21 +35,21 @@ export function Footer() {
                 </p>
               </div>
             </div>
-            <p className="text-xs uppercase tracking-[0.18em] text-gold-dark font-medium">
+            <p className="editorial-heading italic text-base text-maroon">
               {settings.tagline}
             </p>
             <p className="text-sm text-charcoal/80 max-w-sm leading-relaxed">
               Inspired by the traditional Punjabi jutti legacy of Bareta village, Mansa, Punjab.
-              Rooted in culture, designed for modern wardrobes across India.
+              Rooted in culture, styled for modern wardrobes across India.
             </p>
             <div className="pt-1 flex items-center gap-4">
               <a
                 href={settings.instagram_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] text-charcoal hover:text-maroon transition-colors"
+                className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-charcoal hover:text-maroon transition-colors underline underline-offset-4"
               >
-                <Instagram className="w-4 h-4" />
+                <Instagram className="w-3.5 h-3.5" />
                 <span>@virsaghar</span>
               </a>
             </div>
@@ -56,10 +57,10 @@ export function Footer() {
 
           {/* Shop Links */}
           <div className="space-y-3">
-            <h3 className="text-xs uppercase tracking-[0.18em] font-semibold text-charcoal">
+            <h3 className="text-[11px] uppercase tracking-[0.2em] font-semibold text-charcoal/70">
               Shop
             </h3>
-            <ul className="space-y-2 text-sm text-charcoal/80">
+            <ul className="space-y-2 text-sm text-charcoal/85">
               <li><Link href="/shop" className="hover:text-maroon transition-colors">All Juttis</Link></li>
               <li><Link href="/new-arrivals" className="hover:text-maroon transition-colors">New Arrivals</Link></li>
               <li><Link href="/bestsellers" className="hover:text-maroon transition-colors">Bestsellers</Link></li>
@@ -71,10 +72,10 @@ export function Footer() {
 
           {/* Customer Care */}
           <div className="space-y-3">
-            <h3 className="text-xs uppercase tracking-[0.18em] font-semibold text-charcoal">
+            <h3 className="text-[11px] uppercase tracking-[0.2em] font-semibold text-charcoal/70">
               Customer Care
             </h3>
-            <ul className="space-y-2 text-sm text-charcoal/80">
+            <ul className="space-y-2 text-sm text-charcoal/85">
               <li><Link href="/contact" className="hover:text-maroon transition-colors">Contact Us</Link></li>
               <li><Link href="/faqs" className="hover:text-maroon transition-colors">FAQs</Link></li>
               <li><Link href="/shipping-policy" className="hover:text-maroon transition-colors">Shipping Policy</Link></li>
@@ -87,10 +88,10 @@ export function Footer() {
 
           {/* About & Contact */}
           <div className="space-y-3">
-            <h3 className="text-xs uppercase tracking-[0.18em] font-semibold text-charcoal">
+            <h3 className="text-[11px] uppercase tracking-[0.2em] font-semibold text-charcoal/70">
               About & Contact
             </h3>
-            <ul className="space-y-2 text-sm text-charcoal/80">
+            <ul className="space-y-2 text-sm text-charcoal/85">
               <li><Link href="/our-story" className="hover:text-maroon transition-colors">Our Story</Link></li>
               <li><Link href="/collections/heritage" className="hover:text-maroon transition-colors">Our Heritage</Link></li>
               <li><Link href="/privacy-policy" className="hover:text-maroon transition-colors">Privacy Policy</Link></li>
@@ -125,7 +126,7 @@ export function Footer() {
         </div>
 
         {/* Bottom Bar: Currency + Payments + Copyright */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-charcoal/70">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-charcoal/75">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <span>© {new Date().getFullYear()} {settings.brand_name}. All rights reserved.</span>
             <span>·</span>
@@ -136,7 +137,7 @@ export function Footer() {
             {["UPI", "Visa", "Mastercard", "RuPay", "NetBanking"].map((badge) => (
               <span
                 key={badge}
-                className="px-2.5 py-1 border border-beige bg-ivory text-[11px] tracking-wider uppercase text-charcoal/80"
+                className="px-2.5 py-1 border border-charcoal/15 bg-ivory text-[10px] tracking-[0.14em] uppercase text-charcoal/80"
               >
                 {badge}
               </span>

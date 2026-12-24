@@ -2,155 +2,168 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Eye, Heart } from "lucide-react";
+import { Eye, Heart, ShoppingBag } from "lucide-react";
 import type { ProductWithDetails } from "@/lib/types";
 import { useStore } from "./StoreProvider";
 
+const formatINR = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
+
 export function ProductCard({ product }: { product: ProductWithDetails }) {
-  const { isInWishlist, toggleWishlist, setQuickViewProduct, addToCart } = useStore();
-  const [quickSizeOpen, setQuickSizeOpen] = useState(false);
+  const { isInWishlist, toggleWishlist, setQuickViewProduct, addToCart } =
+    useStore();
+  const [hovered, setHovered] = useState(false);
+  const [showSizes, setShowSizes] = useState(false);
 
-  const mainImage =
-    product.images.find((i) => i.view_type === "main")?.url ||
-    product.images[0]?.url ||
-    "/images/demo/prod-maroon-phulkari.jpg";
-  const altImage =
-    product.images.find((i) => i.view_type === "alternate")?.url ||
-    product.images[1]?.url ||
-    mainImage;
+  const mainImg =
+    product.images.find((i) => i.view_type === "main") || product.images[0];
+  const altImg =
+    product.images.find((i) => i.view_type === "alternate") ||
+    product.images[1] ||
+    mainImg;
 
-  const discountPct =
-    product.original_price_inr && product.original_price_inr > product.selling_price_inr
+  const activeImg = hovered && altImg ? altImg : mainImg;
+  const discount =
+    product.original_price_inr &&
+    product.original_price_inr > product.selling_price_inr
       ? Math.round(
           ((product.original_price_inr - product.selling_price_inr) /
             product.original_price_inr) *
             100
         )
       : 0;
+  const wishlisted = isInWishlist(product.id);
 
+  // Unique colours from variants
   const uniqueColours = Array.from(
-    new Map(product.variants.map((v) => [v.colour_name, v.colour_hex])).entries()
+    new Map(
+      product.variants.map((v) => [
+        v.colour_name,
+        { name: v.colour_name, hex: v.colour_hex },
+      ])
+    ).values()
   );
 
-  const inWishlist = isInWishlist(product.id);
-  const inStockVariants = product.variants.filter((v) => v.stock_quantity > 0);
+  const availableSizes = Array.from(
+    new Set(
+      product.variants
+        .filter((v) => v.is_active && v.stock_quantity > 0)
+        .map((v) => v.size)
+    )
+  ).sort((a, b) => Number(a) - Number(b));
+
+  const handleQuickAdd = (size: string) => {
+    const variant = product.variants.find(
+      (v) => v.size === size && v.is_active && v.stock_quantity > 0
+    );
+    if (!variant) return;
+    addToCart({
+      variantId: variant.id,
+      productId: product.id,
+      slug: product.slug,
+      name: product.name,
+      colourName: variant.colour_name,
+      size: variant.size,
+      priceInr: product.selling_price_inr,
+      originalPriceInr: product.original_price_inr,
+      imageUrl: mainImg?.url || "",
+      quantity: 1,
+      maxStock: variant.stock_quantity,
+    });
+    setShowSizes(false);
+  };
 
   return (
-    <article className="group flex flex-col">
-      <div className="relative aspect-[3/4] bg-cream border border-gold/40 group-hover:border-gold transition-colors overflow-hidden shadow-xs">
+    <article
+      className="group relative flex flex-col"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => {
+        setHovered(false);
+        setShowSizes(false);
+      }}
+    >
+      {/* Editorial Frame */}
+      <div className="relative aspect-[3/4] bg-cream border border-charcoal/15 group-hover:border-gold/70 transition-colors overflow-hidden">
         <Link href={`/products/${product.slug}`} className="block w-full h-full">
-          <img
-            src={mainImage}
-            alt={product.name}
-            loading="lazy"
-            className={`w-full h-full object-cover transition-opacity duration-500 ${
-              altImage !== mainImage ? "group-hover:opacity-0" : "group-hover:scale-[1.03] transition-transform"
-            }`}
-          />
-          {altImage !== mainImage && (
+          {activeImg ? (
             <img
-              src={altImage}
-              alt={`${product.name} alternate view`}
+              src={activeImg.url}
+              alt={activeImg.alt_text || product.name}
               loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+              className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
             />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-xs text-charcoal/40">
+              No image
+            </div>
           )}
         </Link>
 
-        {/* Top Left Badges */}
-        <div className="absolute top-3 left-3 flex flex-col gap-1.5 pointer-events-none">
+        {/* Minimal Editorial Corner Stamps */}
+        <div className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1 pointer-events-none">
           {product.is_new_arrival && (
-            <span className="bg-ivory/95 text-charcoal border border-beige px-2.5 py-0.5 text-[10px] uppercase tracking-[0.16em] font-medium">
-              New
+            <span className="bg-ivory/95 border border-charcoal/15 text-charcoal text-[9px] uppercase tracking-[0.2em] px-2 py-0.5 font-medium">
+              New Release
             </span>
           )}
-          {product.is_bestseller && (
-            <span className="bg-maroon text-ivory px-2.5 py-0.5 text-[10px] uppercase tracking-[0.16em] font-medium">
-              Bestseller
-            </span>
-          )}
-          {product.is_demo && (
-            <span className="bg-charcoal/80 text-ivory px-2 py-0.5 text-[9px] uppercase tracking-[0.14em]">
-              Demo Item
+          {product.is_bestseller && !product.is_new_arrival && (
+            <span className="bg-maroon text-ivory text-[9px] uppercase tracking-[0.2em] px-2 py-0.5 font-medium">
+              Signature
             </span>
           )}
         </div>
 
-        {/* Top Right Actions */}
-        <div className="absolute top-3 right-3 flex flex-col gap-2">
+        {/* Understated Action Controls */}
+        <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5 z-10">
           <button
             type="button"
-            aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
-            onClick={() => void toggleWishlist(product.id)}
-            className="w-8 h-8 rounded-full bg-ivory/90 border border-beige flex items-center justify-center text-charcoal hover:text-maroon transition-colors"
+            aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+            onClick={() => toggleWishlist(product.id)}
+            className={`w-8 h-8 flex items-center justify-center border transition-colors ${
+              wishlisted
+                ? "bg-maroon text-ivory border-maroon"
+                : "bg-ivory/90 text-charcoal border-charcoal/15 hover:border-maroon hover:text-maroon"
+            }`}
           >
             <Heart
-              className={`w-4 h-4 ${inWishlist ? "fill-maroon text-maroon" : ""}`}
-              strokeWidth={1.6}
+              className={`w-3.5 h-3.5 ${wishlisted ? "fill-current" : ""}`}
             />
           </button>
           <button
             type="button"
             aria-label={`Quick view ${product.name}`}
             onClick={() => setQuickViewProduct(product)}
-            className="w-8 h-8 rounded-full bg-ivory/90 border border-beige flex items-center justify-center text-charcoal hover:text-maroon transition-colors"
+            className="w-8 h-8 bg-ivory/90 text-charcoal border border-charcoal/15 hover:border-maroon hover:text-maroon flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 focus:opacity-100"
           >
-            <Eye className="w-4 h-4" strokeWidth={1.6} />
+            <Eye className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* Quick Add Size Selector Bar */}
-        {inStockVariants.length > 0 && (
-          <div className="absolute inset-x-3 bottom-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200 hidden sm:block">
-            {!quickSizeOpen ? (
+        {/* Quick Add Size Strip */}
+        {product.total_stock > 0 && availableSizes.length > 0 && (
+          <div className="absolute inset-x-0 bottom-0 z-10">
+            {!showSizes ? (
               <button
                 type="button"
-                onClick={() => setQuickSizeOpen(true)}
-                className="w-full py-2.5 bg-ivory/95 hover:bg-charcoal hover:text-ivory text-charcoal border border-beige text-[11px] uppercase tracking-[0.18em] font-medium transition-colors"
+                onClick={() => setShowSizes(true)}
+                className="w-full py-2.5 bg-ivory/95 border-t border-charcoal/15 text-charcoal text-[10px] uppercase tracking-[0.22em] font-medium flex items-center justify-center gap-1.5 translate-y-full group-hover:translate-y-0 transition-transform duration-300 hover:bg-maroon hover:text-ivory"
               >
-                Quick Add
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>Quick Add</span>
               </button>
             ) : (
-              <div className="bg-ivory/95 border border-beige p-2.5 shadow-lg">
-                <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-charcoal/70 pb-1.5">
-                  <span>Select Indian Size</span>
-                  <button
-                    type="button"
-                    onClick={() => setQuickSizeOpen(false)}
-                    className="underline"
-                  >
-                    Close
-                  </button>
-                </div>
-                <div className="grid grid-cols-4 gap-1">
-                  {product.variants.slice(0, 8).map((v) => (
+              <div className="bg-ivory/95 border-t border-charcoal/20 p-2.5 text-center space-y-1.5">
+                <p className="text-[9px] uppercase tracking-[0.2em] text-gold-dark font-medium">
+                  Select Indian Size
+                </p>
+                <div className="flex flex-wrap justify-center gap-1">
+                  {availableSizes.map((size) => (
                     <button
-                      key={v.id}
+                      key={size}
                       type="button"
-                      disabled={v.stock_quantity === 0}
-                      onClick={() => {
-                        addToCart({
-                          variantId: v.id,
-                          productId: product.id,
-                          slug: product.slug,
-                          name: product.name,
-                          colourName: v.colour_name,
-                          size: v.size,
-                          priceInr: product.selling_price_inr,
-                          originalPriceInr: product.original_price_inr,
-                          imageUrl: mainImage,
-                          quantity: 1,
-                          maxStock: v.stock_quantity,
-                        });
-                        setQuickSizeOpen(false);
-                      }}
-                      className={`py-1 text-xs border transition-colors ${
-                        v.stock_quantity === 0
-                          ? "border-beige/50 text-charcoal/30 line-through cursor-not-allowed"
-                          : "border-beige hover:border-maroon hover:bg-maroon hover:text-ivory"
-                      }`}
+                      onClick={() => handleQuickAdd(size)}
+                      className="min-w-[26px] h-7 px-1.5 border border-charcoal/20 text-[11px] hover:bg-maroon hover:text-ivory hover:border-maroon transition-colors"
                     >
-                      {v.size}
+                      {size}
                     </button>
                   ))}
                 </div>
@@ -160,50 +173,66 @@ export function ProductCard({ product }: { product: ProductWithDetails }) {
         )}
       </div>
 
-      {/* Product Info */}
-      <div className="pt-3.5 space-y-1.5">
-        <div className="flex items-start justify-between gap-2">
+      {/* Editorial Caption Block */}
+      <div className="pt-3.5 pb-1 flex flex-col flex-1 justify-between space-y-1.5 border-b border-charcoal/10">
+        <div>
+          <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.16em] text-charcoal/55 mb-0.5">
+            <span>{product.category_name || "Punjabi Jutti"}</span>
+            {product.is_demo && (
+              <span className="italic normal-case tracking-normal text-charcoal/45">
+                Showcase
+              </span>
+            )}
+          </div>
           <Link
             href={`/products/${product.slug}`}
-            className="editorial-heading text-lg leading-snug text-charcoal hover:text-maroon transition-colors"
+            className="block editorial-heading text-lg leading-snug text-charcoal group-hover:text-maroon transition-colors line-clamp-1 font-medium"
           >
             {product.name}
           </Link>
         </div>
 
-        <div className="flex items-center gap-2 text-sm">
-          <span className="font-medium text-charcoal">
-            ₹{product.selling_price_inr.toLocaleString("en-IN")}
-          </span>
-          {product.original_price_inr &&
-            product.original_price_inr > product.selling_price_inr && (
-              <>
-                <span className="text-charcoal/50 line-through text-xs">
-                  ₹{product.original_price_inr.toLocaleString("en-IN")}
-                </span>
-                <span className="text-maroon text-xs font-medium">
-                  ({discountPct}% off)
-                </span>
-              </>
-            )}
-        </div>
-
-        <div className="flex items-center justify-between pt-0.5">
-          <div className="flex items-center gap-1.5">
-            {uniqueColours.map(([name, hex]) => (
-              <span
-                key={name}
-                title={name}
-                className="w-3.5 h-3.5 rounded-full border border-beige inline-block"
-                style={{ backgroundColor: hex }}
-              />
-            ))}
+        <div className="flex items-center justify-between gap-2 pb-2">
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <span className="text-sm font-medium text-charcoal">
+              {formatINR(product.selling_price_inr)}
+            </span>
+            {product.original_price_inr &&
+              product.original_price_inr > product.selling_price_inr && (
+                <>
+                  <span className="text-xs text-charcoal/45 line-through">
+                    {formatINR(product.original_price_inr)}
+                  </span>
+                  {discount > 0 && (
+                    <span className="text-[10px] uppercase tracking-wider text-maroon font-medium">
+                      -{discount}%
+                    </span>
+                  )}
+                </>
+              )}
           </div>
-          <span className="text-[11px] text-charcoal/60">
-            {product.total_stock > 0 ? "In Stock" : "Out of Stock"}
-          </span>
+
+          {/* Colour Dots */}
+          {uniqueColours.length > 0 && (
+            <div className="flex items-center gap-1" aria-label="Available colours">
+              {uniqueColours.slice(0, 4).map((c) => (
+                <span
+                  key={c.name}
+                  title={c.name}
+                  className="w-2.5 h-2.5 rounded-full border border-charcoal/25"
+                  style={{ backgroundColor: c.hex }}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
+
+      {product.total_stock === 0 && (
+        <span className="text-[10px] uppercase tracking-[0.16em] text-maroon/80 pt-1">
+          Currently Sold Out
+        </span>
+      )}
     </article>
   );
 }

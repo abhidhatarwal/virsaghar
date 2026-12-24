@@ -54,25 +54,25 @@ export function Header() {
 
   if (isAdminRoute) return null;
 
-  const isTransparent = isHome && !scrolled && !shopOpen && !mobileMenuOpen;
+  const isTopHome = isHome && !scrolled && !shopOpen && !mobileMenuOpen;
 
   return (
     <header className="sticky top-0 z-40 w-full">
-      {/* Slim Announcement Bar */}
+      {/* Slim Sindoor Maroon Announcement Strip */}
       {settings.announcements.length > 0 && (
-        <div className="bg-royal-band text-gold-light text-[11px] sm:text-xs tracking-[0.16em] uppercase py-2 px-4 text-center border-b border-gold/40">
+        <div className="bg-maroon-dark text-gold-light text-[10px] sm:text-[11px] tracking-[0.2em] uppercase py-2 px-4 text-center border-b border-gold/30">
           <p className="truncate font-medium">
             {settings.announcements[announcementIdx]}
           </p>
         </div>
       )}
 
-      {/* Main Navigation */}
+      {/* Main Architectural Navigation */}
       <div
         className={`transition-colors duration-300 border-b ${
-          isTransparent
-            ? "bg-gradient-to-r from-[#FDF9EE]/90 via-[#F9ECCB]/88 to-[#FDF9EE]/90 backdrop-blur-md border-gold/35 text-charcoal"
-            : "bg-gradient-to-r from-[#FDF9EE] via-[#F9ECCB]/65 to-[#FDF9EE] border-gold/40 text-charcoal shadow-sm"
+          isTopHome
+            ? "bg-ivory/95 backdrop-blur-sm border-charcoal/15 text-charcoal"
+            : "bg-ivory border-charcoal/15 text-charcoal"
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
@@ -84,12 +84,12 @@ export function Header() {
               onClick={() => setMobileMenuOpen(true)}
               className="p-2 -ml-2 text-charcoal hover:text-maroon transition-colors"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-5 h-5" strokeWidth={1.6} />
             </button>
           </div>
 
           {/* Left Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-8 text-xs tracking-[0.16em] uppercase font-medium">
+          <nav className="hidden lg:flex items-center gap-8 text-[11px] tracking-[0.18em] uppercase font-medium">
             <div
               className="relative"
               onMouseEnter={() => setShopOpen(true)}
@@ -102,20 +102,20 @@ export function Header() {
                 className="flex items-center gap-1 py-2 hover:text-maroon transition-colors"
               >
                 <span>Shop</span>
-                <ChevronDown className="w-3.5 h-3.5" />
+                <ChevronDown className="w-3 h-3" />
               </button>
 
               {shopOpen && (
                 <div className="absolute left-0 top-full pt-2 w-64 z-50">
-                  <div className="bg-ivory border border-beige shadow-xl py-4 px-5 grid gap-2">
-                    <p className="text-[10px] tracking-[0.2em] text-gold-dark uppercase pb-1 border-b border-beige">
+                  <div className="bg-ivory border border-charcoal/15 shadow-lg py-5 px-6 grid gap-2">
+                    <p className="text-[10px] tracking-[0.22em] text-gold-dark uppercase pb-2 border-b border-charcoal/10">
                       Categories & Edits
                     </p>
                     {settings.shop_dropdown_links.map((item) => (
                       <Link
                         key={item.href + item.label}
                         href={item.href}
-                        className="text-xs tracking-[0.1em] uppercase text-charcoal hover:text-maroon py-1 transition-colors"
+                        className="text-xs tracking-[0.12em] uppercase text-charcoal hover:text-maroon py-1 transition-colors"
                       >
                         {item.label}
                       </Link>
@@ -125,15 +125,21 @@ export function Header() {
               )}
             </div>
 
-            <Link href="/collections/heritage" className="hover:text-maroon transition-colors py-2">
+            <Link
+              href="/collections/heritage"
+              className="hover:text-maroon transition-colors py-2 underline-offset-4 hover:underline"
+            >
               Collections
             </Link>
-            <Link href="/our-story" className="hover:text-maroon transition-colors py-2">
+            <Link
+              href="/our-story"
+              className="hover:text-maroon transition-colors py-2 underline-offset-4 hover:underline"
+            >
               Our Story
             </Link>
           </nav>
 
-          {/* Centre Brand Identity */}
+          {/* Centre Brand Lockup (Seamless Crest + Typography) */}
           <Link
             href="/"
             className="flex items-center gap-2.5 sm:gap-3 group mx-auto lg:mx-0"
@@ -142,10 +148,10 @@ export function Header() {
             <img
               src={settings.logo_url}
               alt={`${settings.brand_name} Crest`}
-              className="h-11 w-11 sm:h-13 sm:w-13 object-contain drop-shadow-[0_2px_4px_rgba(38,35,31,0.14)] group-hover:scale-105 transition-transform"
+              className="h-11 w-11 sm:h-12 sm:w-12 object-contain transition-transform duration-300 group-hover:scale-105"
             />
             <div className="text-center sm:text-left leading-tight">
-              <span className="block editorial-heading text-lg sm:text-2xl font-semibold tracking-[0.14em] text-charcoal group-hover:text-maroon transition-colors">
+              <span className="block editorial-heading text-lg sm:text-[26px] font-semibold tracking-[0.16em] text-charcoal group-hover:text-maroon transition-colors">
                 {settings.brand_name}
               </span>
               <span className="block gurmukhi-text text-[11px] sm:text-xs text-maroon font-medium tracking-wide">
@@ -155,14 +161,14 @@ export function Header() {
           </Link>
 
           {/* Right Utility Icons */}
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             <button
               type="button"
               aria-label="Search products"
               onClick={() => setSearchOpen(true)}
               className="p-2 text-charcoal hover:text-maroon transition-colors"
             >
-              <Search className="w-[18px] h-[18px]" strokeWidth={1.6} />
+              <Search className="w-[18px] h-[18px]" strokeWidth={1.5} />
             </button>
 
             <Link
@@ -170,7 +176,7 @@ export function Header() {
               aria-label="Account"
               className="p-2 text-charcoal hover:text-maroon transition-colors hidden sm:inline-flex"
             >
-              <User className="w-[18px] h-[18px]" strokeWidth={1.6} />
+              <User className="w-[18px] h-[18px]" strokeWidth={1.5} />
             </Link>
 
             <Link
@@ -178,9 +184,9 @@ export function Header() {
               aria-label="Wishlist"
               className="relative p-2 text-charcoal hover:text-maroon transition-colors"
             >
-              <Heart className="w-[18px] h-[18px]" strokeWidth={1.6} />
+              <Heart className="w-[18px] h-[18px]" strokeWidth={1.5} />
               {wishlistIds.length > 0 && (
-                <span className="absolute top-1 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-maroon text-ivory text-[10px] flex items-center justify-center font-medium">
+                <span className="absolute top-1 right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-maroon text-ivory text-[9px] flex items-center justify-center font-medium">
                   {wishlistIds.length}
                 </span>
               )}
@@ -192,9 +198,9 @@ export function Header() {
               onClick={() => setCartOpen(true)}
               className="relative p-2 -mr-1 text-charcoal hover:text-maroon transition-colors"
             >
-              <ShoppingBag className="w-[18px] h-[18px]" strokeWidth={1.6} />
+              <ShoppingBag className="w-[18px] h-[18px]" strokeWidth={1.5} />
               {cartCount > 0 && (
-                <span className="absolute top-1 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-charcoal text-ivory text-[10px] flex items-center justify-center font-medium">
+                <span className="absolute top-1 right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-charcoal text-ivory text-[9px] flex items-center justify-center font-medium">
                   {cartCount}
                 </span>
               )}
@@ -210,11 +216,11 @@ export function Header() {
             className="fixed inset-0 bg-charcoal/45"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative w-80 max-w-[85vw] bg-ivory h-full overflow-y-auto p-6 flex flex-col justify-between border-r border-beige">
+          <div className="relative w-80 max-w-[85vw] bg-ivory h-full overflow-y-auto p-6 flex flex-col justify-between border-r border-charcoal/15">
             <div>
-              <div className="flex items-center justify-between pb-5 border-b border-beige">
+              <div className="flex items-center justify-between pb-5 border-b border-charcoal/15">
                 <div>
-                  <p className="editorial-heading text-xl font-semibold tracking-[0.12em]">
+                  <p className="editorial-heading text-xl font-semibold tracking-[0.14em]">
                     {settings.brand_name}
                   </p>
                   <p className="gurmukhi-text text-xs text-maroon">
@@ -232,14 +238,14 @@ export function Header() {
               </div>
 
               <div className="py-5 space-y-1">
-                <p className="text-[10px] tracking-[0.2em] uppercase text-gold-dark pb-2">
+                <p className="text-[10px] tracking-[0.22em] uppercase text-gold-dark pb-2">
                   Shop Juttis
                 </p>
                 {settings.shop_dropdown_links.map((item) => (
                   <Link
                     key={item.href + item.label}
                     href={item.href}
-                    className="block py-2 text-sm tracking-wide text-charcoal hover:text-maroon border-b border-beige/50"
+                    className="block py-2 text-sm tracking-wide text-charcoal hover:text-maroon border-b border-charcoal/10"
                   >
                     {item.label}
                   </Link>
@@ -265,9 +271,9 @@ export function Header() {
               </div>
             </div>
 
-            <div className="pt-6 border-t border-beige space-y-3">
+            <div className="pt-6 border-t border-charcoal/15 space-y-3">
               <Link
-                href={user ? "/account" : "/account"}
+                href="/account"
                 className="flex items-center gap-2 text-xs uppercase tracking-[0.15em] font-medium text-charcoal"
               >
                 <User className="w-4 h-4" />

@@ -9,23 +9,23 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ivory: "#FBF7EC",
-        cream: "#F6E9CB",
-        champagne: "#F2DBA8",
+        ivory: "#FAF6EC",
+        cream: "#F3E9D2",
+        champagne: "#EDD9AC",
         charcoal: "#26231F",
         maroon: {
-          DEFAULT: "#842632",
-          dark: "#631A23",
-          light: "#A33644",
+          DEFAULT: "#7B202C",
+          dark: "#5D151F",
+          light: "#9B3341",
         },
         gold: {
-          DEFAULT: "#C99A3B",
-          light: "#ECC874",
-          bright: "#E0AF48",
-          dark: "#9A701E",
+          DEFAULT: "#B88B32",
+          light: "#E8C778",
+          bright: "#DDA841",
+          dark: "#8D661A",
         },
-        saffron: "#D87D28",
-        beige: "#E2CFA4",
+        saffron: "#C97222",
+        beige: "#DDD0B3",
       },
       fontFamily: {
         serif: ["var(--font-cormorant)", "Cormorant Garamond", "Georgia", "serif"],
