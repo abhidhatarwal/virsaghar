@@ -24,7 +24,6 @@ import {
   ShoppingBag,
   Trash2,
   Upload,
-  User as UserIcon,
   Users,
   X,
 } from "lucide-react";
@@ -573,9 +572,15 @@ export function AdminDashboardClient({
   const navGroups: { title: string; items: NavItem[] }[] = [
     {
       title: "Overview",
+      items: [{ id: "overview", label: "Dashboard", icon: BarChart3, visible: true }],
+    },
+    {
+      title: "Team Portal",
       items: [
-        { id: "profile", label: "My Profile", icon: UserIcon, visible: true },
-        { id: "overview", label: "Dashboard", icon: BarChart3, visible: true },
+        { id: "messages", label: "Team Chat", icon: MessageSquare, visible: true },
+        { id: "emails", label: "Send Email", icon: Mail, visible: true },
+        { id: "tasks", label: "Tasks", icon: ClipboardList, visible: true },
+        { id: "org", label: "Org Chart", icon: Network, visible: true },
       ],
     },
     {
@@ -636,15 +641,6 @@ export function AdminDashboardClient({
         },
       ],
     },
-    {
-      title: "Team Portal",
-      items: [
-        { id: "messages", label: "Team Chat", icon: MessageSquare, visible: true },
-        { id: "emails", label: "Send Email", icon: Mail, visible: true },
-        { id: "tasks", label: "Tasks", icon: ClipboardList, visible: true },
-        { id: "org", label: "Org Chart", icon: Network, visible: true },
-      ],
-    },
   ];
 
   const visibleGroups = navGroups
@@ -701,22 +697,6 @@ export function AdminDashboardClient({
           </div>
 
           <div className="flex items-center gap-2.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setTab("profile")}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-neutral-200 bg-[#FAF8F4] hover:border-maroon transition-colors text-left"
-            >
-              <span className="w-6 h-6 rounded-lg bg-maroon text-ivory flex items-center justify-center text-[11px] font-semibold">
-                {user.full_name.slice(0, 1).toUpperCase()}
-              </span>
-              <span className="leading-tight">
-                <span className="block font-semibold text-charcoal text-xs">
-                  {user.full_name}
-                </span>
-                <span className="block text-[10px] text-maroon font-medium">{designation}</span>
-              </span>
-            </button>
-
             <Link
               href="/"
               className="hidden sm:inline-flex items-center gap-1 px-3.5 py-2 rounded-lg border border-neutral-200 bg-white hover:border-charcoal transition-colors"
@@ -742,6 +722,22 @@ export function AdminDashboardClient({
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Mobile Pill Navigation */}
         <nav className="flex lg:hidden gap-2 overflow-x-auto pb-4 mb-4 border-b border-neutral-200/80">
+          <button
+            type="button"
+            onClick={() => setTab("profile")}
+            className={`shrink-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+              tab === "profile"
+                ? "bg-maroon text-ivory border-maroon"
+                : "bg-white border-neutral-200 text-charcoal"
+            }`}
+          >
+            <span className="w-5 h-5 rounded-full bg-maroon/15 text-maroon flex items-center justify-center text-[10px] font-bold">
+              {user.full_name.slice(0, 1).toUpperCase()}
+            </span>
+            <span>
+              {user.full_name} · {designation}
+            </span>
+          </button>
           {flatMobileNav.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -765,7 +761,38 @@ export function AdminDashboardClient({
 
         <div className="grid lg:grid-cols-12 gap-7 items-start">
           {/* Systematic Multi-Section Desktop Sidebar */}
-          <aside className="hidden lg:block lg:col-span-3 xl:col-span-2 sticky top-24">
+          <aside className="hidden lg:block lg:col-span-3 xl:col-span-2 sticky top-24 space-y-3">
+            {/* Top-Left Profile Card (Replaces Header Profile & My Profile Nav Link) */}
+            <button
+              type="button"
+              onClick={() => setTab("profile")}
+              className={`w-full text-left p-3.5 rounded-2xl border transition-all flex items-center gap-3 shadow-[0_1px_2px_rgba(24,24,27,0.03)] ${
+                tab === "profile"
+                  ? "bg-charcoal text-ivory border-charcoal"
+                  : "bg-white border-neutral-200/80 hover:border-maroon"
+              }`}
+            >
+              <span
+                className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-semibold shrink-0 ${
+                  tab === "profile" ? "bg-maroon text-ivory" : "bg-maroon/10 text-maroon"
+                }`}
+              >
+                {user.full_name.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block text-xs font-semibold truncate">
+                  {user.full_name}
+                </span>
+                <span
+                  className={`block text-[11px] truncate mt-0.5 font-medium ${
+                    tab === "profile" ? "text-gold-light" : "text-maroon"
+                  }`}
+                >
+                  {designation}
+                </span>
+              </span>
+            </button>
+
             <div className={`${cardCls} p-3 space-y-4`}>
               {visibleGroups.map((group) => (
                 <div key={group.title} className="space-y-0.5">
