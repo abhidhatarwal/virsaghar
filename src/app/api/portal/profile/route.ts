@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { hashPassword, requireStaff } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
-import { ensurePortalSchema, logStaffActivity } from "@/lib/portal";
+import { ensurePortalSchema, listStaffProfiles, logStaffActivity } from "@/lib/portal";
 
 export async function GET() {
   try {
@@ -12,6 +12,41 @@ export async function GET() {
       [user.id]
     );
 
+    const allStaff = await listStaffProfiles();
+    const emailLower = user.email.toLowerCase();
+    const reportsToEmail = String(sp?.reports_to_email || user.reports_to_email || "").toLowerCase();
+    const manager = reportsToEmail
+      ? allStaff.find((s) => s.email.toLowerCase() === reportsToEmail) || null
+      : null;
+
+    const directReports = allStaff
+      .filter((s) => {
+        if (s.user_id === user.id) return false;
+        if (emailLower === "abhi@virsaghar.shop") {
+          return (
+            s.reports_to_email.toLowerCase() === "abhi@virsaghar.shop" ||
+            s.department === "brand_marketing" ||
+            s.department === "tech_support"
+          );
+        }
+        if (emailLower === "bharat@virsaghar.shop") {
+          return (
+            s.reports_to_email.toLowerCase() === "bharat@virsaghar.shop" ||
+            s.department === "inventory_dispatch" ||
+            s.department === "finance_accounts"
+          );
+        }
+        return s.reports_to_email.toLowerCase() === emailLower;
+      })
+      .map((s) => ({
+        user_id: s.user_id,
+        full_name: s.full_name,
+        email: s.email,
+        job_title: s.job_title,
+        department: s.department,
+        is_active: s.is_active,
+      }));
+
     return NextResponse.json({
       profile: {
         id: user.id,
@@ -21,11 +56,19 @@ export async function GET() {
         role: user.role,
         department: user.department || "executive",
         job_title: String(sp?.job_title || user.job_title || ""),
-        reports_to_email: String(sp?.reports_to_email || user.reports_to_email || ""),
+        reports_to_email: reportsToEmail,
         notes: String(sp?.notes || ""),
         last_seen_at: String(sp?.last_seen_at || ""),
         created_at: user.created_at,
         capabilities: user.capabilities || [],
+        manager: manager
+          ? {
+              full_name: manager.full_name,
+              email: manager.email,
+              job_title: manager.job_title,
+            }
+          : null,
+        direct_reports: directReports,
       },
     });
   } catch (err) {
@@ -40,6 +83,7 @@ export async function PATCH(req: Request) {
       full_name?: string;
       phone?: string;
       notes?: string;
+      job_title?: string;
       new_password?: string;
     };
 
@@ -73,6 +117,13 @@ export async function PATCH(req: Request) {
       await db.execute(
         "UPDATE staff_profiles SET notes = ?, updated_at = ? WHERE user_id = ?",
         [body.notes.trim().slice(0, 500), nowIso, user.id]
+      );
+    }
+
+    if (body.job_title !== undefined && user.role === "admin") {
+      await db.execute(
+        "UPDATE staff_profiles SET job_title = ?, updated_at = ? WHERE user_id = ?",
+        [body.job_title.trim().slice(0, 80), nowIso, user.id]
       );
     }
 
