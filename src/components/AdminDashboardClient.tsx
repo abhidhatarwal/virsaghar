@@ -579,9 +579,21 @@ export function AdminDashboardClient({
 
   const navGroups: { title: string; items: NavItem[] }[] = [
     {
-      title: "Dashboard",
+      title: "Overview",
       items: [
-        { id: "overview", label: "Overview", icon: BarChart3, visible: true },
+        { id: "profile", label: "My Profile", icon: UserIcon, visible: true },
+        { id: "overview", label: "Dashboard", icon: BarChart3, visible: true },
+      ],
+    },
+    {
+      title: "Tech and Website",
+      items: [
+        {
+          id: "website",
+          label: "Website Content",
+          icon: Globe,
+          visible: userHasCapability(user, "website"),
+        },
         {
           id: "analytics",
           label: "Site Analytics",
@@ -617,22 +629,22 @@ export function AdminDashboardClient({
           icon: Users,
           visible: userHasCapability(user, "customers"),
         },
+      ],
+    },
+    {
+      title: "Store & Care",
+      items: [
         {
           id: "coupons",
           label: "Coupons",
           icon: Tag,
           visible: userHasCapability(user, "coupons"),
         },
-      ],
-    },
-    {
-      title: "Storefront & Care",
-      items: [
         {
-          id: "website",
-          label: "Website Content",
-          icon: Globe,
-          visible: userHasCapability(user, "website"),
+          id: "settings",
+          label: "Store Settings",
+          icon: Settings,
+          visible: userHasCapability(user, "settings"),
         },
         {
           id: "enquiries",
@@ -649,7 +661,7 @@ export function AdminDashboardClient({
       ],
     },
     {
-      title: "Communication & Team",
+      title: "Team Portal",
       items: [
         { id: "messages", label: "Team Chat", icon: MessageSquare, visible: true },
         { id: "emails", label: "Send Email", icon: Mail, visible: true },
@@ -666,18 +678,6 @@ export function AdminDashboardClient({
           label: "Activity Log",
           icon: Shield,
           visible: isExecutive,
-        },
-      ],
-    },
-    {
-      title: "Account",
-      items: [
-        { id: "profile", label: "My Profile", icon: UserIcon, visible: true },
-        {
-          id: "settings",
-          label: "Store Settings",
-          icon: Settings,
-          visible: userHasCapability(user, "settings"),
         },
       ],
     },
@@ -868,7 +868,7 @@ export function AdminDashboardClient({
                       {designation}
                     </p>
                     <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
-                      Executive Overview
+                      Dashboard
                     </h1>
                   </div>
                   <div className="flex flex-wrap gap-2">
