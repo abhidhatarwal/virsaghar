@@ -437,6 +437,49 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
     assert.equal(staffRes.status, 200);
     const staffData = await staffRes.json();
     assert.ok(staffData.staff.length >= 6);
+    assert.equal(
+      staffData.staff.find((s) => s.email === "abhi@virsaghar.shop")?.job_title,
+      "CEO"
+    );
+    assert.equal(
+      staffData.staff.find((s) => s.email === "bharat@virsaghar.shop")?.job_title,
+      "COO"
+    );
+    assert.equal(
+      staffData.staff.find((s) => s.email === "brand@virsaghar.shop")?.job_title,
+      "VP — Brand & Marketing"
+    );
+
+    // My Profile GET + PATCH
+    const profRes = await fetch(`${BASE}/api/portal/profile`, {
+      headers: { Cookie: brandCookie },
+    });
+    assert.equal(profRes.status, 200);
+    const profUpdate = await fetch(`${BASE}/api/portal/profile`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Cookie: brandCookie },
+      body: JSON.stringify({ notes: "Handling Festive Shoot & Ads" }),
+    });
+    assert.equal(profUpdate.status, 200);
+
+    // Direct Email system (using @example.com safe test domain)
+    const emailRes = await fetch(`${BASE}/api/admin/emails`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: abhiCookie },
+      body: JSON.stringify({
+        to: "customer@example.com",
+        subject: "Sizing Follow-up",
+        message: "Checking in on your Virsa Ghar jutti order.",
+        recipientType: "customer",
+      }),
+    });
+    assert.equal(emailRes.status, 201);
+    const emailsListRes = await fetch(`${BASE}/api/admin/emails`, {
+      headers: { Cookie: abhiCookie },
+    });
+    assert.equal(emailsListRes.status, 200);
+    const emailsData = await emailsListRes.json();
+    assert.ok(emailsData.emails.some((e) => e.recipient_email === "customer@example.com"));
 
     const custRes = await fetch(`${BASE}/api/admin/customers`, {
       headers: { Cookie: abhiCookie },

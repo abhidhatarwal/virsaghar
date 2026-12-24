@@ -97,13 +97,13 @@ export async function ensureSeeded(): Promise<void> {
         {
           id: "usr-admin-abhi",
           department: "executive",
-          jobTitle: "Co-Founder — Brand & Tech Lead",
+          jobTitle: "CEO",
           reportsTo: "",
         },
         {
           id: "usr-admin-bharat",
           department: "executive",
-          jobTitle: "Co-Founder — Operations & Finance Lead",
+          jobTitle: "COO",
           reportsTo: "",
         },
       ];
@@ -127,37 +127,37 @@ export async function ensureSeeded(): Promise<void> {
         {
           id: "usr-dept-brand",
           email: "brand@virsaghar.shop",
-          fullName: "Brand & Marketing Desk",
+          fullName: "Brand & Marketing VP",
           password: process.env.STAFF_BRAND_PASSWORD || "Brand@virsa9",
           department: "brand_marketing",
-          jobTitle: "Brand & Marketing Lead",
+          jobTitle: "VP — Brand & Marketing",
           reportsTo: "abhi@virsaghar.shop",
         },
         {
           id: "usr-dept-tech",
           email: "tech@virsaghar.shop",
-          fullName: "Tech & Support Desk",
+          fullName: "Tech & Support VP",
           password: process.env.STAFF_TECH_PASSWORD || "Tech@virsa9",
           department: "tech_support",
-          jobTitle: "Tech & Support Lead",
+          jobTitle: "VP — Tech & Support",
           reportsTo: "abhi@virsaghar.shop",
         },
         {
           id: "usr-dept-store",
           email: "store@virsaghar.shop",
-          fullName: "Inventory & Dispatch Desk",
+          fullName: "Inventory & Dispatch VP",
           password: process.env.STAFF_STORE_PASSWORD || "Store@virsa7",
           department: "inventory_dispatch",
-          jobTitle: "Inventory & Dispatch Lead",
+          jobTitle: "VP — Inventory & Dispatch",
           reportsTo: "bharat@virsaghar.shop",
         },
         {
           id: "usr-dept-finance",
           email: "finance@virsaghar.shop",
-          fullName: "Finance & Accounts Desk",
+          fullName: "Finance & Accounts VP",
           password: process.env.STAFF_FINANCE_PASSWORD || "Finance@virsa7",
           department: "finance_accounts",
-          jobTitle: "Finance & Accounts Lead",
+          jobTitle: "VP — Finance & Accounts",
           reportsTo: "bharat@virsaghar.shop",
         },
       ];
@@ -206,6 +206,38 @@ export async function ensureSeeded(): Promise<void> {
          VALUES ('staff_profiles_v1', ?, CURRENT_TIMESTAMP)
          ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP`,
         [JSON.stringify({ departments: deptAccounts.map((d) => d.email) })]
+      );
+    }
+
+    const titlesV2Row = await db.queryOne(
+      "SELECT key FROM site_settings WHERE key = 'staff_titles_v2'"
+    );
+    if (!titlesV2Row) {
+      await ensurePortalSchema(db);
+      const titleUpdates: Array<[string, string, string?]> = [
+        ["usr-admin-abhi", "CEO"],
+        ["usr-admin-bharat", "COO"],
+        ["usr-dept-brand", "VP — Brand & Marketing", "Brand & Marketing VP"],
+        ["usr-dept-tech", "VP — Tech & Support", "Tech & Support VP"],
+        ["usr-dept-store", "VP — Inventory & Dispatch", "Inventory & Dispatch VP"],
+        ["usr-dept-finance", "VP — Finance & Accounts", "Finance & Accounts VP"],
+      ];
+      for (const [uid, title, fullName] of titleUpdates) {
+        await db.execute(
+          `UPDATE staff_profiles SET job_title = ?, updated_at = ? WHERE user_id = ?`,
+          [title, new Date().toISOString(), uid]
+        );
+        if (fullName) {
+          await db.execute(
+            `UPDATE users SET full_name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+            [fullName, uid]
+          );
+        }
+      }
+      await db.execute(
+        `INSERT INTO site_settings (key, value_json, updated_at)
+         VALUES ('staff_titles_v2', '{"applied":true}', CURRENT_TIMESTAMP)
+         ON CONFLICT (key) DO NOTHING`
       );
     }
 

@@ -4,21 +4,32 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  AlertTriangle,
   ArrowUpRight,
   BarChart3,
+  Boxes,
   Check,
+  ClipboardList,
   Download,
   Globe,
+  Inbox,
   LogOut,
+  Mail,
   MessageSquare,
   Network,
   Package,
   Plus,
   RefreshCw,
   Search,
+  Settings,
+  Shield,
   ShoppingBag,
+  Star,
+  Tag,
   Trash2,
   Upload,
+  User as UserIcon,
+  UserCog,
   Users,
   X,
 } from "lucide-react";
@@ -27,14 +38,20 @@ import {
   type Order,
   type ProductWithDetails,
   type SiteSettings,
-  type StaffTask,
-  type TeamMessage,
 } from "@/lib/types";
 import { DEPARTMENT_CONFIG, isStaffAccount, userHasCapability } from "@/lib/departments";
 import type { AuthUser } from "./StoreProvider";
 import { AdminAnalyticsTab } from "./AdminAnalyticsTab";
 import { AdminWebsiteClient } from "./AdminWebsiteClient";
-import { AdminTeamHub } from "./AdminTeamHub";
+import { AdminMessagesView } from "./AdminMessagesView";
+import { AdminEmailsView } from "./AdminEmailsView";
+import { AdminOrgChartView } from "./AdminOrgChartView";
+import { AdminProfileView } from "./AdminProfileView";
+import {
+  AdminActivityLogView,
+  AdminTasksView,
+  AdminTeamDirectoryView,
+} from "./AdminTeamHub";
 
 interface OverviewData {
   summary: {
@@ -68,20 +85,39 @@ interface OverviewData {
   ordersByStatus: { status: string; count: number }[];
 }
 
-type UnifiedTab =
+type AdminPageId =
   | "overview"
+  | "analytics"
   | "orders"
   | "products"
+  | "inventory"
   | "customers"
+  | "coupons"
   | "website"
-  | "analytics"
-  | "comms"
-  | "team";
+  | "enquiries"
+  | "reviews"
+  | "messages"
+  | "emails"
+  | "tasks"
+  | "org"
+  | "team"
+  | "logs"
+  | "profile"
+  | "settings";
 
 const inputCls =
   "w-full px-3.5 py-2.5 rounded-lg bg-[#FAF8F4] border border-neutral-200 text-xs text-charcoal placeholder:text-neutral-400 focus:bg-white focus:border-maroon focus:outline-none transition-colors";
 const cardCls =
   "bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)]";
+
+function getDisplayDesignation(user: AuthUser): string {
+  const email = user.email.toLowerCase();
+  if (email === "abhi@virsaghar.shop") return "CEO";
+  if (email === "bharat@virsaghar.shop") return "COO";
+  if (user.job_title) return user.job_title;
+  const dept = user.department || "executive";
+  return DEPARTMENT_CONFIG[dept]?.vpTitle || "Staff";
+}
 
 export function AdminDashboardClient({
   initialUser,
@@ -94,10 +130,7 @@ export function AdminDashboardClient({
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
 
-  const [tab, setTab] = useState<UnifiedTab>("overview");
-  const [customerSub, setCustomerSub] = useState<"directory" | "enquiries" | "reviews">("directory");
-  const [websiteSub, setWebsiteSub] = useState<"editor" | "coupons">("editor");
-  const [analyticsSub, setAnalyticsSub] = useState<"behavior" | "revenue" | "settings">("behavior");
+  const [tab, setTab] = useState<AdminPageId>("overview");
 
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [products, setProducts] = useState<ProductWithDetails[]>([]);
@@ -151,8 +184,16 @@ export function AdminDashboardClient({
       created_at: string;
     }[]
   >([]);
-  const [pinnedMessages, setPinnedMessages] = useState<TeamMessage[]>([]);
-  const [openTasks, setOpenTasks] = useState<StaffTask[]>([]);
+  const [backInStock, setBackInStock] = useState<
+    {
+      id: string;
+      email: string;
+      product_name: string;
+      size: string;
+      colour_name: string;
+      created_at: string;
+    }[]
+  >([]);
   const [subscribersCount, setSubscribersCount] = useState(0);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [statusBanner, setStatusBanner] = useState("");
@@ -186,7 +227,6 @@ export function AdminDashboardClient({
   const isStaff = isStaffAccount(user);
   const isExecutive = user?.role === "admin";
   const userDept = user?.department || (isExecutive ? "executive" : "brand_marketing");
-  const deptMeta = DEPARTMENT_CONFIG[userDept];
 
   const loadAll = useCallback(async () => {
     if (!user || !isStaffAccount(user)) return;
@@ -202,8 +242,6 @@ export function AdminDashboardClient({
       const calls: Promise<Response>[] = [
         fetch("/api/admin/overview", { cache: "no-store" }),
         fetch("/api/admin/settings", { cache: "no-store" }),
-        fetch("/api/portal/messages", { cache: "no-store" }),
-        fetch("/api/portal/tasks", { cache: "no-store" }),
       ];
 
       if (canProducts) calls.push(fetch("/api/admin/products", { cache: "no-store" }));
@@ -223,18 +261,6 @@ export function AdminDashboardClient({
       if (stRes?.ok) {
         const d = (await stRes.json()) as { settings: SiteSettings };
         setSettings(d.settings);
-      }
-
-      const mRes = resList[idx++];
-      if (mRes?.ok) {
-        const d = (await mRes.json()) as { messages: TeamMessage[] };
-        setPinnedMessages((d.messages || []).filter((m) => m.is_pinned).slice(0, 4));
-      }
-
-      const tRes = resList[idx++];
-      if (tRes?.ok) {
-        const d = (await tRes.json()) as { tasks: StaffTask[] };
-        setOpenTasks((d.tasks || []).filter((t) => t.status !== "done"));
       }
 
       if (canProducts) {
@@ -271,9 +297,11 @@ export function AdminDashboardClient({
           const d = (await r.json()) as {
             enquiries: typeof enquiries;
             subscribers: unknown[];
+            backInStock: typeof backInStock;
           };
           setEnquiries(d.enquiries || []);
           setSubscribersCount((d.subscribers || []).length);
+          setBackInStock(d.backInStock || []);
         }
       }
     } finally {
@@ -284,42 +312,33 @@ export function AdminDashboardClient({
   useEffect(() => {
     if (typeof window !== "undefined") {
       const sp = new URLSearchParams(window.location.search);
-      const t = sp.get("tab");
-      if (t === "overview" || t === "orders" || t === "products" || t === "comms" || t === "team") {
-        setTab(t);
-      } else if (t === "customers" || t === "reviews") {
-        setTab("customers");
-        if (t === "reviews") setCustomerSub("reviews");
-      } else if (t === "website" || t === "coupons") {
-        setTab("website");
-        setWebsiteSub(t === "coupons" ? "coupons" : "editor");
-      } else if (t === "analytics" || t === "settings") {
-        setTab("analytics");
-        setAnalyticsSub(t === "settings" ? "settings" : "behavior");
-      }
+      const t = sp.get("tab") as AdminPageId | null;
+      const valid: AdminPageId[] = [
+        "overview",
+        "analytics",
+        "orders",
+        "products",
+        "inventory",
+        "customers",
+        "coupons",
+        "website",
+        "enquiries",
+        "reviews",
+        "messages",
+        "emails",
+        "tasks",
+        "org",
+        "team",
+        "logs",
+        "profile",
+        "settings",
+      ];
+      if (t && valid.includes(t)) setTab(t);
     }
   }, []);
 
-  // Pick smart default sub-tabs depending on the logged-in department
   useEffect(() => {
-    if (!user) return;
-    if (!userHasCapability(user, "customers")) {
-      if (userHasCapability(user, "enquiries")) setCustomerSub("enquiries");
-      else if (userHasCapability(user, "reviews")) setCustomerSub("reviews");
-    }
-    if (!userHasCapability(user, "website") && userHasCapability(user, "coupons")) {
-      setWebsiteSub("coupons");
-    }
-    if (!userHasCapability(user, "analytics")) {
-      if (userHasCapability(user, "overview")) setAnalyticsSub("revenue");
-      else if (userHasCapability(user, "settings")) setAnalyticsSub("settings");
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (isStaff) {
-      void loadAll();
-    }
+    if (isStaff) void loadAll();
   }, [isStaff, loadAll]);
 
   const handleAdminLogin = async (e: React.FormEvent) => {
@@ -341,7 +360,7 @@ export function AdminDashboardClient({
         return;
       }
       if (!isStaffAccount(d.user)) {
-        setLoginError("Access denied. Co-Founder or department staff account is required.");
+        setLoginError("Access denied. Executive or VP staff credentials required.");
         return;
       }
       setUser(d.user);
@@ -475,7 +494,7 @@ export function AdminDashboardClient({
 
   if (!user || !isStaff) {
     return (
-      <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center px-4">
+      <div className="min-h-screen bg-[#F6F5F1] flex items-center justify-center px-4">
         <div className="bg-white border border-neutral-200/80 rounded-2xl shadow-sm p-8 sm:p-10 max-w-md w-full space-y-6">
           <div className="text-center space-y-2">
             <img
@@ -484,14 +503,14 @@ export function AdminDashboardClient({
               className="h-12 w-12 object-contain mx-auto"
             />
             <p className="text-[10px] uppercase tracking-[0.24em] text-neutral-500">
-              VIRSA GHAR · Unified Workspace
+              VIRSA GHAR · Management Console
             </p>
             <h1 className="editorial-heading text-3xl font-medium text-charcoal">
-              Staff &amp; Co-Founder Sign In
+              Executive &amp; Team Sign In
             </h1>
             {user && !isStaff && (
               <p className="text-xs text-maroon pt-1">
-                Signed in as customer ({user.email}). Staff or Co-Founder credentials required.
+                Signed in as customer. Authorized team access required.
               </p>
             )}
           </div>
@@ -535,7 +554,7 @@ export function AdminDashboardClient({
               disabled={loggingIn}
               className="w-full py-3 rounded-lg bg-charcoal text-ivory hover:bg-maroon text-xs uppercase tracking-[0.18em] font-medium transition-colors disabled:opacity-60"
             >
-              {loggingIn ? "Signing In..." : "Enter Workspace"}
+              {loggingIn ? "Signing In..." : "Sign In"}
             </button>
           </form>
 
@@ -549,62 +568,125 @@ export function AdminDashboardClient({
     );
   }
 
-  const rawWorkNav: {
-    id: UnifiedTab;
+  const designation = getDisplayDesignation(user);
+
+  interface NavItem {
+    id: AdminPageId;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     visible: boolean;
-  }[] = [
-    { id: "overview", label: "Overview", icon: BarChart3, visible: true },
+  }
+
+  const navGroups: { title: string; items: NavItem[] }[] = [
     {
-      id: "orders",
-      label: "Orders & Dispatch",
-      icon: ShoppingBag,
-      visible: userHasCapability(user, "orders_read"),
+      title: "Dashboard",
+      items: [
+        { id: "overview", label: "Overview", icon: BarChart3, visible: true },
+        {
+          id: "analytics",
+          label: "Site Analytics",
+          icon: Activity,
+          visible: userHasCapability(user, "analytics"),
+        },
+      ],
     },
     {
-      id: "products",
-      label: "Products & Stock",
-      icon: Package,
-      visible: userHasCapability(user, "products"),
+      title: "Commerce",
+      items: [
+        {
+          id: "orders",
+          label: "Orders & Dispatch",
+          icon: ShoppingBag,
+          visible: userHasCapability(user, "orders_read"),
+        },
+        {
+          id: "products",
+          label: "Products",
+          icon: Package,
+          visible: userHasCapability(user, "products"),
+        },
+        {
+          id: "inventory",
+          label: "Inventory",
+          icon: Boxes,
+          visible: userHasCapability(user, "inventory") || userHasCapability(user, "products"),
+        },
+        {
+          id: "customers",
+          label: "Customers",
+          icon: Users,
+          visible: userHasCapability(user, "customers"),
+        },
+        {
+          id: "coupons",
+          label: "Coupons",
+          icon: Tag,
+          visible: userHasCapability(user, "coupons"),
+        },
+      ],
     },
     {
-      id: "customers",
-      label: "Customers & Support",
-      icon: Users,
-      visible:
-        userHasCapability(user, "customers") ||
-        userHasCapability(user, "enquiries") ||
-        userHasCapability(user, "reviews"),
+      title: "Storefront & Care",
+      items: [
+        {
+          id: "website",
+          label: "Website Content",
+          icon: Globe,
+          visible: userHasCapability(user, "website"),
+        },
+        {
+          id: "enquiries",
+          label: "Support Inbox",
+          icon: Inbox,
+          visible: userHasCapability(user, "enquiries"),
+        },
+        {
+          id: "reviews",
+          label: "Reviews",
+          icon: Star,
+          visible: userHasCapability(user, "reviews"),
+        },
+      ],
     },
     {
-      id: "website",
-      label: "Website & Campaigns",
-      icon: Globe,
-      visible: userHasCapability(user, "website") || userHasCapability(user, "coupons"),
+      title: "Communication & Team",
+      items: [
+        { id: "messages", label: "Team Chat", icon: MessageSquare, visible: true },
+        { id: "emails", label: "Send Email", icon: Mail, visible: true },
+        { id: "tasks", label: "Tasks", icon: ClipboardList, visible: true },
+        { id: "org", label: "Org Chart", icon: Network, visible: true },
+        {
+          id: "team",
+          label: "Team Directory",
+          icon: UserCog,
+          visible: isExecutive || userDept === "tech_support",
+        },
+        {
+          id: "logs",
+          label: "Activity Log",
+          icon: Shield,
+          visible: isExecutive,
+        },
+      ],
     },
     {
-      id: "analytics",
-      label: "Analytics & Finance",
-      icon: Activity,
-      visible:
-        userHasCapability(user, "analytics") ||
-        userHasCapability(user, "overview") ||
-        userHasCapability(user, "settings"),
+      title: "Account",
+      items: [
+        { id: "profile", label: "My Profile", icon: UserIcon, visible: true },
+        {
+          id: "settings",
+          label: "Store Settings",
+          icon: Settings,
+          visible: userHasCapability(user, "settings"),
+        },
+      ],
     },
   ];
-  const workNav = rawWorkNav.filter((i) => i.visible);
 
-  const teamNav: {
-    id: UnifiedTab;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }[] = [
-    { id: "comms", label: "Messages & Tasks", icon: MessageSquare },
-    { id: "team", label: "Team & Org Chart", icon: Network },
-  ];
-
-  const allNav = [...workNav, ...teamNav];
+  const visibleGroups = navGroups
+    .map((g) => ({ ...g, items: g.items.filter((i) => i.visible) }))
+    .filter((g) => g.items.length > 0);
+  const flatMobileNav = visibleGroups.flatMap((g) => g.items);
 
   const filteredOrders = orders.filter((o) => {
     if (orderStatusFilter && o.order_status !== orderStatusFilter) return false;
@@ -634,34 +716,27 @@ export function AdminDashboardClient({
   const canFinance = userHasCapability(user, "orders_finance");
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-charcoal">
-      {/* Single Clean Unified Header */}
+    <div className="min-h-screen bg-[#F6F5F1] text-charcoal">
+      {/* Clean Executive Header: Name & Designation Only (No Email Shown) */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-neutral-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
             <img
               src={settings?.logo_url || "/images/virsa-ghar-logo.png"}
               alt="VIRSA GHAR"
-              className="h-9 w-9 object-contain shrink-0"
+              className="h-9 w-9 object-contain"
             />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="editorial-heading text-lg font-semibold tracking-[0.08em] leading-none">
-                  VIRSA GHAR
-                </p>
-                <span
-                  className={`hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-medium ${deptMeta.badgeCls}`}
-                >
-                  {deptMeta.shortName}
-                </span>
-              </div>
-              <p className="text-[11px] text-neutral-500 mt-0.5 truncate">
-                {user.full_name} ({user.email})
+            <div>
+              <p className="editorial-heading text-lg font-semibold tracking-[0.1em] leading-none">
+                VIRSA GHAR
+              </p>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-neutral-400 mt-0.5">
+                Executive Portal
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs shrink-0">
+          <div className="flex items-center gap-2.5 text-xs">
             <button
               type="button"
               onClick={() => void loadAll()}
@@ -670,9 +745,26 @@ export function AdminDashboardClient({
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             </button>
+
+            <button
+              type="button"
+              onClick={() => setTab("profile")}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-neutral-200 bg-[#FAF8F4] hover:border-maroon transition-colors text-left"
+            >
+              <span className="w-6 h-6 rounded-lg bg-maroon text-ivory flex items-center justify-center text-[11px] font-semibold">
+                {user.full_name.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="leading-tight">
+                <span className="block font-semibold text-charcoal text-xs">
+                  {user.full_name}
+                </span>
+                <span className="block text-[10px] text-maroon font-medium">{designation}</span>
+              </span>
+            </button>
+
             <Link
               href="/"
-              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg border border-neutral-200 bg-white hover:border-charcoal transition-colors"
+              className="hidden sm:inline-flex items-center gap-1 px-3.5 py-2 rounded-lg border border-neutral-200 bg-white hover:border-charcoal transition-colors"
             >
               <span>Storefront</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -683,19 +775,19 @@ export function AdminDashboardClient({
                 await fetch("/api/auth/logout", { method: "POST" });
                 setUser(null);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-neutral-200 text-neutral-600 hover:text-maroon hover:border-maroon/40 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-200 text-neutral-600 hover:text-maroon hover:border-maroon/40 transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <span className="hidden md:inline">Sign Out</span>
             </button>
           </div>
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        {/* Mobile Navigation Pills */}
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Mobile Pill Navigation */}
         <nav className="flex lg:hidden gap-2 overflow-x-auto pb-4 mb-4 border-b border-neutral-200/80">
-          {allNav.map((item) => {
+          {flatMobileNav.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
             return (
@@ -716,72 +808,41 @@ export function AdminDashboardClient({
           })}
         </nav>
 
-        <div className="grid lg:grid-cols-12 gap-8 items-start">
-          {/* Unified Grouped Desktop Sidebar */}
-          <aside className="hidden lg:flex lg:col-span-3 flex-col gap-4 sticky top-24">
+        <div className="grid lg:grid-cols-12 gap-7 items-start">
+          {/* Systematic Multi-Section Desktop Sidebar */}
+          <aside className="hidden lg:block lg:col-span-3 xl:col-span-2 sticky top-24">
             <div className={`${cardCls} p-3 space-y-4`}>
-              <div className="space-y-1">
-                <p className="px-3 pb-1 text-[10px] uppercase tracking-[0.18em] text-neutral-400 font-semibold">
-                  Work
-                </p>
-                {workNav.map((item) => {
-                  const Icon = item.icon;
-                  const active = tab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setTab(item.id)}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
-                        active
-                          ? "bg-charcoal text-ivory shadow-xs"
-                          : "text-neutral-600 hover:bg-neutral-100/80 hover:text-charcoal"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="space-y-1 pt-2 border-t border-neutral-100">
-                <p className="px-3 pb-1 text-[10px] uppercase tracking-[0.18em] text-neutral-400 font-semibold">
-                  Team
-                </p>
-                {teamNav.map((item) => {
-                  const Icon = item.icon;
-                  const active = tab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setTab(item.id)}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
-                        active
-                          ? "bg-charcoal text-ivory shadow-xs"
-                          : "text-neutral-600 hover:bg-neutral-100/80 hover:text-charcoal"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className={`${cardCls} p-4 space-y-1 text-xs`}>
-              <p className="text-[10px] uppercase tracking-[0.18em] text-neutral-400 font-semibold">
-                Profile Scope
-              </p>
-              <p className="font-medium text-charcoal">{deptMeta.name}</p>
-              <p className="text-[11px] text-neutral-500 leading-relaxed">{deptMeta.summary}</p>
+              {visibleGroups.map((group) => (
+                <div key={group.title} className="space-y-0.5">
+                  <p className="px-2.5 pb-1 text-[10px] uppercase tracking-[0.18em] text-neutral-400 font-semibold">
+                    {group.title}
+                  </p>
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = tab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setTab(item.id)}
+                        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-all ${
+                          active
+                            ? "bg-charcoal text-ivory shadow-xs"
+                            : "text-neutral-600 hover:bg-[#FAF8F4] hover:text-charcoal"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           </aside>
 
-          {/* Unified Main Workspace Canvas */}
-          <main className="lg:col-span-9 space-y-6">
+          {/* Main Workspace Canvas */}
+          <main className="lg:col-span-9 xl:col-span-10 space-y-6">
             {statusBanner && (
               <div className="px-4 py-3 rounded-xl bg-white border border-maroon/30 text-xs text-maroon flex items-center justify-between shadow-xs">
                 <span className="flex items-center gap-2 font-medium">
@@ -798,16 +859,16 @@ export function AdminDashboardClient({
               </div>
             )}
 
-            {/* 1. UNIFIED OVERVIEW */}
+            {/* 1. OVERVIEW */}
             {tab === "overview" && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                      {deptMeta.portalLabel}
+                      {designation}
                     </p>
                     <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
-                      Namaste, {user.full_name}
+                      Executive Overview
                     </h1>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -831,164 +892,161 @@ export function AdminDashboardClient({
                 </div>
 
                 {overview && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                    {(isExecutive || userDept === "finance_accounts") && (
-                      <>
-                        <div className={`${cardCls} p-4 sm:p-5`}>
-                          <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
-                            Total Sales
-                          </p>
-                          <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums">
-                            ₹{overview.summary.total_sales.toLocaleString("en-IN")}
-                          </p>
-                        </div>
-                        <div className={`${cardCls} p-4 sm:p-5`}>
-                          <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
-                            Monthly Revenue
-                          </p>
-                          <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums text-maroon">
-                            ₹{overview.summary.monthly_revenue.toLocaleString("en-IN")}
-                          </p>
-                        </div>
-                      </>
-                    )}
-                    <div className={`${cardCls} p-4 sm:p-5`}>
-                      <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
-                        Total Orders
-                      </p>
-                      <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums">
-                        {overview.summary.total_orders}
-                      </p>
-                    </div>
-                    <div className={`${cardCls} p-4 sm:p-5`}>
-                      <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
-                        Pending Dispatch
-                      </p>
-                      <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums">
-                        {overview.summary.pending_orders}
-                      </p>
-                    </div>
-                    <div className={`${cardCls} p-4 sm:p-5`}>
-                      <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
-                        Low-Stock Sizes
-                      </p>
-                      <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums text-amber-700">
-                        {overview.lowStock.length}
-                      </p>
-                    </div>
-                    <div className={`${cardCls} p-4 sm:p-5`}>
-                      <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
-                        Open Team Tasks
-                      </p>
-                      <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums">
-                        {openTasks.length}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* Pinned Team Notices */}
-                  <div className={`${cardCls} p-6 space-y-3`}>
-                    <div className="flex items-center justify-between">
-                      <h2 className="editorial-heading text-2xl font-medium">
-                        Pinned Team Notices
-                      </h2>
-                      <button
-                        type="button"
-                        onClick={() => setTab("comms")}
-                        className="text-xs text-maroon hover:underline"
-                      >
-                        Open Messaging →
-                      </button>
-                    </div>
-                    {pinnedMessages.length === 0 ? (
-                      <p className="text-xs text-neutral-500">
-                        No pinned notices. Pin key messages inside Messages &amp; Tasks.
-                      </p>
-                    ) : (
-                      <div className="space-y-2.5">
-                        {pinnedMessages.map((m) => (
-                          <div
-                            key={m.id}
-                            className="p-3.5 rounded-xl bg-[#FAF8F4] border border-neutral-200/80 text-xs space-y-1"
-                          >
-                            <p className="font-semibold text-charcoal">
-                              {m.subject || m.sender_name}{" "}
-                              <span className="font-normal text-neutral-400">#{m.channel}</span>
+                  <>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                      {(isExecutive || userDept === "finance_accounts") && (
+                        <>
+                          <div className={`${cardCls} p-4 sm:p-5`}>
+                            <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+                              Total Sales
                             </p>
-                            <p className="text-neutral-600">{m.body}</p>
+                            <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums">
+                              ₹{overview.summary.total_sales.toLocaleString("en-IN")}
+                            </p>
                           </div>
-                        ))}
+                          <div className={`${cardCls} p-4 sm:p-5`}>
+                            <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+                              Monthly Revenue
+                            </p>
+                            <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums text-maroon">
+                              ₹{overview.summary.monthly_revenue.toLocaleString("en-IN")}
+                            </p>
+                          </div>
+                          <div className={`${cardCls} p-4 sm:p-5`}>
+                            <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+                              Avg Order Value
+                            </p>
+                            <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums">
+                              ₹
+                              {Math.round(overview.summary.avg_order_value).toLocaleString(
+                                "en-IN"
+                              )}
+                            </p>
+                          </div>
+                        </>
+                      )}
+                      <div className={`${cardCls} p-4 sm:p-5`}>
+                        <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+                          Total Orders
+                        </p>
+                        <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums">
+                          {overview.summary.total_orders}
+                        </p>
                       </div>
-                    )}
-                  </div>
-
-                  {/* Low-Stock Alerts OR Open Tasks */}
-                  <div className={`${cardCls} p-6 space-y-3`}>
-                    <div className="flex items-center justify-between">
-                      <h2 className="editorial-heading text-2xl font-medium">
-                        {userDept === "inventory_dispatch"
-                          ? "Low-Stock Variants"
-                          : "Open Tasks & Handoffs"}
-                      </h2>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setTab(userDept === "inventory_dispatch" ? "products" : "comms")
-                        }
-                        className="text-xs text-maroon hover:underline"
-                      >
-                        Manage →
-                      </button>
+                      <div className={`${cardCls} p-4 sm:p-5`}>
+                        <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+                          Today&apos;s Orders
+                        </p>
+                        <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums">
+                          {overview.summary.todays_orders}
+                        </p>
+                      </div>
+                      <div className={`${cardCls} p-4 sm:p-5`}>
+                        <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+                          Pending Dispatch
+                        </p>
+                        <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums">
+                          {overview.summary.pending_orders}
+                        </p>
+                      </div>
+                      <div className={`${cardCls} p-4 sm:p-5`}>
+                        <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+                          Delivered
+                        </p>
+                        <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums text-emerald-700">
+                          {overview.summary.delivered_orders}
+                        </p>
+                      </div>
+                      <div className={`${cardCls} p-4 sm:p-5`}>
+                        <p className="text-[10px] uppercase tracking-[0.16em] text-neutral-500">
+                          Low-Stock Variants
+                        </p>
+                        <p className="editorial-heading text-2xl sm:text-3xl font-medium pt-1.5 tabular-nums text-amber-700">
+                          {overview.lowStock.length}
+                        </p>
+                      </div>
                     </div>
-                    {userDept === "inventory_dispatch" && overview ? (
-                      <div className="divide-y divide-neutral-100 text-xs">
-                        {overview.lowStock.slice(0, 6).map((v) => (
-                          <div key={v.id} className="py-2 flex justify-between">
-                            <span>
-                              {v.product_name} ({v.colour_name} · Sz {v.size})
-                            </span>
-                            <strong className="text-maroon tabular-nums">
-                              {v.stock_quantity} left
-                            </strong>
-                          </div>
-                        ))}
-                      </div>
-                    ) : openTasks.length === 0 ? (
-                      <p className="text-xs text-neutral-500">All team tasks completed.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {openTasks.slice(0, 5).map((t) => (
-                          <div
-                            key={t.id}
-                            className="p-3 rounded-xl bg-[#FAF8F4] border border-neutral-200/80 text-xs flex items-center justify-between gap-2"
-                          >
-                            <div>
-                              <p className="font-medium text-charcoal">{t.title}</p>
-                              <p className="text-[11px] text-neutral-500">
-                                {DEPARTMENT_CONFIG[t.department]?.shortName} · {t.priority}
-                              </p>
+
+                    {(isExecutive || userDept === "finance_accounts") && (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div className={`${cardCls} p-6 space-y-4`}>
+                          <h2 className="editorial-heading text-2xl font-medium">
+                            14-Day Sales Activity
+                          </h2>
+                          {overview.dailySales.length === 0 ? (
+                            <p className="text-xs text-neutral-500 py-6">
+                              No confirmed order activity recorded in the last 14 days yet.
+                            </p>
+                          ) : (
+                            <div className="flex items-end gap-3 h-44 pt-6 border-b border-neutral-100 overflow-x-auto">
+                              {(() => {
+                                const maxRev = Math.max(
+                                  1,
+                                  ...overview.dailySales.map((d) => d.revenue)
+                                );
+                                return overview.dailySales.map((d) => (
+                                  <div
+                                    key={d.day}
+                                    className="flex flex-col items-center gap-1.5 min-w-[58px]"
+                                  >
+                                    <span className="text-[10px] text-neutral-500 tabular-nums">
+                                      ₹{d.revenue.toLocaleString("en-IN")}
+                                    </span>
+                                    <div
+                                      className="w-7 rounded-t-md bg-maroon/90 hover:bg-maroon transition-all"
+                                      style={{
+                                        height: `${Math.max(
+                                          12,
+                                          Math.round((d.revenue / maxRev) * 110)
+                                        )}px`,
+                                      }}
+                                    />
+                                    <span className="text-[10px] text-neutral-400">
+                                      {d.day.slice(5)}
+                                    </span>
+                                  </div>
+                                ));
+                              })()}
                             </div>
-                            <span className="px-2 py-0.5 rounded-full bg-white border border-neutral-200 text-[10px]">
-                              {t.status}
-                            </span>
+                          )}
+                        </div>
+
+                        <div className={`${cardCls} p-6 space-y-4`}>
+                          <h2 className="editorial-heading text-2xl font-medium">
+                            Revenue by Category
+                          </h2>
+                          <div className="divide-y divide-neutral-100 text-xs">
+                            {overview.revenueByCategory.map((c) => (
+                              <div
+                                key={c.category_name}
+                                className="flex items-center justify-between py-3"
+                              >
+                                <span className="text-neutral-700">{c.category_name}</span>
+                                <span className="tabular-nums">
+                                  <span className="text-neutral-400 mr-2">{c.units} pair(s)</span>
+                                  <strong>₹{c.revenue_inr.toLocaleString("en-IN")}</strong>
+                                </span>
+                              </div>
+                            ))}
                           </div>
-                        ))}
+                        </div>
                       </div>
                     )}
-                  </div>
-                </div>
+                  </>
+                )}
               </div>
             )}
 
-            {/* 2. ORDERS & DISPATCH */}
+            {/* 2. SITE ANALYTICS */}
+            {tab === "analytics" && <AdminAnalyticsTab />}
+
+            {/* 3. ORDERS & DISPATCH */}
             {tab === "orders" && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                      Fulfilment &amp; Settlement
+                      Fulfilment &amp; Payment Ledger
                     </p>
                     <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
                       Orders &amp; Dispatch ({filteredOrders.length})
@@ -1025,7 +1083,7 @@ export function AdminDashboardClient({
                     <ShoppingBag className="w-6 h-6 text-neutral-300 mx-auto" />
                     <p className="editorial-heading text-2xl text-charcoal">No Orders Found</p>
                     <p className="text-xs text-neutral-500">
-                      Orders placed on the storefront appear here automatically.
+                      Customer orders placed on the storefront appear here in real time.
                     </p>
                   </div>
                 ) : (
@@ -1142,16 +1200,16 @@ export function AdminDashboardClient({
               </div>
             )}
 
-            {/* 3. PRODUCTS & STOCK */}
+            {/* 4. PRODUCTS CATALOG */}
             {tab === "products" && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                      Catalogue &amp; Size Inventory
+                      Merchandising &amp; Pricing
                     </p>
                     <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
-                      Products &amp; Stock ({products.length})
+                      Products ({products.length})
                     </h1>
                   </div>
                   {canCreateProduct && (
@@ -1285,70 +1343,151 @@ export function AdminDashboardClient({
 
                 <div className="space-y-4">
                   {products.map((p) => (
-                    <div key={p.id} className={`${cardCls} p-5 space-y-4`}>
-                      <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
-                          <img
-                            src={p.images[0]?.url || "/images/demo/prod-maroon-phulkari.jpg"}
-                            alt={p.name}
-                            className="w-14 h-16 rounded-lg object-cover border border-neutral-200"
-                          />
-                          <div>
-                            <p className="editorial-heading text-2xl font-medium">{p.name}</p>
-                            <p className="text-xs text-neutral-500">
-                              SKU {p.sku} · ₹{p.selling_price_inr.toLocaleString("en-IN")} · Total
-                              Stock: <strong className="text-charcoal">{p.total_stock}</strong>
-                            </p>
-                          </div>
+                    <div
+                      key={p.id}
+                      className={`${cardCls} p-5 flex flex-wrap items-center justify-between gap-4`}
+                    >
+                      <div className="flex items-center gap-4">
+                        <img
+                          src={p.images[0]?.url || "/images/demo/prod-maroon-phulkari.jpg"}
+                          alt={p.name}
+                          className="w-14 h-16 rounded-lg object-cover border border-neutral-200"
+                        />
+                        <div>
+                          <p className="editorial-heading text-2xl font-medium">{p.name}</p>
+                          <p className="text-xs text-neutral-500">
+                            SKU {p.sku} · ₹{p.selling_price_inr.toLocaleString("en-IN")} · Total
+                            Stock: <strong className="text-charcoal">{p.total_stock}</strong>
+                          </p>
                         </div>
-
-                        {canCreateProduct && (
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await fetch(`/api/admin/products/${p.id}`, {
-                                  method: "PATCH",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({ is_available: !p.is_available }),
-                                });
-                                void loadAll();
-                              }}
-                              className={`px-3 py-1.5 rounded-full font-medium border transition-colors ${
-                                p.is_available
-                                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                                  : "border-neutral-200 bg-neutral-100 text-neutral-500"
-                              }`}
-                            >
-                              {p.is_available ? "Active" : "Archived"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await fetch(`/api/admin/products/${p.id}`, {
-                                  method: "PATCH",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({ is_bestseller: !p.is_bestseller }),
-                                });
-                                void loadAll();
-                              }}
-                              className={`px-3 py-1.5 rounded-full font-medium border transition-colors ${
-                                p.is_bestseller
-                                  ? "border-gold/50 bg-amber-50 text-amber-900"
-                                  : "border-neutral-200 bg-white text-neutral-600"
-                              }`}
-                            >
-                              {p.is_bestseller ? "★ Bestseller" : "Set Bestseller"}
-                            </button>
-                          </div>
-                        )}
                       </div>
 
-                      <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 pt-3 border-t border-neutral-100">
+                      {canCreateProduct && (
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(`/api/admin/products/${p.id}`, {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ is_available: !p.is_available }),
+                              });
+                              void loadAll();
+                            }}
+                            className={`px-3 py-1.5 rounded-full font-medium border transition-colors ${
+                              p.is_available
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                : "border-neutral-200 bg-neutral-100 text-neutral-500"
+                            }`}
+                          >
+                            {p.is_available ? "Active" : "Archived"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(`/api/admin/products/${p.id}`, {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ is_bestseller: !p.is_bestseller }),
+                              });
+                              void loadAll();
+                            }}
+                            className={`px-3 py-1.5 rounded-full font-medium border transition-colors ${
+                              p.is_bestseller
+                                ? "border-gold/50 bg-amber-50 text-amber-900"
+                                : "border-neutral-200 bg-white text-neutral-600"
+                            }`}
+                          >
+                            {p.is_bestseller ? "★ Bestseller" : "Set Bestseller"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(`/api/admin/products/${p.id}`, {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ is_new_arrival: !p.is_new_arrival }),
+                              });
+                              void loadAll();
+                            }}
+                            className={`px-3 py-1.5 rounded-full font-medium border transition-colors ${
+                              p.is_new_arrival
+                                ? "border-maroon/40 bg-maroon/10 text-maroon"
+                                : "border-neutral-200 bg-white text-neutral-600"
+                            }`}
+                          >
+                            {p.is_new_arrival ? "New Arrival" : "Set New"}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 5. DEDICATED INVENTORY PAGE */}
+            {tab === "inventory" && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+                      Warehouse &amp; Size Control
+                    </p>
+                    <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
+                      Inventory
+                    </h1>
+                  </div>
+                  {userHasCapability(user, "export_inventory") && (
+                    <a
+                      href="/api/admin/export?type=inventory"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-neutral-200 text-xs font-medium hover:border-charcoal"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Inventory CSV
+                    </a>
+                  )}
+                </div>
+
+                {overview && overview.lowStock.length > 0 && (
+                  <div className={`${cardCls} p-5 border-amber-200/80 bg-amber-50/40 space-y-3`}>
+                    <p className="text-xs font-semibold text-amber-900 flex items-center gap-1.5">
+                      <AlertTriangle className="w-4 h-4 text-amber-700" />
+                      Low-Stock Alerts ({overview.lowStock.length} sizes at or below threshold)
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {overview.lowStock.map((v) => (
+                        <span
+                          key={v.id}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-[11px] text-charcoal"
+                        >
+                          {v.product_name} · Sz {v.size}:{" "}
+                          <strong className="text-maroon">{v.stock_quantity}</strong>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-4">
+                  {products.map((p) => (
+                    <div key={p.id} className={`${cardCls} p-5 space-y-3`}>
+                      <div className="flex items-center justify-between text-xs">
+                        <p className="font-semibold text-sm text-charcoal">
+                          {p.name} <span className="text-neutral-400">({p.sku})</span>
+                        </p>
+                        <span className="tabular-nums text-neutral-500">
+                          Total Stock: <strong className="text-charcoal">{p.total_stock}</strong>
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
                         {p.variants.map((v) => (
                           <div
                             key={v.id}
-                            className="rounded-lg bg-[#FAF8F4] border border-neutral-200/80 p-2 text-xs"
+                            className={`rounded-lg border p-2 text-xs ${
+                              v.stock_quantity <= v.low_stock_threshold
+                                ? "bg-amber-50 border-amber-300"
+                                : "bg-[#FAF8F4] border-neutral-200/80"
+                            }`}
                           >
                             <span className="block text-[10px] text-neutral-500">
                               Size {v.size}
@@ -1371,256 +1510,112 @@ export function AdminDashboardClient({
                     </div>
                   ))}
                 </div>
+
+                {backInStock.length > 0 && (
+                  <div className={`${cardCls} p-6 space-y-3`}>
+                    <h2 className="text-sm font-semibold">
+                      Back-in-Stock Customer Requests ({backInStock.length})
+                    </h2>
+                    <div className="divide-y divide-neutral-100 text-xs">
+                      {backInStock.map((req) => (
+                        <div key={req.id} className="py-2 flex justify-between">
+                          <span>
+                            <strong>{req.email}</strong> requested{" "}
+                            {req.product_name} (Size {req.size})
+                          </span>
+                          <span className="text-neutral-400 tabular-nums">
+                            {req.created_at.slice(0, 10)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* 4. CUSTOMERS & SUPPORT */}
+            {/* 6. DEDICATED CUSTOMERS DIRECTORY */}
             {tab === "customers" && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                      Shopper Directory &amp; Care
+                      Registered Shoppers
                     </p>
                     <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
-                      Customers &amp; Support
+                      Customers ({filteredCustomers.length})
                     </h1>
                   </div>
-                  <div className="inline-flex bg-white border border-neutral-200 rounded-xl p-1 gap-1">
-                    {userHasCapability(user, "customers") && (
-                      <button
-                        type="button"
-                        onClick={() => setCustomerSub("directory")}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                          customerSub === "directory"
-                            ? "bg-charcoal text-ivory"
-                            : "text-neutral-600"
-                        }`}
-                      >
-                        Customers ({customers.length})
-                      </button>
-                    )}
-                    {userHasCapability(user, "enquiries") && (
-                      <button
-                        type="button"
-                        onClick={() => setCustomerSub("enquiries")}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                          customerSub === "enquiries"
-                            ? "bg-charcoal text-ivory"
-                            : "text-neutral-600"
-                        }`}
-                      >
-                        Inbox ({enquiries.length})
-                      </button>
-                    )}
-                    {userHasCapability(user, "reviews") && (
-                      <button
-                        type="button"
-                        onClick={() => setCustomerSub("reviews")}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                          customerSub === "reviews"
-                            ? "bg-charcoal text-ivory"
-                            : "text-neutral-600"
-                        }`}
-                      >
-                        Reviews ({reviews.length})
-                      </button>
-                    )}
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="search"
+                      placeholder="Search customers..."
+                      value={customerSearch}
+                      onChange={(e) => setCustomerSearch(e.target.value)}
+                      className={`${inputCls} pl-8`}
+                    />
                   </div>
                 </div>
 
-                {customerSub === "directory" && userHasCapability(user, "customers") && (
-                  <div className="space-y-4">
-                    <div className="relative max-w-xs">
-                      <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="search"
-                        placeholder="Search customers..."
-                        value={customerSearch}
-                        onChange={(e) => setCustomerSearch(e.target.value)}
-                        className={`${inputCls} pl-8`}
-                      />
-                    </div>
-                    <div className={`${cardCls} overflow-hidden`}>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-xs text-left">
-                          <thead className="border-b border-neutral-100 bg-neutral-50/70 text-[10px] uppercase tracking-wider text-neutral-500">
-                            <tr>
-                              <th className="p-4">Customer</th>
-                              <th className="p-4">Contact</th>
-                              <th className="p-4">Orders</th>
-                              <th className="p-4">Total Spent</th>
-                              <th className="p-4">Status</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-neutral-100">
-                            {filteredCustomers.map((c) => (
-                              <tr key={c.id} className="hover:bg-neutral-50/60">
-                                <td className="p-4 font-medium">{c.full_name}</td>
-                                <td className="p-4 text-neutral-600">
-                                  {c.email}
-                                  {c.phone ? ` · ${c.phone}` : ""}
-                                </td>
-                                <td className="p-4 tabular-nums">{c.total_orders}</td>
-                                <td className="p-4 font-semibold tabular-nums">
-                                  ₹{c.total_spent_inr.toLocaleString("en-IN")}
-                                </td>
-                                <td className="p-4">
-                                  <span
-                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium ${
-                                      c.is_active
-                                        ? "bg-emerald-50 text-emerald-700"
-                                        : "bg-neutral-100 text-neutral-500"
-                                    }`}
-                                  >
-                                    {c.is_active ? "Active" : "Disabled"}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {customerSub === "enquiries" && userHasCapability(user, "enquiries") && (
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-xs text-neutral-500">
-                      <span>Customer Messages</span>
-                      <span>
-                        Newsletter Subscribers:{" "}
-                        <strong className="text-charcoal">{subscribersCount}</strong>
-                      </span>
-                    </div>
-                    {enquiries.length === 0 ? (
-                      <div className={`${cardCls} p-6 text-xs text-neutral-500`}>
-                        No contact enquiries yet.
-                      </div>
-                    ) : (
-                      enquiries.map((enq) => (
-                        <div key={enq.id} className={`${cardCls} p-4 space-y-2 text-xs`}>
-                          <div className="flex justify-between items-center gap-2">
-                            <strong>
-                              {enq.name} ({enq.email})
-                            </strong>
-                            <select
-                              value={enq.status}
-                              onChange={async (e) => {
-                                await fetch("/api/admin/enquiries", {
-                                  method: "PATCH",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({ id: enq.id, status: e.target.value }),
-                                });
-                                void loadAll();
-                              }}
-                              className="px-2.5 py-1 rounded-md bg-[#FAF8F4] border border-neutral-200"
-                            >
-                              <option value="new">New</option>
-                              <option value="in_progress">In Progress</option>
-                              <option value="resolved">Resolved</option>
-                            </select>
-                          </div>
-                          <p className="font-medium text-charcoal">{enq.subject}</p>
-                          <p className="text-neutral-600">{enq.message}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-
-                {customerSub === "reviews" && userHasCapability(user, "reviews") && (
-                  <div className="space-y-3">
-                    {reviews.length === 0 ? (
-                      <div className={`${cardCls} p-6 text-xs text-neutral-500`}>
-                        No customer reviews submitted yet.
-                      </div>
-                    ) : (
-                      reviews.map((r) => (
-                        <div key={r.id} className={`${cardCls} p-4 space-y-2 text-xs`}>
-                          <div className="flex justify-between">
-                            <strong>
-                              {r.customer_name} · {r.product_name} ({r.rating}/5)
-                            </strong>
-                            <span className="uppercase text-maroon font-medium">{r.status}</span>
-                          </div>
-                          <p className="text-neutral-700">{r.review_text}</p>
-                          <div className="flex gap-2 pt-1">
-                            {["approved", "rejected", "hidden"].map((st) => (
-                              <button
-                                key={st}
-                                type="button"
-                                onClick={async () => {
-                                  await fetch("/api/admin/reviews", {
-                                    method: "PATCH",
-                                    headers: { "Content-Type": "application/json" },
-                                    body: JSON.stringify({ id: r.id, status: st }),
-                                  });
-                                  void loadAll();
-                                }}
-                                className="px-2.5 py-1 rounded-md border border-neutral-200 hover:border-maroon uppercase text-[10px] font-medium"
+                <div className={`${cardCls} overflow-hidden`}>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="border-b border-neutral-100 bg-neutral-50/70 text-[10px] uppercase tracking-wider text-neutral-500">
+                        <tr>
+                          <th className="p-4">Customer</th>
+                          <th className="p-4">Contact</th>
+                          <th className="p-4">Orders</th>
+                          <th className="p-4">Total Spent</th>
+                          <th className="p-4">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-neutral-100">
+                        {filteredCustomers.map((c) => (
+                          <tr key={c.id} className="hover:bg-neutral-50/60">
+                            <td className="p-4 font-medium">{c.full_name}</td>
+                            <td className="p-4 text-neutral-600">
+                              {c.email}
+                              {c.phone ? ` · ${c.phone}` : ""}
+                            </td>
+                            <td className="p-4 tabular-nums">{c.total_orders}</td>
+                            <td className="p-4 font-semibold tabular-nums">
+                              ₹{c.total_spent_inr.toLocaleString("en-IN")}
+                            </td>
+                            <td className="p-4">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium ${
+                                  c.is_active
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : "bg-neutral-100 text-neutral-500"
+                                }`}
                               >
-                                {st}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      ))
-                    )}
+                                {c.is_active ? "Active" : "Disabled"}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                )}
+                </div>
               </div>
             )}
 
-            {/* 5. WEBSITE & CAMPAIGNS */}
-            {tab === "website" && (
+            {/* 7. DEDICATED COUPONS PAGE */}
+            {tab === "coupons" && (
               <div className="space-y-6">
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                  <div>
-                    <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                      Storefront &amp; Promotions
-                    </p>
-                    <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
-                      Website &amp; Campaigns
-                    </h1>
-                  </div>
-                  <div className="inline-flex bg-white border border-neutral-200 rounded-xl p-1 gap-1">
-                    {userHasCapability(user, "website") && (
-                      <button
-                        type="button"
-                        onClick={() => setWebsiteSub("editor")}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                          websiteSub === "editor"
-                            ? "bg-charcoal text-ivory"
-                            : "text-neutral-600"
-                        }`}
-                      >
-                        Website Content
-                      </button>
-                    )}
-                    {userHasCapability(user, "coupons") && (
-                      <button
-                        type="button"
-                        onClick={() => setWebsiteSub("coupons")}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                          websiteSub === "coupons"
-                            ? "bg-charcoal text-ivory"
-                            : "text-neutral-600"
-                        }`}
-                      >
-                        Coupons ({coupons.length})
-                      </button>
-                    )}
-                  </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+                    Promotions
+                  </p>
+                  <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
+                    Coupons ({coupons.length})
+                  </h1>
                 </div>
 
-                {websiteSub === "editor" && userHasCapability(user, "website") && (
-                  <AdminWebsiteClient initialUser={user} embedded />
-                )}
-
-                {websiteSub === "coupons" && userHasCapability(user, "coupons") && (
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {(isExecutive || userDept === "brand_marketing") && (
                     <form
                       onSubmit={async (e) => {
                         e.preventDefault();
@@ -1692,23 +1687,31 @@ export function AdminDashboardClient({
                         Create Coupon
                       </button>
                     </form>
+                  )}
 
-                    <div className="lg:col-span-7 space-y-3">
-                      {coupons.map((c) => (
-                        <div
-                          key={c.id}
-                          className={`${cardCls} p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-xs`}
-                        >
-                          <div>
-                            <p className="font-semibold text-sm tracking-wide">{c.code}</p>
-                            <p className="text-neutral-600">{c.description}</p>
-                            <p className="text-neutral-400 pt-1">
-                              {c.discount_type === "percentage"
-                                ? `${c.discount_value}% off`
-                                : `₹${c.discount_value} off`}{" "}
-                              · Min ₹{c.min_order_inr} · Used {c.used_count} times
-                            </p>
-                          </div>
+                  <div
+                    className={
+                      isExecutive || userDept === "brand_marketing"
+                        ? "lg:col-span-7 space-y-3"
+                        : "lg:col-span-12 space-y-3"
+                    }
+                  >
+                    {coupons.map((c) => (
+                      <div
+                        key={c.id}
+                        className={`${cardCls} p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-xs`}
+                      >
+                        <div>
+                          <p className="font-semibold text-sm tracking-wide">{c.code}</p>
+                          <p className="text-neutral-600">{c.description}</p>
+                          <p className="text-neutral-400 pt-1">
+                            {c.discount_type === "percentage"
+                              ? `${c.discount_value}% off`
+                              : `₹${c.discount_value} off`}{" "}
+                            · Min ₹{c.min_order_inr} · Used {c.used_count} times
+                          </p>
+                        </div>
+                        {(isExecutive || userDept === "brand_marketing") && (
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
@@ -1742,310 +1745,354 @@ export function AdminDashboardClient({
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                )}
+                </div>
               </div>
             )}
 
-            {/* 6. ANALYTICS & FINANCE */}
-            {tab === "analytics" && (
+            {/* 8. DEDICATED WEBSITE CONTENT PAGE */}
+            {tab === "website" && (
+              <div className="space-y-6">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+                    Storefront Copy &amp; Visuals
+                  </p>
+                  <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
+                    Website Content
+                  </h1>
+                </div>
+                <AdminWebsiteClient initialUser={user} embedded />
+              </div>
+            )}
+
+            {/* 9. DEDICATED SUPPORT INBOX */}
+            {tab === "enquiries" && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                      Intelligence, Revenue &amp; Configuration
+                      Customer Enquiries &amp; Subscribers
                     </p>
                     <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
-                      Analytics &amp; Finance
+                      Support Inbox ({enquiries.length})
                     </h1>
                   </div>
-                  <div className="inline-flex bg-white border border-neutral-200 rounded-xl p-1 gap-1">
-                    {userHasCapability(user, "analytics") && (
-                      <button
-                        type="button"
-                        onClick={() => setAnalyticsSub("behavior")}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                          analyticsSub === "behavior"
-                            ? "bg-charcoal text-ivory"
-                            : "text-neutral-600"
-                        }`}
-                      >
-                        Site Analytics
-                      </button>
-                    )}
-                    {(isExecutive || userHasCapability(user, "overview")) && (
-                      <button
-                        type="button"
-                        onClick={() => setAnalyticsSub("revenue")}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                          analyticsSub === "revenue"
-                            ? "bg-charcoal text-ivory"
-                            : "text-neutral-600"
-                        }`}
-                      >
-                        Sales &amp; Categories
-                      </button>
-                    )}
-                    {userHasCapability(user, "settings") && (
-                      <button
-                        type="button"
-                        onClick={() => setAnalyticsSub("settings")}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                          analyticsSub === "settings"
-                            ? "bg-charcoal text-ivory"
-                            : "text-neutral-600"
-                        }`}
-                      >
-                        Store &amp; GST Settings
-                      </button>
-                    )}
-                  </div>
+                  <span className="text-xs text-neutral-500">
+                    Newsletter Subscribers:{" "}
+                    <strong className="text-charcoal">{subscribersCount}</strong>
+                  </span>
                 </div>
 
-                {analyticsSub === "behavior" && userHasCapability(user, "analytics") && (
-                  <AdminAnalyticsTab />
-                )}
-
-                {analyticsSub === "revenue" && overview && (
-                  <div className="space-y-6">
-                    <div className={`${cardCls} p-6 space-y-4`}>
-                      <h2 className="editorial-heading text-2xl font-medium">
-                        14-Day Sales Activity
-                      </h2>
-                      {overview.dailySales.length === 0 ? (
-                        <p className="text-xs text-neutral-500 py-6">
-                          No confirmed order activity recorded in the last 14 days yet.
-                        </p>
-                      ) : (
-                        <div className="flex items-end gap-3 h-44 pt-6 border-b border-neutral-100 overflow-x-auto">
-                          {(() => {
-                            const maxRev = Math.max(
-                              1,
-                              ...overview.dailySales.map((d) => d.revenue)
-                            );
-                            return overview.dailySales.map((d) => (
-                              <div
-                                key={d.day}
-                                className="flex flex-col items-center gap-1.5 min-w-[58px]"
-                              >
-                                <span className="text-[10px] text-neutral-500 tabular-nums">
-                                  ₹{d.revenue.toLocaleString("en-IN")}
-                                </span>
-                                <div
-                                  className="w-7 rounded-t-md bg-maroon/90 hover:bg-maroon transition-all"
-                                  style={{
-                                    height: `${Math.max(12, Math.round((d.revenue / maxRev) * 110))}px`,
-                                  }}
-                                />
-                                <span className="text-[10px] text-neutral-400">
-                                  {d.day.slice(5)}
-                                </span>
-                              </div>
-                            ));
-                          })()}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className={`${cardCls} p-6 space-y-4`}>
-                      <h2 className="editorial-heading text-2xl font-medium">
-                        Revenue by Category
-                      </h2>
-                      <div className="divide-y divide-neutral-100 text-xs">
-                        {overview.revenueByCategory.map((c) => (
-                          <div
-                            key={c.category_name}
-                            className="flex items-center justify-between py-3"
+                {enquiries.length === 0 ? (
+                  <div className={`${cardCls} p-8 text-center text-xs text-neutral-500`}>
+                    No contact enquiries submitted yet.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {enquiries.map((enq) => (
+                      <div key={enq.id} className={`${cardCls} p-5 space-y-2 text-xs`}>
+                        <div className="flex justify-between items-center gap-2">
+                          <strong>
+                            {enq.name} ({enq.email})
+                          </strong>
+                          <select
+                            value={enq.status}
+                            onChange={async (e) => {
+                              await fetch("/api/admin/enquiries", {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ id: enq.id, status: e.target.value }),
+                              });
+                              void loadAll();
+                            }}
+                            className="px-2.5 py-1 rounded-md bg-[#FAF8F4] border border-neutral-200"
                           >
-                            <span className="text-neutral-700">{c.category_name}</span>
-                            <span className="tabular-nums">
-                              <span className="text-neutral-400 mr-2">{c.units} pair(s)</span>
-                              <strong>₹{c.revenue_inr.toLocaleString("en-IN")}</strong>
-                            </span>
-                          </div>
-                        ))}
+                            <option value="new">New</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="resolved">Resolved</option>
+                          </select>
+                        </div>
+                        <p className="font-medium text-charcoal">{enq.subject}</p>
+                        <p className="text-neutral-600">{enq.message}</p>
                       </div>
-                    </div>
+                    ))}
                   </div>
                 )}
-
-                {analyticsSub === "settings" &&
-                  settings &&
-                  userHasCapability(user, "settings") && (
-                    <form onSubmit={handleSaveSettings} className="space-y-6">
-                      <div className="flex justify-end">
-                        <button
-                          type="submit"
-                          disabled={savingSettings}
-                          className="px-6 py-2.5 rounded-lg bg-maroon text-ivory text-xs uppercase tracking-[0.18em] font-medium hover:bg-maroon-dark transition-colors disabled:opacity-60"
-                        >
-                          {savingSettings ? "Saving..." : "Save Store Settings"}
-                        </button>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-                        <div className={`${cardCls} p-6 space-y-3.5`}>
-                          <h2 className="editorial-heading text-2xl font-medium">
-                            Brand &amp; Tax Info
-                          </h2>
-                          <label className="block">
-                            <span className="block pb-1 text-neutral-600">Support Email</span>
-                            <input
-                              value={settings.support_email}
-                              onChange={(e) =>
-                                setSettings({ ...settings, support_email: e.target.value })
-                              }
-                              className={inputCls}
-                            />
-                          </label>
-                          <div className="grid grid-cols-2 gap-3">
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">WhatsApp Number</span>
-                              <input
-                                value={settings.whatsapp_number}
-                                onChange={(e) =>
-                                  setSettings({ ...settings, whatsapp_number: e.target.value })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">GSTIN Number</span>
-                              <input
-                                value={settings.gst_number}
-                                onChange={(e) =>
-                                  setSettings({ ...settings, gst_number: e.target.value })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                          </div>
-                          <label className="block">
-                            <span className="block pb-1 text-neutral-600">Business Address</span>
-                            <input
-                              value={settings.business_address}
-                              onChange={(e) =>
-                                setSettings({ ...settings, business_address: e.target.value })
-                              }
-                              className={inputCls}
-                            />
-                          </label>
-                        </div>
-
-                        <div className={`${cardCls} p-6 space-y-3.5`}>
-                          <h2 className="editorial-heading text-2xl font-medium">
-                            Shipping, COD &amp; Returns
-                          </h2>
-                          <div className="grid grid-cols-2 gap-3">
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">
-                                Standard Shipping (₹)
-                              </span>
-                              <input
-                                type="number"
-                                value={settings.standard_shipping_inr}
-                                onChange={(e) =>
-                                  setSettings({
-                                    ...settings,
-                                    standard_shipping_inr: Number(e.target.value),
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">
-                                Free Shipping Min (₹)
-                              </span>
-                              <input
-                                type="number"
-                                value={settings.free_shipping_threshold_inr ?? ""}
-                                onChange={(e) =>
-                                  setSettings({
-                                    ...settings,
-                                    free_shipping_threshold_inr: e.target.value
-                                      ? Number(e.target.value)
-                                      : null,
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                          </div>
-                          <div className="grid grid-cols-2 gap-3">
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">COD Fee (₹)</span>
-                              <input
-                                type="number"
-                                value={settings.cod_fee_inr}
-                                onChange={(e) =>
-                                  setSettings({
-                                    ...settings,
-                                    cod_fee_inr: Number(e.target.value),
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                            <label className="block">
-                              <span className="block pb-1 text-neutral-600">
-                                Return Window (Days)
-                              </span>
-                              <input
-                                type="number"
-                                value={settings.return_window_days}
-                                onChange={(e) =>
-                                  setSettings({
-                                    ...settings,
-                                    return_window_days: Number(e.target.value),
-                                  })
-                                }
-                                className={inputCls}
-                              />
-                            </label>
-                          </div>
-                          <div className="flex flex-wrap gap-4 pt-1">
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={settings.cod_enabled}
-                                onChange={(e) =>
-                                  setSettings({ ...settings, cod_enabled: e.target.checked })
-                                }
-                                className="accent-maroon"
-                              />
-                              <span>Enable Cash on Delivery</span>
-                            </label>
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={settings.show_gst_details}
-                                onChange={(e) =>
-                                  setSettings({ ...settings, show_gst_details: e.target.checked })
-                                }
-                                className="accent-maroon"
-                              />
-                              <span>Show GSTIN on site</span>
-                            </label>
-                          </div>
-                        </div>
-                      </div>
-                    </form>
-                  )}
               </div>
             )}
 
-            {/* 7. MESSAGES & TASKS */}
-            {tab === "comms" && (
-              <AdminTeamHub user={user} mode="comms" onStatusBanner={setStatusBanner} />
+            {/* 10. DEDICATED REVIEWS PAGE */}
+            {tab === "reviews" && (
+              <div className="space-y-6">
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+                    Verified Feedback
+                  </p>
+                  <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
+                    Reviews ({reviews.length})
+                  </h1>
+                </div>
+
+                {reviews.length === 0 ? (
+                  <div className={`${cardCls} p-8 text-center text-xs text-neutral-500`}>
+                    No customer reviews submitted yet.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {reviews.map((r) => (
+                      <div key={r.id} className={`${cardCls} p-5 space-y-2 text-xs`}>
+                        <div className="flex justify-between">
+                          <strong>
+                            {r.customer_name} · {r.product_name} ({r.rating}/5)
+                          </strong>
+                          <span className="uppercase text-maroon font-medium">{r.status}</span>
+                        </div>
+                        <p className="text-neutral-700">{r.review_text}</p>
+                        <div className="flex gap-2 pt-1">
+                          {["approved", "rejected", "hidden"].map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              onClick={async () => {
+                                await fetch("/api/admin/reviews", {
+                                  method: "PATCH",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ id: r.id, status: st }),
+                                });
+                                void loadAll();
+                              }}
+                              className="px-2.5 py-1 rounded-md border border-neutral-200 hover:border-maroon uppercase text-[10px] font-medium"
+                            >
+                              {st}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
 
-            {/* 8. TEAM & ORG CHART */}
+            {/* 11. TEAM CHAT PORTAL */}
+            {tab === "messages" && (
+              <AdminMessagesView user={user} onStatusBanner={setStatusBanner} />
+            )}
+
+            {/* 12. DIRECT EMAIL SYSTEM */}
+            {tab === "emails" && <AdminEmailsView onStatusBanner={setStatusBanner} />}
+
+            {/* 13. TASKS PAGE */}
+            {tab === "tasks" && <AdminTasksView onStatusBanner={setStatusBanner} />}
+
+            {/* 14. CLEAN ORG CHART TREE */}
+            {tab === "org" && <AdminOrgChartView />}
+
+            {/* 15. TEAM DIRECTORY */}
             {tab === "team" && (
-              <AdminTeamHub user={user} mode="team" onStatusBanner={setStatusBanner} />
+              <AdminTeamDirectoryView user={user} onStatusBanner={setStatusBanner} />
+            )}
+
+            {/* 16. ACTIVITY LOG */}
+            {tab === "logs" && <AdminActivityLogView />}
+
+            {/* 17. MY PROFILE */}
+            {tab === "profile" && (
+              <AdminProfileView
+                onProfileUpdated={(patch) =>
+                  setUser((prev) => (prev ? { ...prev, ...patch } : prev))
+                }
+                onStatusBanner={setStatusBanner}
+              />
+            )}
+
+            {/* 18. STORE SETTINGS */}
+            {tab === "settings" && settings && (
+              <form onSubmit={handleSaveSettings} className="space-y-6">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+                      Operations &amp; Policy Rules
+                    </p>
+                    <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
+                      Store Settings
+                    </h1>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={savingSettings}
+                    className="px-6 py-2.5 rounded-lg bg-maroon text-ivory text-xs uppercase tracking-[0.18em] font-medium hover:bg-maroon-dark transition-colors disabled:opacity-60"
+                  >
+                    {savingSettings ? "Saving..." : "Save Settings"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+                  <div className={`${cardCls} p-6 space-y-3.5`}>
+                    <h2 className="editorial-heading text-2xl font-medium">Brand &amp; Contact</h2>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="block">
+                        <span className="block pb-1 text-neutral-600">Brand Name</span>
+                        <input
+                          value={settings.brand_name}
+                          onChange={(e) =>
+                            setSettings({ ...settings, brand_name: e.target.value })
+                          }
+                          className={inputCls}
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="block pb-1 text-neutral-600">Punjabi Name</span>
+                        <input
+                          value={settings.brand_name_punjabi}
+                          onChange={(e) =>
+                            setSettings({ ...settings, brand_name_punjabi: e.target.value })
+                          }
+                          className={inputCls}
+                        />
+                      </label>
+                    </div>
+                    <label className="block">
+                      <span className="block pb-1 text-neutral-600">Support Email</span>
+                      <input
+                        value={settings.support_email}
+                        onChange={(e) =>
+                          setSettings({ ...settings, support_email: e.target.value })
+                        }
+                        className={inputCls}
+                      />
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="block">
+                        <span className="block pb-1 text-neutral-600">WhatsApp Number</span>
+                        <input
+                          value={settings.whatsapp_number}
+                          onChange={(e) =>
+                            setSettings({ ...settings, whatsapp_number: e.target.value })
+                          }
+                          className={inputCls}
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="block pb-1 text-neutral-600">GSTIN Number</span>
+                        <input
+                          value={settings.gst_number}
+                          onChange={(e) =>
+                            setSettings({ ...settings, gst_number: e.target.value })
+                          }
+                          className={inputCls}
+                        />
+                      </label>
+                    </div>
+                    <label className="block">
+                      <span className="block pb-1 text-neutral-600">Business Address</span>
+                      <input
+                        value={settings.business_address}
+                        onChange={(e) =>
+                          setSettings({ ...settings, business_address: e.target.value })
+                        }
+                        className={inputCls}
+                      />
+                    </label>
+                  </div>
+
+                  <div className={`${cardCls} p-6 space-y-3.5`}>
+                    <h2 className="editorial-heading text-2xl font-medium">
+                      Shipping, COD &amp; Returns
+                    </h2>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="block">
+                        <span className="block pb-1 text-neutral-600">
+                          Standard Shipping (₹)
+                        </span>
+                        <input
+                          type="number"
+                          value={settings.standard_shipping_inr}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              standard_shipping_inr: Number(e.target.value),
+                            })
+                          }
+                          className={inputCls}
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="block pb-1 text-neutral-600">
+                          Free Shipping Min (₹)
+                        </span>
+                        <input
+                          type="number"
+                          value={settings.free_shipping_threshold_inr ?? ""}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              free_shipping_threshold_inr: e.target.value
+                                ? Number(e.target.value)
+                                : null,
+                            })
+                          }
+                          className={inputCls}
+                        />
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="block">
+                        <span className="block pb-1 text-neutral-600">COD Fee (₹)</span>
+                        <input
+                          type="number"
+                          value={settings.cod_fee_inr}
+                          onChange={(e) =>
+                            setSettings({ ...settings, cod_fee_inr: Number(e.target.value) })
+                          }
+                          className={inputCls}
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="block pb-1 text-neutral-600">Return Window (Days)</span>
+                        <input
+                          type="number"
+                          value={settings.return_window_days}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              return_window_days: Number(e.target.value),
+                            })
+                          }
+                          className={inputCls}
+                        />
+                      </label>
+                    </div>
+                    <div className="flex flex-wrap gap-4 pt-1">
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={settings.cod_enabled}
+                          onChange={(e) =>
+                            setSettings({ ...settings, cod_enabled: e.target.checked })
+                          }
+                          className="accent-maroon"
+                        />
+                        <span>Enable Cash on Delivery</span>
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={settings.show_gst_details}
+                          onChange={(e) =>
+                            setSettings({ ...settings, show_gst_details: e.target.checked })
+                          }
+                          className="accent-maroon"
+                        />
+                        <span>Show GSTIN on site</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </form>
             )}
           </main>
         </div>

@@ -97,3 +97,26 @@ export async function PATCH(req: Request) {
     return adminErrorResponse(err);
   }
 }
+
+export async function DELETE(req: Request) {
+  try {
+    const user = await requireStaff();
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get("id");
+    if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });
+
+    const db = await ensurePortalSchema();
+    const msg = await db.queryOne<{ sender_user_id: string }>(
+      "SELECT sender_user_id FROM team_messages WHERE id = ?",
+      [id]
+    );
+    if (!msg) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (user.role !== "admin" && msg.sender_user_id !== user.id) {
+      return NextResponse.json({ error: "Cannot delete another member's message" }, { status: 403 });
+    }
+    await db.execute("DELETE FROM team_messages WHERE id = ?", [id]);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return adminErrorResponse(err);
+  }
+}

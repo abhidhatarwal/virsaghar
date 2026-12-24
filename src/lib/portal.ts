@@ -82,6 +82,25 @@ export async function ensurePortalSchema(db?: DbClient): Promise<DbClient> {
       await client.execute(
         `CREATE INDEX IF NOT EXISTS idx_staff_logs_created ON staff_activity_logs(created_at)`
       );
+
+      await client.execute(`
+        CREATE TABLE IF NOT EXISTS sent_emails (
+          id TEXT PRIMARY KEY,
+          sender_user_id TEXT NOT NULL,
+          sender_name TEXT NOT NULL,
+          sender_email TEXT NOT NULL,
+          recipient_email TEXT NOT NULL,
+          recipient_type TEXT NOT NULL DEFAULT 'custom',
+          subject TEXT NOT NULL,
+          body TEXT NOT NULL,
+          status TEXT NOT NULL,
+          detail TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL
+        )
+      `);
+      await client.execute(
+        `CREATE INDEX IF NOT EXISTS idx_sent_emails_created ON sent_emails(created_at)`
+      );
     })().catch((err) => {
       portalSchemaPromise = null;
       throw err;
@@ -242,6 +261,39 @@ export async function listStaffActivityLogs(limit = 60): Promise<StaffActivityLo
     action: String(r.action),
     target: String(r.target || ""),
     details: String(r.details || ""),
+    created_at: String(r.created_at),
+  }));
+}
+
+export interface SentEmailRecord {
+  id: string;
+  sender_name: string;
+  sender_email: string;
+  recipient_email: string;
+  recipient_type: string;
+  subject: string;
+  body: string;
+  status: string;
+  detail: string;
+  created_at: string;
+}
+
+export async function listSentEmails(limit = 60): Promise<SentEmailRecord[]> {
+  const db = await ensurePortalSchema();
+  const rows = await db.queryAll<Record<string, unknown>>(
+    `SELECT * FROM sent_emails ORDER BY created_at DESC LIMIT ?`,
+    [limit]
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    sender_name: String(r.sender_name),
+    sender_email: String(r.sender_email),
+    recipient_email: String(r.recipient_email),
+    recipient_type: String(r.recipient_type || "custom"),
+    subject: String(r.subject),
+    body: String(r.body),
+    status: String(r.status),
+    detail: String(r.detail || ""),
     created_at: String(r.created_at),
   }));
 }

@@ -25,6 +25,7 @@ export interface DepartmentDefinition {
   shortName: string;
   email: string;
   podLeader: "Abhi" | "Bharat" | "Board";
+  vpTitle: string;
   reportsToEmail: string;
   badgeCls: string;
   summary: string;
@@ -40,6 +41,7 @@ export const DEPARTMENT_CONFIG: Record<DepartmentKey, DepartmentDefinition> = {
     shortName: "Co-Founder",
     email: "abhi@virsaghar.shop",
     podLeader: "Board",
+    vpTitle: "CEO / COO",
     reportsToEmail: "",
     badgeCls: "bg-maroon text-ivory",
     summary: "Full company oversight across Brand, Tech, Inventory, Finance & Team Access.",
@@ -57,6 +59,7 @@ export const DEPARTMENT_CONFIG: Record<DepartmentKey, DepartmentDefinition> = {
     shortName: "Brand & Marketing",
     email: "brand@virsaghar.shop",
     podLeader: "Abhi",
+    vpTitle: "VP — Brand & Marketing",
     reportsToEmail: "abhi@virsaghar.shop",
     badgeCls: "bg-amber-100 text-amber-900 border border-amber-300",
     summary: "Website storytelling, product visuals, Instagram, coupons & growth analytics.",
@@ -74,6 +77,7 @@ export const DEPARTMENT_CONFIG: Record<DepartmentKey, DepartmentDefinition> = {
     shortName: "Tech & Support",
     email: "tech@virsaghar.shop",
     podLeader: "Abhi",
+    vpTitle: "VP — Tech & Support",
     reportsToEmail: "abhi@virsaghar.shop",
     badgeCls: "bg-sky-100 text-sky-900 border border-sky-300",
     summary: "Customer care, order assistance, reviews, site performance & store diagnostics.",
@@ -98,6 +102,7 @@ export const DEPARTMENT_CONFIG: Record<DepartmentKey, DepartmentDefinition> = {
     shortName: "Inventory & Dispatch",
     email: "store@virsaghar.shop",
     podLeader: "Bharat",
+    vpTitle: "VP — Inventory & Dispatch",
     reportsToEmail: "bharat@virsaghar.shop",
     badgeCls: "bg-emerald-100 text-emerald-900 border border-emerald-300",
     summary: "Size-wise stock control, order packing, courier handover & return restocking.",
@@ -122,6 +127,7 @@ export const DEPARTMENT_CONFIG: Record<DepartmentKey, DepartmentDefinition> = {
     shortName: "Finance & Accounts",
     email: "finance@virsaghar.shop",
     podLeader: "Bharat",
+    vpTitle: "VP — Finance & Accounts",
     reportsToEmail: "bharat@virsaghar.shop",
     badgeCls: "bg-violet-100 text-violet-900 border border-violet-300",
     summary: "Sales revenue, Razorpay/COD settlement, refunds, GST tax & accounting exports.",

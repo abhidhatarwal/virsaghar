@@ -90,8 +90,16 @@ export async function getCurrentUser(): Promise<User | null> {
   if (!row) return null;
 
   const role = row.role as UserRole;
+  const emailLower = String(row.email).toLowerCase();
   let department: DepartmentKey | null = role === "admin" ? "executive" : null;
-  let jobTitle = role === "admin" ? "Co-Founder" : "";
+  let jobTitle =
+    emailLower === "abhi@virsaghar.shop"
+      ? "CEO"
+      : emailLower === "bharat@virsaghar.shop"
+        ? "COO"
+        : role === "admin"
+          ? "Co-Founder"
+          : "";
   let reportsToEmail = "";
   let customPermissions: StaffCapability[] = [];
 
