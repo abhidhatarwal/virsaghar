@@ -2,14 +2,21 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 
 const ALLOWED_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
 
 export async function POST(req: Request) {
   try {
-    await requireAdmin();
+    const actor = await requireStaff();
+    const canUpload =
+      actor.role === "admin" ||
+      actor.capabilities?.includes("website") ||
+      actor.capabilities?.includes("products");
+    if (!canUpload) {
+      return NextResponse.json({ error: "Upload access denied." }, { status: 403 });
+    }
     const formData = await req.formData();
     const file = formData.get("file");
 

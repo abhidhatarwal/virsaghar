@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireCapability } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
+import { ensurePortalSchema } from "@/lib/portal";
 import { getDb } from "@/lib/db";
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireCapability("customers");
     const db = await getDb();
+    await ensurePortalSchema(db);
     const customersRaw = await db.queryAll<Record<string, unknown>>(
       `SELECT u.id, u.full_name, u.email, u.phone, u.is_active, u.created_at,
               COUNT(o.id) as total_orders,
@@ -15,6 +17,7 @@ export async function GET() {
        FROM users u
        LEFT JOIN orders o ON o.user_id = u.id OR LOWER(o.customer_email) = LOWER(u.email)
        WHERE u.role = 'customer'
+         AND u.id NOT IN (SELECT user_id FROM staff_profiles)
        GROUP BY u.id, u.full_name, u.email, u.phone, u.is_active, u.created_at
        ORDER BY total_spent_inr DESC, u.created_at DESC`
     );

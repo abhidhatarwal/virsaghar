@@ -327,4 +327,122 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
     assert.ok(report.searchDemand.some((s) => s.query === "phulkari bridal"));
     assert.ok(!report.topPages.some((p) => p.path.startsWith("/admin")));
   });
+
+  it("provisions all 4 department profiles, enforces role boundaries, and supports unified team portal messaging & tasks", async () => {
+    const deptTests = [
+      {
+        email: "brand@virsaghar.shop",
+        password: "Brand@virsa9",
+        dept: "brand_marketing",
+        allowed: "/api/admin/coupons",
+        denied: "/api/admin/customers",
+      },
+      {
+        email: "tech@virsaghar.shop",
+        password: "Tech@virsa9",
+        dept: "tech_support",
+        allowed: "/api/admin/reviews",
+        denied: "/api/admin/coupons",
+      },
+      {
+        email: "store@virsaghar.shop",
+        password: "Store@virsa7",
+        dept: "inventory_dispatch",
+        allowed: "/api/admin/products",
+        denied: "/api/admin/analytics",
+      },
+      {
+        email: "finance@virsaghar.shop",
+        password: "Finance@virsa7",
+        dept: "finance_accounts",
+        allowed: "/api/admin/export?type=orders",
+        denied: "/api/admin/reviews",
+      },
+    ];
+
+    for (const d of deptTests) {
+      const loginRes = await fetch(`${BASE}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: d.email, password: d.password }),
+      });
+      assert.equal(loginRes.status, 200, `Login failed for ${d.email}`);
+      const loginData = await loginRes.json();
+      assert.equal(loginData.user.department, d.dept);
+      assert.equal(loginData.user.role, "customer");
+      const cookie = extractCookie(loginRes);
+
+      const okRes = await fetch(`${BASE}${d.allowed}`, { headers: { Cookie: cookie } });
+      assert.equal(okRes.status, 200, `${d.email} should access ${d.allowed}`);
+
+      const denyRes = await fetch(`${BASE}${d.denied}`, { headers: { Cookie: cookie } });
+      assert.equal(denyRes.status, 403, `${d.email} must be blocked from ${d.denied}`);
+
+      // Cannot provision staff profiles (Co-Founder only)
+      const staffCreateDeny = await fetch(`${BASE}/api/portal/staff`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookie },
+        body: JSON.stringify({
+          email: "unauth@virsaghar.shop",
+          full_name: "Test",
+          password: "Password123",
+          department: "brand_marketing",
+        }),
+      });
+      assert.equal(staffCreateDeny.status, 403);
+    }
+
+    // Internal team messaging & task board via brand@
+    const brandLogin = await fetch(`${BASE}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "brand@virsaghar.shop", password: "Brand@virsa9" }),
+    });
+    const brandCookie = extractCookie(brandLogin);
+
+    const msgRes = await fetch(`${BASE}/api/portal/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: brandCookie },
+      body: JSON.stringify({
+        channel: "abhi-pod",
+        subject: "Diwali Banner Live",
+        body: "Updated homepage hero and collection banners for festive drop.",
+        priority: "handoff",
+      }),
+    });
+    assert.equal(msgRes.status, 201);
+
+    const taskRes = await fetch(`${BASE}/api/portal/tasks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: brandCookie },
+      body: JSON.stringify({
+        title: "Verify Festive Stock Before Launch",
+        department: "inventory_dispatch",
+        priority: "high",
+      }),
+    });
+    assert.equal(taskRes.status, 201);
+
+    // Co-Founder Abhi views org directory & customer database (excluding staff)
+    const abhiLogin = await fetch(`${BASE}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "abhi@virsaghar.shop", password: "Abhi@virsa9" }),
+    });
+    const abhiCookie = extractCookie(abhiLogin);
+
+    const staffRes = await fetch(`${BASE}/api/portal/staff`, {
+      headers: { Cookie: abhiCookie },
+    });
+    assert.equal(staffRes.status, 200);
+    const staffData = await staffRes.json();
+    assert.ok(staffData.staff.length >= 6);
+
+    const custRes = await fetch(`${BASE}/api/admin/customers`, {
+      headers: { Cookie: abhiCookie },
+    });
+    assert.equal(custRes.status, 200);
+    const custData = await custRes.json();
+    assert.ok(!custData.customers.some((c) => c.email === "brand@virsaghar.shop"));
+  });
 });

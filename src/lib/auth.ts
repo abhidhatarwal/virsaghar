@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { getDb } from "./db";
-import type { User, UserRole } from "./types";
+import type { DepartmentKey, StaffCapability, User, UserRole } from "./types";
+import { resolveCapabilities } from "./departments";
+import { ensurePortalSchema, touchStaffPresence } from "./portal";
 
 const SESSION_COOKIE_NAME = "virsa_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -87,12 +89,47 @@ export async function getCurrentUser(): Promise<User | null> {
 
   if (!row) return null;
 
+  const role = row.role as UserRole;
+  let department: DepartmentKey | null = role === "admin" ? "executive" : null;
+  let jobTitle = role === "admin" ? "Co-Founder" : "";
+  let reportsToEmail = "";
+  let customPermissions: StaffCapability[] = [];
+
+  try {
+    await ensurePortalSchema(db);
+    const sp = await db.queryOne<Record<string, unknown>>(
+      "SELECT department, job_title, reports_to_email, custom_permissions_json, is_active FROM staff_profiles WHERE user_id = ?",
+      [String(row.id)]
+    );
+    if (sp) {
+      if (!Boolean(Number(sp.is_active ?? 1)) && role !== "admin") {
+        return null;
+      }
+      department = String(sp.department) as DepartmentKey;
+      jobTitle = String(sp.job_title || "");
+      reportsToEmail = String(sp.reports_to_email || "");
+      try {
+        const parsed = JSON.parse(String(sp.custom_permissions_json || "[]"));
+        if (Array.isArray(parsed)) customPermissions = parsed as StaffCapability[];
+      } catch {
+        customPermissions = [];
+      }
+      void touchStaffPresence(String(row.id));
+    }
+  } catch {
+    // fallback safely if portal tables haven't initialized
+  }
+
   return {
     id: String(row.id),
     email: String(row.email),
     phone: row.phone ? String(row.phone) : null,
     full_name: String(row.full_name),
-    role: row.role as UserRole,
+    role,
+    department,
+    job_title: jobTitle || undefined,
+    reports_to_email: reportsToEmail || undefined,
+    capabilities: resolveCapabilities(role, department, customPermissions),
     email_verified: Boolean(row.email_verified),
     is_active: Boolean(row.is_active),
     created_at: String(row.created_at),
@@ -131,6 +168,26 @@ export async function requireAdmin(): Promise<User> {
     throw new Error("UNAUTHORIZED");
   }
   if (user.role !== "admin") {
+    throw new Error("FORBIDDEN");
+  }
+  return user;
+}
+
+export async function requireStaff(): Promise<User> {
+  const user = await getCurrentUser();
+  if (!user) {
+    throw new Error("UNAUTHORIZED");
+  }
+  if (user.role !== "admin" && !user.department) {
+    throw new Error("FORBIDDEN");
+  }
+  return user;
+}
+
+export async function requireCapability(capability: StaffCapability): Promise<User> {
+  const user = await requireStaff();
+  if (user.role === "admin") return user;
+  if (!user.capabilities?.includes(capability)) {
     throw new Error("FORBIDDEN");
   }
   return user;

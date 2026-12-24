@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireCapability, requireStaff } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { getDb } from "@/lib/db";
 import { getCategories, getCollections } from "@/lib/catalog";
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireStaff();
     const [categories, collections] = await Promise.all([
       getCategories(),
       getCollections(),
@@ -19,7 +19,7 @@ export async function GET() {
 
 export async function PUT(req: Request) {
   try {
-    await requireAdmin();
+    await requireCapability("website");
     const body = (await req.json()) as {
       categories?: {
         id: string;

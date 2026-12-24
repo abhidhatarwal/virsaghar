@@ -1,13 +1,13 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireCapability } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireCapability("coupons");
     await ensureSeeded();
     const db = await getDb();
     const coupons = await db.queryAll("SELECT * FROM coupons ORDER BY created_at DESC");
@@ -19,7 +19,10 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    await requireAdmin();
+    const actor = await requireCapability("coupons");
+    if (actor.role !== "admin" && actor.department !== "brand_marketing") {
+      return NextResponse.json({ error: "Brand & Marketing or Admin access required" }, { status: 403 });
+    }
     const body = (await req.json()) as {
       code?: string;
       description?: string;
@@ -74,7 +77,10 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
-    await requireAdmin();
+    const actor = await requireCapability("coupons");
+    if (actor.role !== "admin" && actor.department !== "brand_marketing") {
+      return NextResponse.json({ error: "Brand & Marketing or Admin access required" }, { status: 403 });
+    }
     const body = (await req.json()) as { id?: string; is_active?: boolean };
     if (!body.id) return NextResponse.json({ error: "id required" }, { status: 400 });
     const db = await getDb();
@@ -90,7 +96,10 @@ export async function PATCH(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    await requireAdmin();
+    const actor = await requireCapability("coupons");
+    if (actor.role !== "admin" && actor.department !== "brand_marketing") {
+      return NextResponse.json({ error: "Brand & Marketing or Admin access required" }, { status: 403 });
+    }
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
     if (!id) return NextResponse.json({ error: "id required" }, { status: 400 });

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { getDb } from "@/lib/db";
 
@@ -13,9 +13,22 @@ function escapeCsv(val: unknown): string {
 
 export async function GET(req: Request) {
   try {
-    await requireAdmin();
+    const actor = await requireStaff();
     const { searchParams } = new URL(req.url);
     const type = searchParams.get("type") || "orders";
+    const caps = actor.capabilities || [];
+    if (actor.role !== "admin") {
+      if (type === "inventory" && !caps.includes("export_inventory")) {
+        return NextResponse.json({ error: "Inventory export access required." }, { status: 403 });
+      }
+      if (
+        type !== "inventory" &&
+        !caps.includes("export_finance") &&
+        !caps.includes("orders_dispatch")
+      ) {
+        return NextResponse.json({ error: "Order export access required." }, { status: 403 });
+      }
+    }
     const db = await getDb();
 
     if (type === "inventory") {

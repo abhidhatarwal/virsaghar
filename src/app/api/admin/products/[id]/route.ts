@@ -1,17 +1,30 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireCapability } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { getDb, withTransaction } from "@/lib/db";
+import { logStaffActivity } from "@/lib/portal";
 
 export async function PATCH(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAdmin();
+    const actor = await requireCapability("products");
     const { id } = await context.params;
     const body = (await req.json()) as Record<string, unknown>;
+
+    // Inventory staff can update variants/stock; Brand & Marketing can update catalog copy/images
+    if (actor.role !== "admin" && actor.department === "inventory_dispatch") {
+      const allowedKeys = new Set(["variants", "is_available"]);
+      const keys = Object.keys(body);
+      if (keys.some((k) => !allowedKeys.has(k))) {
+        return NextResponse.json(
+          { error: "Inventory & Dispatch can only update variant stock and availability." },
+          { status: 403 }
+        );
+      }
+    }
 
     const db = await getDb();
     const existing = await db.queryOne<Record<string, unknown>>(
@@ -132,6 +145,15 @@ export async function PATCH(
       }
     });
 
+    await logStaffActivity({
+      actorEmail: actor.email,
+      actorName: actor.full_name,
+      department: actor.department || "executive",
+      action: "Updated Product / Stock",
+      target: String(existing.sku || id),
+      details: String(existing.name || ""),
+    });
+
     return NextResponse.json({ ok: true });
   } catch (err) {
     return adminErrorResponse(err);
@@ -143,7 +165,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const { id } = await context.params;
     const db = await getDb();
     const inOrders = await db.queryOne<{ cnt: number | string }>(
@@ -153,6 +175,13 @@ export async function DELETE(
 
     if (Number(inOrders?.cnt ?? 0) > 0) {
       await db.execute("UPDATE products SET is_available = FALSE WHERE id = ?", [id]);
+      await logStaffActivity({
+        actorEmail: admin.email,
+        actorName: admin.full_name,
+        department: "executive",
+        action: "Archived Product",
+        target: id,
+      });
       return NextResponse.json({
         ok: true,
         archived: true,
@@ -161,6 +190,14 @@ export async function DELETE(
     }
 
     await db.execute("DELETE FROM products WHERE id = ?", [id]);
+    await logStaffActivity({
+      actorEmail: admin.email,
+      actorName: admin.full_name,
+      department: "executive",
+      action: "Deleted Product",
+      target: id,
+    });
+
     return NextResponse.json({ ok: true });
   } catch (err) {
     return adminErrorResponse(err);

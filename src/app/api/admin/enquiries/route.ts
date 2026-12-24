@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireCapability } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { getDb } from "@/lib/db";
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireCapability("enquiries");
     const db = await getDb();
     const enquiries = await db.queryAll(
       "SELECT * FROM contact_enquiries ORDER BY created_at DESC LIMIT 200"
@@ -29,7 +29,7 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   try {
-    await requireAdmin();
+    await requireCapability("enquiries");
     const body = (await req.json()) as {
       id?: string;
       status?: "new" | "in_progress" | "resolved";

@@ -21,6 +21,10 @@ export default async function AdminPage() {
               phone: user.phone,
               full_name: user.full_name,
               role: user.role,
+              department: user.department,
+              job_title: user.job_title,
+              reports_to_email: user.reports_to_email,
+              capabilities: user.capabilities,
             }
           : null
       }

@@ -1,17 +1,18 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { getDb, withTransaction } from "@/lib/db";
 import { hydrateOrder, restoreOrderInventory } from "@/lib/orders";
 import { dispatchOrderNotification } from "@/lib/integrations/notifications";
+import { logStaffActivity } from "@/lib/portal";
 
 export async function PATCH(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireStaff();
     const { id } = await context.params;
     const body = (await req.json()) as {
       order_status?: string;
@@ -21,6 +22,36 @@ export async function PATCH(
       tracking_url?: string;
       note?: string;
     };
+
+    const isFinanceAction =
+      Boolean(body.payment_status) ||
+      body.order_status === "Cancelled" ||
+      body.order_status === "Refunded";
+    const isDispatchAction =
+      Boolean(body.tracking_number) ||
+      Boolean(body.shipping_partner) ||
+      ["Processing", "Packed", "Shipped", "Out for Delivery", "Delivered"].includes(
+        body.order_status || ""
+      );
+
+    if (admin.role !== "admin") {
+      const caps = admin.capabilities || [];
+      if (isFinanceAction && !caps.includes("orders_finance")) {
+        return NextResponse.json(
+          { error: "Finance & Accounts or Co-Founder access required for refunds/cancellations." },
+          { status: 403 }
+        );
+      }
+      if (isDispatchAction && !caps.includes("orders_dispatch")) {
+        return NextResponse.json(
+          { error: "Inventory & Dispatch or Co-Founder access required for fulfillment updates." },
+          { status: 403 }
+        );
+      }
+      if (!isFinanceAction && !isDispatchAction && !caps.includes("orders_read")) {
+        return NextResponse.json({ error: "Order support access required." }, { status: 403 });
+      }
+    }
 
     const db = await getDb();
     const existing = await db.queryOne<Record<string, unknown>>(
@@ -103,6 +134,17 @@ export async function PATCH(
         }`,
       });
     }
+
+    await logStaffActivity({
+      actorEmail: admin.email,
+      actorName: admin.full_name,
+      department: admin.department || "executive",
+      action: `Order Updated (${updated.order_status})`,
+      target: updated.order_number,
+      details: body.tracking_number
+        ? `Tracking: ${body.tracking_number}`
+        : `Payment: ${updated.payment_status}`,
+    });
 
     return NextResponse.json({ order: updated });
   } catch (err) {

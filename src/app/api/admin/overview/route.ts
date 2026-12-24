@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireStaff();
     await ensureSeeded();
     const db = await getDb();
 

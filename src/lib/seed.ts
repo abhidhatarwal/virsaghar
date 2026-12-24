@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { getDb, withTransaction } from "./db";
 import { hashPassword } from "./auth";
+import { ensurePortalSchema } from "./portal";
 import {
   DEFAULT_SITE_SETTINGS,
   PRODUCTION_FAQS,
@@ -82,6 +83,129 @@ export async function ensureSeeded(): Promise<void> {
          VALUES ('admin_accounts_v2', ?, CURRENT_TIMESTAMP)
          ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP`,
         [JSON.stringify({ admins: adminAccounts.map((a) => a.email) })]
+      );
+    }
+
+    const staffSyncRow = await db.queryOne(
+      "SELECT key FROM site_settings WHERE key = 'staff_profiles_v1'"
+    );
+    if (!staffSyncRow) {
+      await ensurePortalSchema(db);
+      const nowIso = new Date().toISOString();
+
+      const execProfiles = [
+        {
+          id: "usr-admin-abhi",
+          department: "executive",
+          jobTitle: "Co-Founder — Brand & Tech Lead",
+          reportsTo: "",
+        },
+        {
+          id: "usr-admin-bharat",
+          department: "executive",
+          jobTitle: "Co-Founder — Operations & Finance Lead",
+          reportsTo: "",
+        },
+      ];
+
+      for (const ep of execProfiles) {
+        const u = await db.queryOne<{ id: string }>(
+          "SELECT id FROM users WHERE id = ?",
+          [ep.id]
+        );
+        if (u) {
+          await db.execute(
+            `INSERT INTO staff_profiles (user_id, department, job_title, reports_to_email, is_active, created_at, updated_at)
+             VALUES (?, ?, ?, ?, 1, ?, ?)
+             ON CONFLICT (user_id) DO NOTHING`,
+            [u.id, ep.department, ep.jobTitle, ep.reportsTo, nowIso, nowIso]
+          );
+        }
+      }
+
+      const deptAccounts = [
+        {
+          id: "usr-dept-brand",
+          email: "brand@virsaghar.shop",
+          fullName: "Brand & Marketing Desk",
+          password: process.env.STAFF_BRAND_PASSWORD || "Brand@virsa9",
+          department: "brand_marketing",
+          jobTitle: "Brand & Marketing Lead",
+          reportsTo: "abhi@virsaghar.shop",
+        },
+        {
+          id: "usr-dept-tech",
+          email: "tech@virsaghar.shop",
+          fullName: "Tech & Support Desk",
+          password: process.env.STAFF_TECH_PASSWORD || "Tech@virsa9",
+          department: "tech_support",
+          jobTitle: "Tech & Support Lead",
+          reportsTo: "abhi@virsaghar.shop",
+        },
+        {
+          id: "usr-dept-store",
+          email: "store@virsaghar.shop",
+          fullName: "Inventory & Dispatch Desk",
+          password: process.env.STAFF_STORE_PASSWORD || "Store@virsa7",
+          department: "inventory_dispatch",
+          jobTitle: "Inventory & Dispatch Lead",
+          reportsTo: "bharat@virsaghar.shop",
+        },
+        {
+          id: "usr-dept-finance",
+          email: "finance@virsaghar.shop",
+          fullName: "Finance & Accounts Desk",
+          password: process.env.STAFF_FINANCE_PASSWORD || "Finance@virsa7",
+          department: "finance_accounts",
+          jobTitle: "Finance & Accounts Lead",
+          reportsTo: "bharat@virsaghar.shop",
+        },
+      ];
+
+      for (const dept of deptAccounts) {
+        let userId = dept.id;
+        const existing = await db.queryOne<{ id: string }>(
+          "SELECT id FROM users WHERE LOWER(email) = ?",
+          [dept.email]
+        );
+        if (!existing) {
+          await db.execute(
+            `INSERT INTO users (id, email, phone, full_name, password_hash, role, email_verified, is_active)
+             VALUES (?, ?, NULL, ?, ?, 'customer', TRUE, TRUE)`,
+            [dept.id, dept.email, dept.fullName, hashPassword(dept.password)]
+          );
+        } else {
+          userId = existing.id;
+        }
+
+        await db.execute(
+          `INSERT INTO staff_profiles (user_id, department, job_title, reports_to_email, is_active, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 1, ?, ?)
+           ON CONFLICT (user_id) DO NOTHING`,
+          [userId, dept.department, dept.jobTitle, dept.reportsTo, nowIso, nowIso]
+        );
+      }
+
+      const existingMsg = await db.queryOne<{ id: string }>(
+        "SELECT id FROM team_messages LIMIT 1"
+      );
+      if (!existingMsg) {
+        await db.execute(
+          `INSERT INTO team_messages (id, channel, sender_user_id, sender_name, sender_email, sender_department, recipient_email, subject, body, priority, is_pinned, created_at)
+           VALUES (?, 'all-team', 'usr-admin-abhi', 'Abhi', 'abhi@virsaghar.shop', 'executive', '', 'Welcome to VIRSA GHAR Staff Portal', ?, 'normal', 1, ?)`,
+          [
+            "msg-welcome-v1",
+            "Welcome team! All departments (Brand & Marketing, Tech & Support, Inventory & Dispatch, Finance & Accounts) can use this unified portal for daily operations, internal messaging, task handoffs, and customer lookup.",
+            nowIso,
+          ]
+        );
+      }
+
+      await db.execute(
+        `INSERT INTO site_settings (key, value_json, updated_at)
+         VALUES ('staff_profiles_v1', ?, CURRENT_TIMESTAMP)
+         ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP`,
+        [JSON.stringify({ departments: deptAccounts.map((d) => d.email) })]
       );
     }
 

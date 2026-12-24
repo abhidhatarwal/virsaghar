@@ -28,7 +28,9 @@ import {
   type Order,
   type ProductWithDetails,
   type SiteSettings,
+  type StaffCapability,
 } from "@/lib/types";
+import { DEPARTMENT_CONFIG, isStaffAccount, userHasCapability } from "@/lib/departments";
 import type { AuthUser } from "./StoreProvider";
 import { AdminAnalyticsTab } from "./AdminAnalyticsTab";
 
@@ -74,15 +76,20 @@ type AdminTab =
   | "reviews"
   | "settings";
 
-const ADMIN_NAV: { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+const ADMIN_NAV: {
+  id: AdminTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  reqCap?: StaffCapability;
+}[] = [
   { id: "overview", label: "Overview", icon: BarChart3 },
-  { id: "analytics", label: "Site Analytics", icon: Activity },
-  { id: "products", label: "Products & Stock", icon: Package },
-  { id: "orders", label: "Orders", icon: ShoppingBag },
-  { id: "customers", label: "Customers", icon: Users },
-  { id: "coupons", label: "Coupons", icon: Tag },
-  { id: "reviews", label: "Reviews & Inbox", icon: MessageSquare },
-  { id: "settings", label: "Store Settings", icon: Settings },
+  { id: "analytics", label: "Site Analytics", icon: Activity, reqCap: "analytics" },
+  { id: "products", label: "Products & Stock", icon: Package, reqCap: "products" },
+  { id: "orders", label: "Orders", icon: ShoppingBag, reqCap: "orders_read" },
+  { id: "customers", label: "Customers", icon: Users, reqCap: "customers" },
+  { id: "coupons", label: "Coupons", icon: Tag, reqCap: "coupons" },
+  { id: "reviews", label: "Reviews & Inbox", icon: MessageSquare, reqCap: "reviews" },
+  { id: "settings", label: "Store Settings", icon: Settings, reqCap: "settings" },
 ];
 
 const inputCls =
@@ -260,11 +267,20 @@ export function AdminDashboardClient({
     }
   }, []);
 
+  const isStaff = isStaffAccount(user);
+  const visibleNav = ADMIN_NAV.filter((item) => {
+    if (!item.reqCap) return true;
+    if (item.id === "reviews") {
+      return userHasCapability(user, "reviews") || userHasCapability(user, "enquiries");
+    }
+    return userHasCapability(user, item.reqCap);
+  });
+
   useEffect(() => {
-    if (user?.role === "admin") {
+    if (isStaff) {
       void loadAll();
     }
-  }, [user, loadAll]);
+  }, [isStaff, loadAll]);
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -284,8 +300,8 @@ export function AdminDashboardClient({
         setLoginError(d.error || "Invalid credentials.");
         return;
       }
-      if (d.user.role !== "admin") {
-        setLoginError("Access denied. Administrator role is required.");
+      if (!isStaffAccount(d.user)) {
+        setLoginError("Access denied. Co-Founder or department staff account is required.");
         return;
       }
       setUser(d.user);
@@ -403,7 +419,7 @@ export function AdminDashboardClient({
     }
   };
 
-  if (!user || user.role !== "admin") {
+  if (!user || !isStaff) {
     return (
       <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center px-4">
         <div className="bg-white border border-neutral-200/80 rounded-2xl shadow-sm p-8 sm:p-10 max-w-md w-full space-y-6">
@@ -417,11 +433,11 @@ export function AdminDashboardClient({
               VIRSA GHAR · Console
             </p>
             <h1 className="editorial-heading text-3xl font-medium text-charcoal">
-              Admin Sign In
+              Admin &amp; Staff Sign In
             </h1>
-            {user && user.role !== "admin" && (
+            {user && !isStaff && (
               <p className="text-xs text-maroon pt-1">
-                Signed in as customer ({user.email}). Administrator privileges are required.
+                Signed in as customer ({user.email}). Staff or Co-Founder privileges are required.
               </p>
             )}
           </div>
@@ -507,18 +523,29 @@ export function AdminDashboardClient({
               <p className="editorial-heading text-lg font-semibold tracking-[0.1em] leading-none">
                 VIRSA GHAR
               </p>
-              <p className="text-[11px] text-neutral-500 mt-0.5">{user.email}</p>
+              <p className="text-[11px] text-neutral-500 mt-0.5">
+                {user.email} · {DEPARTMENT_CONFIG[user.department || "executive"]?.shortName}
+              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 text-xs">
             <Link
-              href="/admin/website"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-maroon/8 text-maroon hover:bg-maroon hover:text-ivory font-medium transition-colors"
+              href="/portal"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-charcoal text-ivory hover:bg-maroon font-medium transition-colors"
             >
-              <Globe className="w-3.5 h-3.5" />
-              <span>Website Editor</span>
+              <Users className="w-3.5 h-3.5" />
+              <span>Team Portal</span>
             </Link>
+            {userHasCapability(user, "website") && (
+              <Link
+                href="/admin/website"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-maroon/8 text-maroon hover:bg-maroon hover:text-ivory font-medium transition-colors"
+              >
+                <Globe className="w-3.5 h-3.5" />
+                <span>Website Editor</span>
+              </Link>
+            )}
             <Link
               href="/"
               className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg border border-neutral-200 bg-white hover:border-charcoal transition-colors"
@@ -544,7 +571,7 @@ export function AdminDashboardClient({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Mobile Pill Navigation */}
         <nav className="flex lg:hidden gap-2 overflow-x-auto pb-4 mb-4 border-b border-neutral-200/80">
-          {ADMIN_NAV.map((item) => {
+          {visibleNav.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
             return (
@@ -563,12 +590,21 @@ export function AdminDashboardClient({
               </button>
             );
           })}
+          {userHasCapability(user, "website") && (
+            <Link
+              href="/admin/website"
+              className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-maroon text-ivory"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>Website</span>
+            </Link>
+          )}
           <Link
-            href="/admin/website"
-            className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-maroon text-ivory"
+            href="/portal"
+            className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-charcoal text-ivory"
           >
-            <Globe className="w-3.5 h-3.5" />
-            <span>Website</span>
+            <Users className="w-3.5 h-3.5" />
+            <span>Team Portal</span>
           </Link>
         </nav>
 
@@ -576,7 +612,7 @@ export function AdminDashboardClient({
           {/* Desktop Minimal Sidebar */}
           <aside className="hidden lg:flex lg:col-span-3 flex-col gap-1.5 sticky top-24">
             <div className={`${cardCls} p-2 space-y-1`}>
-              {ADMIN_NAV.map((item) => {
+              {visibleNav.map((item) => {
                 const Icon = item.icon;
                 const active = tab === item.id;
                 return (
@@ -596,18 +632,20 @@ export function AdminDashboardClient({
                 );
               })}
 
-              <div className="pt-2 mt-2 border-t border-neutral-100">
-                <Link
-                  href="/admin/website"
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium bg-maroon/10 text-maroon hover:bg-maroon hover:text-ivory transition-colors"
-                >
-                  <span className="flex items-center gap-3">
-                    <Globe className="w-4 h-4" />
-                    <span>Website Content</span>
-                  </span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
+              {userHasCapability(user, "website") && (
+                <div className="pt-2 mt-2 border-t border-neutral-100">
+                  <Link
+                    href="/admin/website"
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium bg-maroon/10 text-maroon hover:bg-maroon hover:text-ivory transition-colors"
+                  >
+                    <span className="flex items-center gap-3">
+                      <Globe className="w-4 h-4" />
+                      <span>Website Content</span>
+                    </span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              )}
             </div>
           </aside>
 

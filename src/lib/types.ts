@@ -1,15 +1,99 @@
 export type UserRole = "customer" | "admin";
 
+export type DepartmentKey =
+  | "executive"
+  | "brand_marketing"
+  | "tech_support"
+  | "inventory_dispatch"
+  | "finance_accounts";
+
+export type StaffCapability =
+  | "overview"
+  | "analytics"
+  | "website"
+  | "products"
+  | "inventory"
+  | "orders_dispatch"
+  | "orders_finance"
+  | "orders_read"
+  | "customers"
+  | "coupons"
+  | "reviews"
+  | "enquiries"
+  | "settings"
+  | "export_inventory"
+  | "export_finance"
+  | "staff_manage";
+
 export interface User {
   id: string;
   email: string;
   phone: string | null;
   full_name: string;
   role: UserRole;
+  department?: DepartmentKey | null;
+  job_title?: string;
+  reports_to_email?: string;
+  capabilities?: StaffCapability[];
   email_verified: boolean;
   is_active: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export interface StaffProfile {
+  user_id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  department: DepartmentKey;
+  job_title: string;
+  reports_to_email: string;
+  custom_permissions: StaffCapability[];
+  notes: string;
+  is_active: boolean;
+  last_seen_at: string;
+  created_at: string;
+}
+
+export interface TeamMessage {
+  id: string;
+  channel: string;
+  sender_user_id: string;
+  sender_name: string;
+  sender_email: string;
+  sender_department: DepartmentKey;
+  recipient_email: string;
+  subject: string;
+  body: string;
+  priority: "normal" | "urgent" | "handoff";
+  is_pinned: boolean;
+  created_at: string;
+}
+
+export interface StaffTask {
+  id: string;
+  title: string;
+  description: string;
+  department: DepartmentKey;
+  assigned_to_email: string;
+  created_by_email: string;
+  priority: "low" | "normal" | "high";
+  status: "open" | "in_progress" | "done";
+  due_date: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StaffActivityLog {
+  id: string;
+  actor_email: string;
+  actor_name: string;
+  department: string;
+  action: string;
+  target: string;
+  details: string;
+  created_at: string;
 }
 
 export interface Address {

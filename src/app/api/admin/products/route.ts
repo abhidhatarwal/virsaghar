@@ -1,14 +1,15 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireCapability } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { getDb, withTransaction } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { queryProducts } from "@/lib/catalog";
+import { logStaffActivity } from "@/lib/portal";
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireCapability("products");
     await ensureSeeded();
     const db = await getDb();
     const rows = await db.queryAll<Record<string, unknown>>(
@@ -61,7 +62,13 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    await requireAdmin();
+    const actor = await requireCapability("products");
+    if (actor.role !== "admin" && actor.department !== "brand_marketing") {
+      return NextResponse.json(
+        { error: "Brand & Marketing or Admin access required to create products." },
+        { status: 403 }
+      );
+    }
     const body = (await req.json()) as {
       name?: string;
       slug?: string;
@@ -200,6 +207,15 @@ export async function POST(req: Request) {
           ]
         );
       }
+    });
+
+    await logStaffActivity({
+      actorEmail: actor.email,
+      actorName: actor.full_name,
+      department: actor.department || "executive",
+      action: "Created Product",
+      target: body.sku!.trim().toUpperCase(),
+      details: body.name!.trim(),
     });
 
     return NextResponse.json({ ok: true, id: productId, slug }, { status: 201 });

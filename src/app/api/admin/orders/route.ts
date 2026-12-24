@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireCapability } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { getDb } from "@/lib/db";
 import { hydrateOrder } from "@/lib/orders";
@@ -7,7 +7,7 @@ import { ensureSeeded } from "@/lib/seed";
 
 export async function GET(req: Request) {
   try {
-    await requireAdmin();
+    await requireCapability("orders_read");
     await ensureSeeded();
     const { searchParams } = new URL(req.url);
     const q = searchParams.get("q")?.trim() || "";

@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { Category, Collection, SiteSettings } from "@/lib/types";
+import { userHasCapability } from "@/lib/departments";
 import type { AuthUser } from "./StoreProvider";
 
 type SectionTab =
@@ -80,13 +81,15 @@ export function AdminWebsiteClient({
     }
   }, []);
 
+  const canEditSite = userHasCapability(user, "website");
+
   useEffect(() => {
-    if (user?.role === "admin") {
+    if (canEditSite) {
       void loadData();
     } else {
       setLoading(false);
     }
-  }, [user, loadData]);
+  }, [canEditSite, loadData]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,8 +104,8 @@ export function AdminWebsiteClient({
       const d = (await res.json()) as { user?: AuthUser; error?: string };
       if (!res.ok || !d.user) {
         setLoginError(d.error || "Invalid credentials.");
-      } else if (d.user.role !== "admin") {
-        setLoginError("Administrator role required.");
+      } else if (!userHasCapability(d.user, "website")) {
+        setLoginError("Co-Founder or Brand & Marketing access required.");
       } else {
         setUser(d.user);
       }
@@ -139,7 +142,7 @@ export function AdminWebsiteClient({
     }
   };
 
-  if (!user || user.role !== "admin") {
+  if (!user || !canEditSite) {
     return (
       <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white border border-neutral-200/80 rounded-2xl shadow-sm p-8 sm:p-10 space-y-6">

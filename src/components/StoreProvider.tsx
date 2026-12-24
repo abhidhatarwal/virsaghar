@@ -1,7 +1,13 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import type { ProductWithDetails, SiteSettings, UserRole } from "@/lib/types";
+import type {
+  DepartmentKey,
+  ProductWithDetails,
+  SiteSettings,
+  StaffCapability,
+  UserRole,
+} from "@/lib/types";
 import { trackEvent } from "@/lib/track";
 
 export interface CartItem {
@@ -24,6 +30,10 @@ export interface AuthUser {
   phone: string | null;
   full_name: string;
   role: UserRole;
+  department?: DepartmentKey | null;
+  job_title?: string;
+  reports_to_email?: string;
+  capabilities?: StaffCapability[];
 }
 
 interface ToastState {

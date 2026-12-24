@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { setSessionCookie, verifyPassword } from "@/lib/auth";
-import type { UserRole } from "@/lib/types";
+import { resolveCapabilities } from "@/lib/departments";
+import { ensurePortalSchema } from "@/lib/portal";
+import type { DepartmentKey, StaffCapability, UserRole } from "@/lib/types";
 
 export async function POST(req: Request) {
   try {
@@ -31,7 +33,40 @@ export async function POST(req: Request) {
       );
     }
 
-    await setSessionCookie(String(user.id), user.role as UserRole);
+    const role = user.role as UserRole;
+    let department: DepartmentKey | null = role === "admin" ? "executive" : null;
+    let jobTitle = role === "admin" ? "Co-Founder" : "";
+    let reportsToEmail = "";
+    let customPerms: StaffCapability[] = [];
+
+    try {
+      await ensurePortalSchema(db);
+      const sp = await db.queryOne<Record<string, unknown>>(
+        "SELECT department, job_title, reports_to_email, custom_permissions_json, is_active FROM staff_profiles WHERE user_id = ?",
+        [String(user.id)]
+      );
+      if (sp) {
+        if (!Boolean(Number(sp.is_active ?? 1)) && role !== "admin") {
+          return NextResponse.json(
+            { error: "This staff profile is currently paused." },
+            { status: 403 }
+          );
+        }
+        department = String(sp.department) as DepartmentKey;
+        jobTitle = String(sp.job_title || "");
+        reportsToEmail = String(sp.reports_to_email || "");
+        try {
+          const parsed = JSON.parse(String(sp.custom_permissions_json || "[]"));
+          if (Array.isArray(parsed)) customPerms = parsed as StaffCapability[];
+        } catch {
+          customPerms = [];
+        }
+      }
+    } catch {
+      // ignore if portal schema error
+    }
+
+    await setSessionCookie(String(user.id), role);
 
     return NextResponse.json({
       user: {
@@ -39,7 +74,11 @@ export async function POST(req: Request) {
         email: String(user.email),
         phone: user.phone ? String(user.phone) : null,
         full_name: String(user.full_name),
-        role: user.role as UserRole,
+        role,
+        department,
+        job_title: jobTitle || undefined,
+        reports_to_email: reportsToEmail || undefined,
+        capabilities: resolveCapabilities(role, department, customPerms),
       },
     });
   } catch (err) {

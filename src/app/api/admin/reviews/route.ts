@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireCapability } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { getDb } from "@/lib/db";
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireCapability("reviews");
     const db = await getDb();
     const reviews = await db.queryAll(
       `SELECT r.*, p.name as product_name, p.slug as product_slug
@@ -21,7 +21,7 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   try {
-    await requireAdmin();
+    await requireCapability("reviews");
     const body = (await req.json()) as {
       id?: string;
       status?: "pending" | "approved" | "rejected" | "hidden";
