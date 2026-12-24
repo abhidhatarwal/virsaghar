@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { dispatchNewsletterWelcome } from "@/lib/integrations/notifications";
 
 export async function POST(req: Request) {
   const body = (await req.json()) as { email?: string; consent?: boolean };
@@ -23,6 +24,8 @@ export async function POST(req: Request) {
      ON CONFLICT(email) DO UPDATE SET consent_granted = TRUE, status = 'subscribed'`,
     [crypto.randomUUID(), email]
   );
+
+  void dispatchNewsletterWelcome(email);
 
   return NextResponse.json({
     ok: true,

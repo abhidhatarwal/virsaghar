@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { dispatchContactConfirmation } from "@/lib/integrations/notifications";
 
 export async function POST(req: Request) {
   const body = (await req.json()) as {
@@ -32,6 +33,14 @@ export async function POST(req: Request) {
      VALUES (?, ?, ?, ?, ?, ?, ?, 'new')`,
     [id, name, email, phone, body.orderNumber?.trim() || null, subject, message]
   );
+
+  void dispatchContactConfirmation({
+    name,
+    email,
+    subject,
+    message,
+    orderNumber: body.orderNumber?.trim() || null,
+  });
 
   return NextResponse.json(
     {
