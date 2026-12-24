@@ -74,23 +74,40 @@ export function ProductCard({ product }: { product: ProductWithDetails }) {
 
   return (
     <article
-      className="group relative flex flex-col"
+      className="group relative flex flex-col transition-transform duration-300 ease-out hover:-translate-y-1.5"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => {
         setHovered(false);
         setShowSizes(false);
       }}
     >
-      {/* Editorial Frame */}
-      <div className="relative aspect-[3/4] bg-cream border border-charcoal/15 group-hover:border-gold/70 transition-colors overflow-hidden">
+      {/* Editorial Frame with Smooth Dual-Image 3D Crossfade */}
+      <div className="relative aspect-[3/4] bg-cream border border-charcoal/15 group-hover:border-gold/80 group-hover:shadow-[0_14px_30px_-14px_rgba(38,35,31,0.22)] transition-all duration-400 overflow-hidden">
         <Link href={`/products/${product.slug}`} className="block w-full h-full">
-          {activeImg ? (
-            <img
-              src={activeImg.url}
-              alt={activeImg.alt_text || product.name}
-              loading="lazy"
-              className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-            />
+          {mainImg ? (
+            <>
+              <img
+                src={mainImg.url}
+                alt={mainImg.alt_text || product.name}
+                loading="lazy"
+                className={`w-full h-full object-cover object-center transition-all duration-500 ease-out group-hover:scale-[1.04] ${
+                  hovered && altImg && altImg.url !== mainImg.url
+                    ? "opacity-0"
+                    : "opacity-100"
+                }`}
+              />
+              {altImg && altImg.url !== mainImg.url && (
+                <img
+                  src={altImg.url}
+                  alt={altImg.alt_text || product.name}
+                  loading="lazy"
+                  aria-hidden="true"
+                  className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 ease-out group-hover:scale-[1.04] ${
+                    hovered ? "opacity-100" : "opacity-0"
+                  }`}
+                />
+              )}
+            </>
           ) : (
             <div className="w-full h-full flex items-center justify-center text-xs text-charcoal/40">
               No image

@@ -13,7 +13,7 @@ import {
   RecentlyViewedStrip,
   ReviewsSection,
 } from "@/components/HomeClientSections";
-import { ParallaxImage, Reveal, SilkRule } from "@/components/ScrollMotion";
+import { Atelier3DFrame, ParallaxImage, Reveal, SilkRule } from "@/components/ScrollMotion";
 
 export const dynamic = "force-dynamic";
 
@@ -84,41 +84,50 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* 100% Uncovered Landscape Atelier Frame */}
+            {/* 100% Uncovered 3D Interactive Landscape Frame */}
             <div className="lg:col-span-7 order-1 lg:order-2">
-              <div className="p-2 sm:p-3 bg-parchment border border-gold/55 shadow-sm">
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-cream">
-                  <img
-                    src={settings.hero.image_url}
-                    alt="VIRSA GHAR traditional Punjabi juttis editorial showcase"
-                    className="animate-hero-image w-full h-full object-cover object-center"
-                  />
+              <Atelier3DFrame intensity={7}>
+                <div className="p-2 sm:p-3 bg-parchment border border-gold/55 shadow-[0_20px_45px_-22px_rgba(38,35,31,0.28)]">
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-cream">
+                    <img
+                      src={settings.hero.image_url}
+                      alt="VIRSA GHAR traditional Punjabi juttis editorial showcase"
+                      className="animate-hero-image w-full h-full object-cover object-center"
+                    />
+                  </div>
                 </div>
-              </div>
+              </Atelier3DFrame>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Flowing Silk Heritage Marquee */}
+      {/* Continuous Non-Stop Silk Heritage Marquee (Exact 2 halves for zero seam jump) */}
       <div
-        className="bg-parchment border-b border-charcoal/12 overflow-hidden py-3"
+        className="bg-parchment border-b border-charcoal/12 overflow-hidden py-3 select-none"
         aria-hidden="true"
       >
-        <div className="animate-silk-marquee items-center gap-10 text-[11px] uppercase tracking-[0.28em] text-charcoal/70 whitespace-nowrap">
-          {[...marqueeItems, ...marqueeItems, ...marqueeItems].map((word, idx) => (
-            <span key={idx} className="inline-flex items-center gap-10">
-              <span
-                className={
-                  /[\u0A00-\u0A7F]/.test(word)
-                    ? "gurmukhi-text normal-case tracking-normal text-sm text-maroon font-medium"
-                    : ""
-                }
-              >
-                {word}
-              </span>
-              <span className="text-gold text-[10px]">◆</span>
-            </span>
+        <div className="animate-silk-marquee">
+          {[0, 1].map((half) => (
+            <div
+              key={half}
+              className="flex shrink-0 items-center gap-10 pr-10 text-[11px] uppercase tracking-[0.28em] text-charcoal/70 whitespace-nowrap"
+            >
+              {[...marqueeItems, ...marqueeItems].map((word, idx) => (
+                <span key={idx} className="inline-flex items-center gap-10">
+                  <span
+                    className={
+                      /[\u0A00-\u0A7F]/.test(word)
+                        ? "gurmukhi-text normal-case tracking-normal text-sm text-maroon font-medium"
+                        : ""
+                    }
+                  >
+                    {word}
+                  </span>
+                  <span className="text-gold text-[10px]">◆</span>
+                </span>
+              ))}
+            </div>
           ))}
         </div>
       </div>
@@ -141,50 +150,52 @@ export default async function HomePage() {
 
         <div className="pt-10 grid lg:grid-cols-12 gap-6 sm:gap-8">
           {featuredCategory && (
-            <Reveal delay={80} className="lg:col-span-5 flex">
-              <Link
-                href={`/collections/${featuredCategory.slug}`}
-                className="w-full group flex flex-col justify-between bg-parchment border border-charcoal/15 hover:border-gold transition-all duration-500 p-4 sm:p-5"
-              >
-                <div className="relative aspect-[3/4] overflow-hidden bg-cream">
-                  <img
-                    src={featuredCategory.image_url}
-                    alt={featuredCategory.name}
-                    loading="lazy"
-                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                  />
-                </div>
-                <div className="pt-5 space-y-2">
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-gold-dark font-medium">
-                    {hs.categories.featured_badge}
-                  </p>
-                  <h3 className="editorial-heading text-3xl text-charcoal group-hover:text-maroon transition-colors">
-                    {featuredCategory.name}
-                  </h3>
-                  <p className="text-sm text-charcoal/75 leading-relaxed">
-                    {featuredCategory.description}
-                  </p>
-                  <span className="inline-flex items-center gap-1 pt-2 text-[11px] uppercase tracking-[0.2em] font-medium text-maroon group-hover:underline underline-offset-4">
-                    Shop {featuredCategory.name} →
-                  </span>
-                </div>
-              </Link>
+            <Reveal delay={40} className="lg:col-span-5 flex">
+              <Atelier3DFrame intensity={5} className="w-full flex">
+                <Link
+                  href={`/collections/${featuredCategory.slug}`}
+                  className="w-full group flex flex-col justify-between bg-parchment border border-charcoal/15 hover:border-gold transition-all duration-300 p-4 sm:p-5"
+                >
+                  <div className="relative aspect-[3/4] overflow-hidden bg-cream">
+                    <img
+                      src={featuredCategory.image_url}
+                      alt={featuredCategory.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                    />
+                  </div>
+                  <div className="pt-5 space-y-2">
+                    <p className="text-[10px] uppercase tracking-[0.22em] text-gold-dark font-medium">
+                      {hs.categories.featured_badge}
+                    </p>
+                    <h3 className="editorial-heading text-3xl text-charcoal group-hover:text-maroon transition-colors">
+                      {featuredCategory.name}
+                    </h3>
+                    <p className="text-sm text-charcoal/75 leading-relaxed">
+                      {featuredCategory.description}
+                    </p>
+                    <span className="inline-flex items-center gap-1 pt-2 text-[11px] uppercase tracking-[0.2em] font-medium text-maroon group-hover:underline underline-offset-4">
+                      Shop {featuredCategory.name} →
+                    </span>
+                  </div>
+                </Link>
+              </Atelier3DFrame>
             </Reveal>
           )}
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-7">
             {gridCategories.map((cat, idx) => (
-              <Reveal key={cat.id} delay={120 + idx * 80}>
+              <Reveal key={cat.id} delay={idx * 45}>
                 <Link
                   href={`/collections/${cat.slug}`}
-                  className="group flex flex-col border-b border-charcoal/15 pb-4"
+                  className="group flex flex-col border-b border-charcoal/15 pb-4 transition-transform duration-300 hover:-translate-y-1"
                 >
-                  <div className="relative aspect-[4/3] overflow-hidden bg-cream border border-charcoal/10 group-hover:border-gold transition-colors">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-cream border border-charcoal/10 group-hover:border-gold group-hover:shadow-md transition-all duration-300">
                     <img
                       src={cat.image_url}
                       alt={cat.name}
                       loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                      className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
                     />
                   </div>
                   <div className="pt-3.5 space-y-1">
@@ -261,7 +272,7 @@ export default async function HomePage() {
 
           <div className="pt-10 grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-7">
             {bestsellers.map((product, idx) => (
-              <Reveal key={product.id} delay={(idx % 4) * 90}>
+              <Reveal key={product.id} delay={(idx % 4) * 45}>
                 <ProductCard product={product} />
               </Reveal>
             ))}
@@ -274,15 +285,17 @@ export default async function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
             <Reveal direction="left" className="lg:col-span-6">
-              <div className="relative">
-                <div className="hidden sm:block absolute -inset-3 border border-gold/45 pointer-events-none translate-x-3 translate-y-3" />
-                <ParallaxImage
-                  src={settings.heritage.image_url}
-                  alt="Traditional Punjabi jutti craft inspiration"
-                  className="aspect-[10/11] bg-cream border border-charcoal/15"
-                  speed={0.07}
-                />
-              </div>
+              <Atelier3DFrame intensity={5}>
+                <div className="relative">
+                  <div className="hidden sm:block absolute -inset-3 border border-gold/45 pointer-events-none translate-x-3 translate-y-3" />
+                  <ParallaxImage
+                    src={settings.heritage.image_url}
+                    alt="Traditional Punjabi jutti craft inspiration"
+                    className="aspect-[10/11] bg-cream border border-charcoal/15 shadow-sm"
+                    speed={0.11}
+                  />
+                </div>
+              </Atelier3DFrame>
             </Reveal>
 
             <Reveal direction="right" delay={120} className="lg:col-span-6 space-y-6">
@@ -352,30 +365,32 @@ export default async function HomePage() {
                   ? "lg:pt-14"
                   : "";
               return (
-                <Reveal key={occ.id} delay={idx * 100} className={stagger}>
-                  <Link href={`/collections/${occ.slug}`} className="group block">
-                    <div className="relative aspect-[3/4] overflow-hidden bg-cream border border-charcoal/15 group-hover:border-gold transition-colors">
-                      <img
-                        src={occ.image_url}
-                        alt={occ.name}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-                      />
-                    </div>
-                    <div className="pt-4 border-b border-charcoal/15 pb-3 space-y-1">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <h3 className="editorial-heading text-2xl font-medium text-charcoal group-hover:text-maroon transition-colors">
-                          {occ.name}
-                        </h3>
-                        <span className="text-[10px] uppercase tracking-[0.18em] text-maroon group-hover:underline shrink-0">
-                          {hs.occasions.cta_label}
-                        </span>
+                <Reveal key={occ.id} delay={idx * 45} className={stagger}>
+                  <Atelier3DFrame intensity={5}>
+                    <Link href={`/collections/${occ.slug}`} className="group block">
+                      <div className="relative aspect-[3/4] overflow-hidden bg-cream border border-charcoal/15 group-hover:border-gold group-hover:shadow-md transition-all duration-300">
+                        <img
+                          src={occ.image_url}
+                          alt={occ.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+                        />
                       </div>
-                      <p className="text-xs text-charcoal/70 line-clamp-2">
-                        {occ.subtitle || occ.description}
-                      </p>
-                    </div>
-                  </Link>
+                      <div className="pt-4 border-b border-charcoal/15 pb-3 space-y-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <h3 className="editorial-heading text-2xl font-medium text-charcoal group-hover:text-maroon transition-colors">
+                            {occ.name}
+                          </h3>
+                          <span className="text-[10px] uppercase tracking-[0.18em] text-maroon group-hover:underline shrink-0">
+                            {hs.occasions.cta_label}
+                          </span>
+                        </div>
+                        <p className="text-xs text-charcoal/70 line-clamp-2">
+                          {occ.subtitle || occ.description}
+                        </p>
+                      </div>
+                    </Link>
+                  </Atelier3DFrame>
                 </Reveal>
               );
             })}
@@ -404,7 +419,7 @@ export default async function HomePage() {
 
         <div className="pt-10 grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-7">
           {newArrivals.map((product, idx) => (
-            <Reveal key={product.id} delay={idx * 90}>
+            <Reveal key={product.id} delay={idx * 45}>
               <ProductCard product={product} />
             </Reveal>
           ))}
@@ -471,7 +486,7 @@ export default async function HomePage() {
               {hs.why_virsa.pillars.map((item, idx) => (
                 <Reveal
                   key={item.title || idx}
-                  delay={idx * 90}
+                  delay={idx * 45}
                   className="py-7 sm:py-8 grid sm:grid-cols-12 gap-4 items-baseline"
                 >
                   <div className="sm:col-span-4 flex items-baseline gap-2.5">
@@ -527,20 +542,20 @@ export default async function HomePage() {
           {settings.instagram_posts.slice(0, 6).map((post, i) => (
             <Reveal
               key={post.id || i}
-              delay={i * 75}
+              delay={i * 35}
               className={i % 2 === 1 ? "lg:mt-6" : ""}
             >
               <a
                 href={post.link_url || settings.instagram_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group relative block aspect-[4/5] overflow-hidden bg-cream border border-charcoal/15 hover:border-gold transition-colors"
+                className="group relative block aspect-[4/5] overflow-hidden bg-cream border border-charcoal/15 hover:border-gold hover:shadow-md transition-all duration-300 hover:-translate-y-1"
               >
                 <img
                   src={post.image_url}
                   alt={post.caption || "VIRSA GHAR Instagram journal"}
                   loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                  className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
                 />
                 <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-charcoal/75 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between text-ivory">
                   <p className="text-xs line-clamp-1 pr-2">{post.caption}</p>
