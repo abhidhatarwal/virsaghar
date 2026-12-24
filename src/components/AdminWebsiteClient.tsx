@@ -40,8 +40,10 @@ const SECTION_TABS: { id: SectionTab; label: string }[] = [
 
 export function AdminWebsiteClient({
   initialUser,
+  embedded = false,
 }: {
   initialUser: AuthUser | null;
+  embedded?: boolean;
 }) {
   const [user, setUser] = useState<AuthUser | null>(initialUser);
   const [loginEmail, setLoginEmail] = useState("");
@@ -206,64 +208,83 @@ export function AdminWebsiteClient({
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-charcoal">
-      {/* Minimal Top Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-neutral-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-charcoal transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" /> Admin
-            </Link>
-            <span className="text-neutral-300">/</span>
-            <div>
-              <p className="editorial-heading text-lg font-semibold tracking-[0.06em] flex items-center gap-2 leading-none">
-                <Globe className="w-4 h-4 text-maroon" />
-                <span>Website Editor</span>
-              </p>
-              <p className="text-[11px] text-neutral-500 mt-0.5">{user.email}</p>
+    <div className={embedded ? "space-y-5 text-charcoal" : "min-h-screen bg-[#FAF8F4] text-charcoal"}>
+      {!embedded ? (
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-neutral-200/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-charcoal transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Admin
+              </Link>
+              <span className="text-neutral-300">/</span>
+              <div>
+                <p className="editorial-heading text-lg font-semibold tracking-[0.06em] flex items-center gap-2 leading-none">
+                  <Globe className="w-4 h-4 text-maroon" />
+                  <span>Website Editor</span>
+                </p>
+                <p className="text-[11px] text-neutral-500 mt-0.5">{user.email}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <Link
+                href="/admin?tab=settings"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-neutral-200 bg-white hover:border-charcoal transition-colors"
+              >
+                <Settings className="w-3.5 h-3.5" /> Store Settings
+              </Link>
+              <Link
+                href="/"
+                className="px-3.5 py-2 rounded-lg border border-neutral-200 bg-white hover:border-charcoal transition-colors"
+              >
+                Live Website ↗
+              </Link>
+              <button
+                type="button"
+                disabled={saving || !settings}
+                onClick={() => handleSave()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-maroon text-ivory font-medium hover:bg-maroon-dark transition-colors disabled:opacity-60"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{saving ? "Publishing..." : "Publish Changes"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await fetch("/api/auth/logout", { method: "POST" });
+                  setUser(null);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-200 text-neutral-600 hover:text-maroon transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <Link
-              href="/admin?tab=settings"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-neutral-200 bg-white hover:border-charcoal transition-colors"
-            >
-              <Settings className="w-3.5 h-3.5" /> Store Settings
-            </Link>
-            <Link
-              href="/"
-              className="px-3.5 py-2 rounded-lg border border-neutral-200 bg-white hover:border-charcoal transition-colors"
-            >
-              Live Website ↗
-            </Link>
-            <button
-              type="button"
-              disabled={saving || !settings}
-              onClick={() => handleSave()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-maroon text-ivory font-medium hover:bg-maroon-dark transition-colors disabled:opacity-60"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>{saving ? "Publishing..." : "Publish Changes"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={async () => {
-                await fetch("/api/auth/logout", { method: "POST" });
-                setUser(null);
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-200 text-neutral-600 hover:text-maroon transition-colors"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-            </button>
+        </header>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-neutral-200/80 rounded-2xl px-5 py-3.5">
+          <div className="flex items-center gap-2">
+            <Globe className="w-4 h-4 text-maroon" />
+            <span className="text-xs font-semibold text-charcoal">
+              Live Storefront Sections Editor
+            </span>
           </div>
+          <button
+            type="button"
+            disabled={saving || !settings}
+            onClick={() => handleSave()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-maroon text-ivory text-xs font-medium hover:bg-maroon-dark transition-colors disabled:opacity-60"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{saving ? "Publishing..." : "Publish Website Changes"}</span>
+          </button>
         </div>
-      </header>
+      )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className={embedded ? "space-y-5" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6"}>
         {banner && (
           <div className="px-4 py-3 rounded-xl bg-white border border-maroon/30 text-xs text-maroon flex items-center justify-between shadow-xs">
             <span>{banner}</span>
@@ -278,20 +299,36 @@ export function AdminWebsiteClient({
             Loading website sections...
           </div>
         ) : (
-          <form onSubmit={handleSave} className="grid lg:grid-cols-12 gap-8 items-start">
-            {/* Minimal Sidebar */}
-            <aside className="lg:col-span-3 lg:sticky lg:top-24">
-              <div className="bg-white border border-neutral-200/80 rounded-2xl p-2 space-y-1 shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
+          <form
+            onSubmit={handleSave}
+            className={embedded ? "space-y-5" : "grid lg:grid-cols-12 gap-8 items-start"}
+          >
+            <aside className={embedded ? "" : "lg:col-span-3 lg:sticky lg:top-24"}>
+              <div
+                className={
+                  embedded
+                    ? "flex flex-wrap gap-1.5 bg-white border border-neutral-200/80 rounded-2xl p-2"
+                    : "bg-white border border-neutral-200/80 rounded-2xl p-2 space-y-1 shadow-[0_1px_2px_rgba(24,24,27,0.03)]"
+                }
+              >
                 {SECTION_TABS.map((t) => (
                   <button
                     key={t.id}
                     type="button"
                     onClick={() => setSection(t.id)}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition-colors ${
-                      section === t.id
-                        ? "bg-charcoal text-ivory shadow-xs"
-                        : "text-neutral-600 hover:bg-neutral-100/80 hover:text-charcoal"
-                    }`}
+                    className={
+                      embedded
+                        ? `px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
+                            section === t.id
+                              ? "bg-charcoal text-ivory shadow-xs"
+                              : "text-neutral-600 hover:bg-neutral-100 hover:text-charcoal"
+                          }`
+                        : `w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition-colors ${
+                            section === t.id
+                              ? "bg-charcoal text-ivory shadow-xs"
+                              : "text-neutral-600 hover:bg-neutral-100/80 hover:text-charcoal"
+                          }`
+                    }
                   >
                     {t.label}
                   </button>
@@ -299,8 +336,7 @@ export function AdminWebsiteClient({
               </div>
             </aside>
 
-            {/* Section Editor Canvas */}
-            <div className="lg:col-span-9 space-y-6">
+            <div className={embedded ? "space-y-6" : "lg:col-span-9 space-y-6"}>
               {/* 1. HEADER & ANNOUNCEMENTS */}
               {section === "header" && (
                 <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-5 text-xs">
