@@ -15,8 +15,8 @@ export function RecentlyViewedStrip() {
   const rv = settings.homepage_sections.recently_viewed;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-charcoal/15">
-      <div className="flex items-end justify-between gap-4 pb-6">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 border-t border-charcoal/15">
+      <div className="flex items-end justify-between gap-4 pb-5">
         <div>
           <p className="text-[10px] uppercase tracking-[0.24em] text-gold-dark font-medium">
             {rv.eyebrow}
@@ -46,33 +46,14 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
   const rev = settings.homepage_sections.reviews;
 
   if (reviews.length === 0) {
-    return (
-      <section className="bg-parchment/70 border-t border-charcoal/12 py-6 sm:py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.22em] text-maroon font-semibold">
-              {rev.heading}
-            </p>
-            <p className="text-xs sm:text-sm text-charcoal/80 pt-0.5">
-              {rev.empty_body}
-            </p>
-          </div>
-          <Link
-            href="/shop"
-            className="shrink-0 inline-block px-5 py-2 border border-charcoal text-[11px] uppercase tracking-[0.18em] text-charcoal hover:bg-maroon hover:text-ivory hover:border-maroon transition-colors text-center"
-          >
-            {rev.empty_cta_label}
-          </Link>
-        </div>
-      </section>
-    );
+    return null;
   }
 
   return (
-    <section className="bg-parchment border-y border-charcoal/15 py-10 sm:py-14">
+    <section className="bg-parchment border-t border-charcoal/15 py-9 sm:py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-6 border-b border-charcoal/15">
-          <div className="space-y-1">
+        <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-5 border-b border-charcoal/15">
+          <div className="space-y-0.5">
             <p className="text-[10px] uppercase tracking-[0.24em] text-maroon font-semibold">
               {rev.eyebrow}
             </p>
@@ -85,13 +66,13 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
           </p>
         </Reveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-7">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-6">
           {reviews.map((r) => (
             <article
               key={r.id}
               className="bg-ivory border border-charcoal/15 p-5 flex flex-col justify-between space-y-4"
             >
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div className="flex items-center gap-1 text-gold-dark">
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Star
@@ -135,7 +116,7 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
 }
 
 /**
- * Compact combined Instagram Follow Us + Newsletter dispatch band.
+ * Compact horizontal Instagram + Newsletter dispatch strip.
  */
 export function NewsletterSection() {
   const { settings } = useStore();
@@ -176,48 +157,38 @@ export function NewsletterSection() {
   };
 
   return (
-    <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-ivory border-t border-charcoal/15">
-      <Reveal className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-        {/* Merged Instagram Follow Block */}
-        <div className="lg:col-span-5 lg:border-r lg:border-charcoal/12 lg:pr-8 space-y-2.5">
-          <p className="text-[10px] uppercase tracking-[0.24em] text-gold-dark font-semibold">
-            {ig.eyebrow}
-          </p>
-          <h2 className="editorial-heading text-2xl sm:text-3xl font-medium">
-            {ig.heading}
-          </h2>
-          <p className="text-xs sm:text-sm text-charcoal/75 leading-relaxed">
-            {ig.subtitle}
-          </p>
-          <div className="pt-1">
-            <a
-              href={settings.instagram_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-charcoal text-ivory hover:bg-maroon transition-colors text-[11px] uppercase tracking-[0.18em] font-medium"
-            >
-              <Instagram className="w-3.5 h-3.5" />
-              <span>{ig.cta_label}</span>
-            </a>
+    <section className="py-6 sm:py-8 px-4 sm:px-6 lg:px-8 bg-parchment/55 border-t border-charcoal/15">
+      <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+        {/* Compact Instagram Follow Strip */}
+        <div className="lg:col-span-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 pb-4 lg:pb-0 border-b lg:border-b-0 lg:border-r border-charcoal/12 lg:pr-8">
+          <div className="min-w-0">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-gold-dark font-semibold">
+              {ig.eyebrow}
+            </p>
+            <p className="editorial-heading text-xl sm:text-2xl font-medium text-charcoal leading-tight">
+              {ig.heading}
+            </p>
           </div>
+          <a
+            href={settings.instagram_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 bg-charcoal text-ivory hover:bg-maroon transition-colors text-[10px] uppercase tracking-[0.16em] font-medium"
+          >
+            <Instagram className="w-3.5 h-3.5" />
+            <span>Follow</span>
+          </a>
         </div>
 
-        {/* Newsletter Subscription */}
-        <div className="lg:col-span-7 space-y-3">
-          <div className="space-y-1">
-            <p className="text-[10px] uppercase tracking-[0.24em] text-maroon font-semibold">
-              {nl.eyebrow}
-            </p>
-            <h2 className="editorial-heading text-2xl sm:text-3xl font-medium">
-              {nl.heading}
-            </h2>
-            <p className="text-xs sm:text-sm text-charcoal/75">
-              {nl.description}
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-2.5">
-            <div className="flex flex-col sm:flex-row border border-charcoal/25 bg-ivory focus-within:border-maroon transition-colors">
+        {/* Compact Inline Newsletter */}
+        <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div className="sm:w-44 shrink-0">
+              <p className="editorial-heading text-xl font-medium text-charcoal leading-none">
+                {nl.heading}
+              </p>
+            </div>
+            <div className="flex-1 flex border border-charcoal/25 bg-ivory focus-within:border-maroon transition-colors">
               <input
                 type="email"
                 required
@@ -225,39 +196,40 @@ export function NewsletterSection() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={nl.email_placeholder}
-                className="flex-1 px-4 py-3 bg-transparent text-sm text-charcoal placeholder:text-charcoal/45 focus:outline-none"
+                className="flex-1 min-w-0 px-3 py-2 bg-transparent text-xs sm:text-sm text-charcoal placeholder:text-charcoal/45 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-6 py-3 bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-xs uppercase tracking-[0.18em] font-medium disabled:opacity-60"
+                className="px-4 sm:px-5 py-2 bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-[10px] sm:text-xs uppercase tracking-[0.18em] font-medium disabled:opacity-60 shrink-0"
               >
-                {submitting ? "Subscribing..." : nl.button_label}
+                {submitting ? "..." : nl.button_label}
               </button>
             </div>
+          </div>
 
-            <label className="flex items-start gap-2 text-left text-xs text-charcoal/75 cursor-pointer">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex items-center gap-2 text-[11px] text-charcoal/70 cursor-pointer">
               <input
                 type="checkbox"
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
-                className="mt-0.5 accent-maroon"
+                className="accent-maroon"
               />
-              <span>{nl.consent_text}</span>
+              <span className="line-clamp-1">{nl.consent_text}</span>
             </label>
-
             {status && (
               <p
-                className={`text-xs font-medium ${
+                className={`text-[11px] font-medium ${
                   status.ok ? "text-maroon" : "text-maroon-dark"
                 }`}
               >
                 {status.msg}
               </p>
             )}
-          </form>
-        </div>
-      </Reveal>
+          </div>
+        </form>
+      </div>
     </section>
   );
 }

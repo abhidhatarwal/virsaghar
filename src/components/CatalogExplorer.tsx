@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import type { Category, Collection, ProductWithDetails } from "@/lib/types";
 import { ProductCard } from "./ProductCard";
 
@@ -18,6 +18,13 @@ interface CatalogExplorerProps {
 }
 
 const SIZES = ["3", "4", "5", "6", "7", "8", "9", "10"];
+
+const PRICE_PRESETS = [
+  { label: "All Prices", min: 0, max: 6000 },
+  { label: "Under ₹2,800", min: 0, max: 2800 },
+  { label: "₹2,800 – ₹3,500", min: 2800, max: 3500 },
+  { label: "Above ₹3,500", min: 3500, max: 10000 },
+];
 
 export function CatalogExplorer({
   title,
@@ -42,6 +49,12 @@ export function CatalogExplorer({
   >("recommended");
   const [visibleCount, setVisibleCount] = useState(12);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<Record<string, boolean>>({
+    size: true,
+    colour: true,
+    occasion: true,
+    price: false,
+  });
 
   const filtered = useMemo(() => {
     const q = initialSearchQuery.trim().toLowerCase();
@@ -132,255 +145,351 @@ export function CatalogExplorer({
   const occasions = collections.filter((c) => c.type === "occasion");
   const curations = collections.filter((c) => c.type !== "occasion");
 
+  const activeFilterChips: { label: string; clear: () => void }[] = [];
+  if (!lockedCategorySlug && selectedCategory) {
+    const cName = categories.find((c) => c.slug === selectedCategory)?.name || selectedCategory;
+    activeFilterChips.push({ label: cName, clear: () => setSelectedCategory("") });
+  }
+  if (!lockedCollectionSlug && selectedCollection) {
+    const colName =
+      collections.find((c) => c.slug === selectedCollection)?.name || selectedCollection;
+    activeFilterChips.push({ label: colName, clear: () => setSelectedCollection("") });
+  }
+  if (selectedColour) {
+    activeFilterChips.push({ label: selectedColour, clear: () => setSelectedColour("") });
+  }
+  if (selectedSize) {
+    activeFilterChips.push({ label: `Size ${selectedSize}`, clear: () => setSelectedSize("") });
+  }
+  if (minPrice > 0 || maxPrice < 6000) {
+    activeFilterChips.push({
+      label: `₹${minPrice} – ₹${maxPrice}`,
+      clear: () => {
+        setMinPrice(0);
+        setMaxPrice(6000);
+      },
+    });
+  }
+  if (inStockOnly) {
+    activeFilterChips.push({ label: "In Stock", clear: () => setInStockOnly(false) });
+  }
+
+  const toggleGroup = (key: string) =>
+    setOpenGroup((prev) => ({ ...prev, [key]: !prev[key] }));
+
   const filterBody = (
-    <div className="space-y-6 text-sm">
-      <div className="flex items-center justify-between pb-2 border-b border-beige">
-        <span className="text-xs uppercase tracking-[0.18em] font-semibold">
-          Refine By
+    <div className="space-y-5 text-xs">
+      <div className="flex items-center justify-between pb-3 border-b border-charcoal/12">
+        <span className="text-[11px] uppercase tracking-[0.2em] font-semibold text-charcoal">
+          Filter By
         </span>
-        <button
-          type="button"
-          onClick={clearFilters}
-          className="text-xs text-maroon underline underline-offset-4"
-        >
-          Reset All
-        </button>
-      </div>
-
-      {/* Category */}
-      {!lockedCategorySlug && (
-        <div className="space-y-2.5">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-gold-dark font-medium">
-            Category
-          </p>
-          <div className="space-y-1.5">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory("")}
-              className={`block text-left text-xs py-0.5 ${
-                selectedCategory === "" ? "text-maroon font-semibold" : "text-charcoal/80"
-              }`}
-            >
-              All Categories
-            </button>
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setSelectedCategory(c.slug)}
-                className={`block text-left text-xs py-0.5 ${
-                  selectedCategory === c.slug
-                    ? "text-maroon font-semibold"
-                    : "text-charcoal/80 hover:text-maroon"
-                }`}
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Price Range */}
-      <div className="space-y-2.5">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-gold-dark font-medium">
-          Price Range (INR)
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="text-[10px] text-charcoal/60 block">Min ₹</label>
-            <input
-              type="number"
-              min={0}
-              max={maxPrice}
-              step={100}
-              value={minPrice}
-              onChange={(e) => setMinPrice(Math.max(0, Number(e.target.value)))}
-              className="w-full px-2.5 py-1.5 bg-cream border border-beige text-xs"
-            />
-          </div>
-          <div>
-            <label className="text-[10px] text-charcoal/60 block">Max ₹</label>
-            <input
-              type="number"
-              min={minPrice}
-              max={20000}
-              step={100}
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(Math.max(minPrice, Number(e.target.value)))}
-              className="w-full px-2.5 py-1.5 bg-cream border border-beige text-xs"
-            />
-          </div>
-        </div>
+        {activeFilterChips.length > 0 && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="text-[11px] text-maroon hover:underline underline-offset-4"
+          >
+            Clear All
+          </button>
+        )}
       </div>
 
       {/* Size */}
-      <div className="space-y-2.5">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-gold-dark font-medium">
-          Indian Size
-        </p>
-        <div className="grid grid-cols-4 gap-1.5">
-          {SIZES.map((sz) => (
-            <button
-              key={sz}
-              type="button"
-              onClick={() => setSelectedSize((prev) => (prev === sz ? "" : sz))}
-              className={`py-1.5 text-xs border transition-colors ${
-                selectedSize === sz
-                  ? "bg-charcoal text-ivory border-charcoal"
-                  : "border-beige hover:border-maroon"
-              }`}
-            >
-              {sz}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Shop by Colour */}
-      <div className="space-y-2.5">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-gold-dark font-medium">
-          Colour
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {availableColours.map((col) => {
-            const active = selectedColour.toLowerCase() === col.name.toLowerCase();
-            return (
+      <div className="border-b border-charcoal/10 pb-4">
+        <button
+          type="button"
+          onClick={() => toggleGroup("size")}
+          className="w-full flex items-center justify-between py-1 text-[11px] uppercase tracking-[0.18em] font-medium text-charcoal"
+        >
+          <span>Indian Size</span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 transition-transform ${
+              openGroup.size ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+        {openGroup.size && (
+          <div className="grid grid-cols-4 gap-1.5 pt-3">
+            {SIZES.map((sz) => (
               <button
-                key={col.name}
+                key={sz}
                 type="button"
-                onClick={() =>
-                  setSelectedColour((prev) => (prev === col.name ? "" : col.name))
-                }
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border transition-colors ${
-                  active
-                    ? "border-maroon bg-cream font-medium"
-                    : "border-beige hover:border-charcoal"
+                onClick={() => setSelectedSize((prev) => (prev === sz ? "" : sz))}
+                className={`py-2 rounded-md text-xs font-medium border transition-colors ${
+                  selectedSize === sz
+                    ? "bg-charcoal text-ivory border-charcoal"
+                    : "bg-white border-charcoal/15 hover:border-maroon"
                 }`}
               >
-                <span
-                  className="w-3 h-3 rounded-full border border-beige"
-                  style={{ backgroundColor: col.hex }}
-                />
-                <span>{col.name}</span>
+                {sz}
               </button>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Occasion & Collection */}
-      {!lockedCollectionSlug && (
-        <>
-          <div className="space-y-2.5">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-gold-dark font-medium">
-              Occasion
-            </p>
-            <div className="space-y-1.5">
-              {occasions.map((o) => (
+      {/* Colour */}
+      <div className="border-b border-charcoal/10 pb-4">
+        <button
+          type="button"
+          onClick={() => toggleGroup("colour")}
+          className="w-full flex items-center justify-between py-1 text-[11px] uppercase tracking-[0.18em] font-medium text-charcoal"
+        >
+          <span>Colour</span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 transition-transform ${
+              openGroup.colour ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+        {openGroup.colour && (
+          <div className="flex flex-wrap gap-1.5 pt-3">
+            {availableColours.map((col) => {
+              const active = selectedColour.toLowerCase() === col.name.toLowerCase();
+              return (
                 <button
-                  key={o.id}
+                  key={col.name}
                   type="button"
                   onClick={() =>
-                    setSelectedCollection((prev) => (prev === o.slug ? "" : o.slug))
+                    setSelectedColour((prev) => (prev === col.name ? "" : col.name))
                   }
-                  className={`block text-left text-xs py-0.5 ${
-                    selectedCollection === o.slug
-                      ? "text-maroon font-semibold"
-                      : "text-charcoal/80 hover:text-maroon"
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] border transition-colors ${
+                    active
+                      ? "border-maroon bg-maroon text-ivory font-medium"
+                      : "border-charcoal/15 bg-white text-charcoal hover:border-charcoal"
                   }`}
                 >
-                  {o.name}
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-charcoal/20"
+                    style={{ backgroundColor: col.hex }}
+                  />
+                  <span>{col.name}</span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
+        )}
+      </div>
 
-          <div className="space-y-2.5">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-gold-dark font-medium">
-              Collection
-            </p>
-            <div className="space-y-1.5">
-              {curations.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() =>
-                    setSelectedCollection((prev) => (prev === c.slug ? "" : c.slug))
-                  }
-                  className={`block text-left text-xs py-0.5 ${
-                    selectedCollection === c.slug
-                      ? "text-maroon font-semibold"
-                      : "text-charcoal/80 hover:text-maroon"
-                  }`}
-                >
-                  {c.name}
-                </button>
-              ))}
+      {/* Occasion & Curation */}
+      {!lockedCollectionSlug && (
+        <div className="border-b border-charcoal/10 pb-4">
+          <button
+            type="button"
+            onClick={() => toggleGroup("occasion")}
+            className="w-full flex items-center justify-between py-1 text-[11px] uppercase tracking-[0.18em] font-medium text-charcoal"
+          >
+            <span>Occasion &amp; Edit</span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 transition-transform ${
+                openGroup.occasion ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+          {openGroup.occasion && (
+            <div className="flex flex-wrap gap-1.5 pt-3">
+              {[...occasions, ...curations].map((item) => {
+                const active = selectedCollection === item.slug;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() =>
+                      setSelectedCollection((prev) =>
+                        prev === item.slug ? "" : item.slug
+                      )
+                    }
+                    className={`px-2.5 py-1.5 rounded-full text-[11px] border transition-colors ${
+                      active
+                        ? "bg-charcoal text-ivory border-charcoal font-medium"
+                        : "bg-white border-charcoal/15 text-charcoal/85 hover:border-maroon"
+                    }`}
+                  >
+                    {item.name}
+                  </button>
+                );
+              })}
             </div>
-          </div>
-        </>
+          )}
+        </div>
       )}
 
+      {/* Price */}
+      <div className="border-b border-charcoal/10 pb-4">
+        <button
+          type="button"
+          onClick={() => toggleGroup("price")}
+          className="w-full flex items-center justify-between py-1 text-[11px] uppercase tracking-[0.18em] font-medium text-charcoal"
+        >
+          <span>Price Range</span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 transition-transform ${
+              openGroup.price ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+        {openGroup.price && (
+          <div className="space-y-3 pt-3">
+            <div className="flex flex-wrap gap-1.5">
+              {PRICE_PRESETS.map((pr) => {
+                const active = minPrice === pr.min && maxPrice === pr.max;
+                return (
+                  <button
+                    key={pr.label}
+                    type="button"
+                    onClick={() => {
+                      setMinPrice(pr.min);
+                      setMaxPrice(pr.max);
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-[11px] border transition-colors ${
+                      active
+                        ? "bg-charcoal text-ivory border-charcoal"
+                        : "bg-white border-charcoal/15 hover:border-maroon"
+                    }`}
+                  >
+                    {pr.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="number"
+                min={0}
+                max={maxPrice}
+                step={100}
+                value={minPrice}
+                onChange={(e) => setMinPrice(Math.max(0, Number(e.target.value)))}
+                placeholder="Min ₹"
+                className="w-full px-2.5 py-1.5 rounded-md bg-white border border-charcoal/15 text-xs"
+              />
+              <input
+                type="number"
+                min={minPrice}
+                max={20000}
+                step={100}
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(Math.max(minPrice, Number(e.target.value)))}
+                placeholder="Max ₹"
+                className="w-full px-2.5 py-1.5 rounded-md bg-white border border-charcoal/15 text-xs"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Availability */}
-      <label className="flex items-center gap-2 text-xs cursor-pointer pt-1">
+      <label className="flex items-center justify-between cursor-pointer pt-1">
+        <span className="text-[11px] uppercase tracking-[0.14em] text-charcoal/85">
+          Ready to Ship Only
+        </span>
         <input
           type="checkbox"
           checked={inStockOnly}
           onChange={(e) => setInStockOnly(e.target.checked)}
-          className="accent-maroon"
+          className="accent-maroon w-4 h-4"
         />
-        <span>In Stock Pairs Only</span>
       </label>
     </div>
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       {/* Header */}
-      <div className="pb-8 border-b border-beige space-y-2">
-        <p className="text-[11px] uppercase tracking-[0.22em] text-gold-dark">
-          VIRSA GHAR Catalogue
+      <div className="pb-5 space-y-1.5">
+        <p className="text-[10px] uppercase tracking-[0.24em] text-gold-dark font-semibold">
+          VIRSA GHAR Collection
         </p>
-        <h1 className="editorial-heading text-4xl sm:text-5xl font-medium">
+        <h1 className="editorial-heading text-3xl sm:text-5xl font-medium">
           {title}
         </h1>
         {subtitle && (
-          <p className="text-sm sm:text-base text-charcoal/75 max-w-2xl">
+          <p className="text-xs sm:text-sm text-charcoal/75 max-w-2xl">
             {subtitle}
           </p>
         )}
       </div>
 
-      {/* Controls Bar */}
-      <div className="py-5 flex items-center justify-between gap-4 border-b border-beige mb-8">
-        <div className="flex items-center gap-3">
+      {/* 1-Tap Horizontal Filter by Jutti Type */}
+      {!lockedCategorySlug && categories.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-charcoal/12 no-scrollbar">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory("")}
+            className={`shrink-0 px-4 py-2 rounded-full text-xs font-medium transition-colors border ${
+              selectedCategory === ""
+                ? "bg-maroon text-ivory border-maroon"
+                : "bg-ivory text-charcoal border-charcoal/15 hover:border-maroon"
+            }`}
+          >
+            All Types
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() =>
+                setSelectedCategory((prev) => (prev === c.slug ? "" : c.slug))
+              }
+              className={`shrink-0 px-4 py-2 rounded-full text-xs font-medium transition-colors border ${
+                selectedCategory === c.slug
+                  ? "bg-maroon text-ivory border-maroon"
+                  : "bg-ivory text-charcoal border-charcoal/15 hover:border-maroon"
+              }`}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Compact Controls + Active Filter Chips */}
+      <div className="py-4 flex flex-wrap items-center justify-between gap-3 mb-5 border-b border-charcoal/12">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setMobileFilterOpen(true)}
-            className="lg:hidden inline-flex items-center gap-2 px-4 py-2 border border-beige bg-cream text-xs uppercase tracking-[0.14em]"
+            className="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-charcoal/20 bg-white text-xs font-medium"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>Filters</span>
+            {activeFilterChips.length > 0 && (
+              <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-maroon text-ivory text-[10px]">
+                {activeFilterChips.length}
+              </span>
+            )}
           </button>
-          <p className="text-xs text-charcoal/70">
-            Showing <span className="font-semibold text-charcoal">{filtered.length}</span>{" "}
+
+          <p className="text-xs text-charcoal/65">
+            <span className="font-semibold text-charcoal">{filtered.length}</span>{" "}
             {filtered.length === 1 ? "pair" : "pairs"}
           </p>
+
+          {activeFilterChips.map((chip) => (
+            <button
+              key={chip.label}
+              type="button"
+              onClick={chip.clear}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-parchment border border-charcoal/15 text-[11px] text-charcoal hover:border-maroon"
+            >
+              <span>{chip.label}</span>
+              <X className="w-3 h-3 text-charcoal/60" />
+            </button>
+          ))}
         </div>
 
         <div className="flex items-center gap-2">
           <label
             htmlFor="catalog-sort"
-            className="text-xs uppercase tracking-[0.14em] text-charcoal/70 hidden sm:inline"
+            className="text-[11px] uppercase tracking-[0.14em] text-charcoal/60 hidden sm:inline"
           >
-            Sort:
+            Sort
           </label>
           <select
             id="catalog-sort"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="px-3 py-2 bg-cream border border-beige text-xs text-charcoal focus:outline-none focus:border-maroon"
+            className="px-3 py-1.5 rounded-lg bg-white border border-charcoal/15 text-xs text-charcoal focus:outline-none focus:border-maroon"
           >
             <option value="recommended">Recommended</option>
             <option value="newest">Newest First</option>
@@ -392,19 +501,23 @@ export function CatalogExplorer({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
-        {/* Desktop Sidebar */}
-        <aside className="hidden lg:block lg:col-span-3">{filterBody}</aside>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Minimal Desktop Filter Sidebar */}
+        <aside className="hidden lg:block lg:col-span-3">
+          <div className="bg-parchment/45 border border-charcoal/12 p-5 sticky top-24">
+            {filterBody}
+          </div>
+        </aside>
 
         {/* Product Grid */}
         <div className="lg:col-span-9">
           {filtered.length === 0 ? (
-            <div className="bg-cream border border-beige p-12 text-center space-y-4">
+            <div className="bg-parchment/45 border border-charcoal/15 p-10 text-center space-y-3">
               <p className="editorial-heading text-2xl">
                 No pairs match your current selection
               </p>
-              <p className="text-sm text-charcoal/70">
-                Try clearing a colour or size filter to explore more VIRSA GHAR silhouettes.
+              <p className="text-xs sm:text-sm text-charcoal/70">
+                Try clearing a colour or size filter to explore more VIRSA GHAR styles.
               </p>
               <button
                 type="button"
@@ -416,13 +529,13 @@ export function CatalogExplorer({
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-6">
                 {filtered.slice(0, visibleCount).map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>
               {visibleCount < filtered.length && (
-                <div className="pt-10 text-center">
+                <div className="pt-8 text-center">
                   <button
                     type="button"
                     onClick={() => setVisibleCount((c) => c + 9)}
@@ -437,16 +550,16 @@ export function CatalogExplorer({
         </div>
       </div>
 
-      {/* Mobile Bottom Filter Drawer */}
+      {/* Mobile Bottom Filter Sheet */}
       {mobileFilterOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end">
           <div
-            className="fixed inset-0 bg-charcoal/50"
+            className="fixed inset-0 bg-charcoal/50 backdrop-blur-xs"
             onClick={() => setMobileFilterOpen(false)}
           />
-          <div className="relative bg-ivory border-t border-beige max-h-[82vh] overflow-y-auto p-6 space-y-6">
+          <div className="relative bg-ivory border-t border-charcoal/15 rounded-t-2xl max-h-[82vh] overflow-y-auto p-6 space-y-5">
             <div className="flex items-center justify-between">
-              <p className="editorial-heading text-2xl">Filter & Refine</p>
+              <p className="editorial-heading text-2xl">Filter &amp; Refine</p>
               <button
                 type="button"
                 aria-label="Close filters"
@@ -460,7 +573,7 @@ export function CatalogExplorer({
             <button
               type="button"
               onClick={() => setMobileFilterOpen(false)}
-              className="w-full py-3 bg-charcoal text-ivory text-xs uppercase tracking-[0.18em]"
+              className="w-full py-3 rounded-lg bg-charcoal text-ivory text-xs uppercase tracking-[0.18em] font-medium"
             >
               Show {filtered.length} Results
             </button>
