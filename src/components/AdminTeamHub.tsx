@@ -214,9 +214,11 @@ export function AdminTasksView({
 export function AdminTeamDirectoryView({
   user,
   onStatusBanner,
+  embedded = false,
 }: {
   user: AuthUser;
   onStatusBanner: (msg: string) => void;
+  embedded?: boolean;
 }) {
   const isExecutive = user.role === "admin";
   const [staff, setStaff] = useState<StaffProfile[]>([]);
@@ -310,26 +312,41 @@ export function AdminTeamDirectoryView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-            Staff &amp; Role Management
-          </p>
-          <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
-            Team Directory ({staff.length})
-          </h1>
+      {!embedded ? (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+              Staff &amp; Role Management
+            </p>
+            <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
+              Team Directory ({staff.length})
+            </h1>
+          </div>
+          {isExecutive && (
+            <button
+              type="button"
+              onClick={() => setShowAddStaff((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-charcoal text-ivory text-xs font-medium hover:bg-maroon transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Staff Member</span>
+            </button>
+          )}
         </div>
-        {isExecutive && (
-          <button
-            type="button"
-            onClick={() => setShowAddStaff((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-charcoal text-ivory text-xs font-medium hover:bg-maroon transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Staff Member</span>
-          </button>
-        )}
-      </div>
+      ) : (
+        isExecutive && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShowAddStaff((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-charcoal text-ivory text-xs font-medium hover:bg-maroon transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Staff Member</span>
+            </button>
+          </div>
+        )
+      )}
 
       {showAddStaff && isExecutive && (
         <form

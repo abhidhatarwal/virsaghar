@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { Network, UserCog } from "lucide-react";
 import { DEPARTMENT_CONFIG, DEPARTMENT_LIST } from "@/lib/departments";
 import type { StaffProfile } from "@/lib/types";
+import type { AuthUser } from "./StoreProvider";
+import { AdminTeamDirectoryView } from "./AdminTeamHub";
 
 const cardCls =
   "bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)]";
@@ -41,8 +44,17 @@ function TreeNode({
   );
 }
 
-export function AdminOrgChartView() {
+export function AdminOrgChartView({
+  user,
+  onStatusBanner,
+}: {
+  user: AuthUser;
+  onStatusBanner: (msg: string) => void;
+}) {
   const [staff, setStaff] = useState<StaffProfile[]>([]);
+  const [viewMode, setViewMode] = useState<"tree" | "directory">("tree");
+  const canViewDirectory =
+    user.role === "admin" || user.department === "tech_support";
 
   const loadStaff = useCallback(async () => {
     const res = await fetch("/api/portal/staff", { cache: "no-store" });
@@ -67,16 +79,46 @@ export function AdminOrgChartView() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-          Company Structure
-        </p>
-        <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
-          Organisation Chart
-        </h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
+            Company Structure
+          </p>
+          <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
+            Organisation Chart
+          </h1>
+        </div>
+        {canViewDirectory && (
+          <div className="inline-flex bg-white border border-neutral-200 rounded-xl p-1 gap-1">
+            <button
+              type="button"
+              onClick={() => setViewMode("tree")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                viewMode === "tree" ? "bg-charcoal text-ivory" : "text-neutral-600"
+              }`}
+            >
+              <Network className="w-3.5 h-3.5" />
+              <span>Chart Tree</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("directory")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                viewMode === "directory" ? "bg-charcoal text-ivory" : "text-neutral-600"
+              }`}
+            >
+              <UserCog className="w-3.5 h-3.5" />
+              <span>Team Directory ({staff.length})</span>
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className={`${cardCls} p-6 sm:p-10 overflow-x-auto`}>
+      {viewMode === "directory" && canViewDirectory ? (
+        <AdminTeamDirectoryView user={user} onStatusBanner={onStatusBanner} embedded />
+      ) : (
+        <>
+          <div className={`${cardCls} p-6 sm:p-10 overflow-x-auto`}>
         <div className="min-w-[740px] flex flex-col items-center">
           {/* Level 1: Brand Root */}
           <TreeNode title="VIRSA GHAR" name="Executive Board" accent="root" />
@@ -162,15 +204,17 @@ export function AdminOrgChartView() {
         </div>
       </div>
 
-      {/* Compact Legend */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        {DEPARTMENT_LIST.map((d) => (
-          <div key={d.key} className={`${cardCls} px-4 py-3 flex items-center justify-between`}>
-            <span className="font-medium text-charcoal">{d.shortName}</span>
-            <span className="text-[11px] text-neutral-500">Under {d.podLeader}</span>
+          {/* Compact Legend */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            {DEPARTMENT_LIST.map((d) => (
+              <div key={d.key} className={`${cardCls} px-4 py-3 flex items-center justify-between`}>
+                <span className="font-medium text-charcoal">{d.shortName}</span>
+                <span className="text-[11px] text-neutral-500">Under {d.podLeader}</span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
     </div>
   );
 }

@@ -19,17 +19,14 @@ import {
   Network,
   Package,
   Plus,
-  RefreshCw,
   Search,
   Settings,
-  Shield,
   ShoppingBag,
   Star,
   Tag,
   Trash2,
   Upload,
   User as UserIcon,
-  UserCog,
   Users,
   X,
 } from "lucide-react";
@@ -47,11 +44,7 @@ import { AdminMessagesView } from "./AdminMessagesView";
 import { AdminEmailsView } from "./AdminEmailsView";
 import { AdminOrgChartView } from "./AdminOrgChartView";
 import { AdminProfileView } from "./AdminProfileView";
-import {
-  AdminActivityLogView,
-  AdminTasksView,
-  AdminTeamDirectoryView,
-} from "./AdminTeamHub";
+import { AdminTasksView } from "./AdminTeamHub";
 
 interface OverviewData {
   summary: {
@@ -100,8 +93,6 @@ type AdminPageId =
   | "emails"
   | "tasks"
   | "org"
-  | "team"
-  | "logs"
   | "profile"
   | "settings";
 
@@ -197,7 +188,6 @@ export function AdminDashboardClient({
   const [subscribersCount, setSubscribersCount] = useState(0);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [statusBanner, setStatusBanner] = useState("");
-  const [loading, setLoading] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
 
   const [orderSearch, setOrderSearch] = useState("");
@@ -230,9 +220,7 @@ export function AdminDashboardClient({
 
   const loadAll = useCallback(async () => {
     if (!user || !isStaffAccount(user)) return;
-    setLoading(true);
-    try {
-      const canProducts = userHasCapability(user, "products");
+    const canProducts = userHasCapability(user, "products");
       const canOrders = userHasCapability(user, "orders_read");
       const canCustomers = userHasCapability(user, "customers");
       const canCoupons = userHasCapability(user, "coupons");
@@ -304,9 +292,6 @@ export function AdminDashboardClient({
           setBackInStock(d.backInStock || []);
         }
       }
-    } finally {
-      setLoading(false);
-    }
   }, [user]);
 
   useEffect(() => {
@@ -328,8 +313,6 @@ export function AdminDashboardClient({
         "emails",
         "tasks",
         "org",
-        "team",
-        "logs",
         "profile",
         "settings",
       ];
@@ -667,18 +650,6 @@ export function AdminDashboardClient({
         { id: "emails", label: "Send Email", icon: Mail, visible: true },
         { id: "tasks", label: "Tasks", icon: ClipboardList, visible: true },
         { id: "org", label: "Org Chart", icon: Network, visible: true },
-        {
-          id: "team",
-          label: "Team Directory",
-          icon: UserCog,
-          visible: isExecutive || userDept === "tech_support",
-        },
-        {
-          id: "logs",
-          label: "Activity Log",
-          icon: Shield,
-          visible: isExecutive,
-        },
       ],
     },
   ];
@@ -737,15 +708,6 @@ export function AdminDashboardClient({
           </div>
 
           <div className="flex items-center gap-2.5 text-xs">
-            <button
-              type="button"
-              onClick={() => void loadAll()}
-              className="p-2 rounded-lg border border-neutral-200 bg-white hover:border-charcoal transition-colors"
-              title="Refresh Data"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            </button>
-
             <button
               type="button"
               onClick={() => setTab("profile")}
@@ -1888,18 +1850,12 @@ export function AdminDashboardClient({
             {/* 13. TASKS PAGE */}
             {tab === "tasks" && <AdminTasksView onStatusBanner={setStatusBanner} />}
 
-            {/* 14. CLEAN ORG CHART TREE */}
-            {tab === "org" && <AdminOrgChartView />}
-
-            {/* 15. TEAM DIRECTORY */}
-            {tab === "team" && (
-              <AdminTeamDirectoryView user={user} onStatusBanner={setStatusBanner} />
+            {/* 14. CLEAN ORG CHART TREE + DIRECTORY */}
+            {tab === "org" && (
+              <AdminOrgChartView user={user} onStatusBanner={setStatusBanner} />
             )}
 
-            {/* 16. ACTIVITY LOG */}
-            {tab === "logs" && <AdminActivityLogView />}
-
-            {/* 17. MY PROFILE */}
+            {/* 15. MY PROFILE */}
             {tab === "profile" && (
               <AdminProfileView
                 onProfileUpdated={(patch) =>
