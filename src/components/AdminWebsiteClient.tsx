@@ -449,22 +449,13 @@ export function AdminWebsiteClient({
               {section === "hero" && (
                 <div className="p-6 bg-cream border border-beige space-y-4 text-xs">
                   <h2 className="editorial-heading text-2xl">Homepage Hero Section</h2>
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    <Field
-                      label="Origin / Location Eyebrow"
-                      value={settings.hero.origin_label}
-                      onChange={(v) =>
-                        setSettings({ ...settings, hero: { ...settings.hero, origin_label: v } })
-                      }
-                    />
-                    <Field
-                      label="Hero Image URL"
-                      value={settings.hero.image_url}
-                      onChange={(v) =>
-                        setSettings({ ...settings, hero: { ...settings.hero, image_url: v } })
-                      }
-                    />
-                  </div>
+                  <Field
+                    label="Hero Background Image URL"
+                    value={settings.hero.image_url}
+                    onChange={(v) =>
+                      setSettings({ ...settings, hero: { ...settings.hero, image_url: v } })
+                    }
+                  />
                   <Field
                     label="Hero Main Headline"
                     value={settings.hero.heading}

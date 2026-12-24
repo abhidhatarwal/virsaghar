@@ -38,36 +38,37 @@ export default async function HomePage() {
 
   return (
     <div className="animate-fade-in">
-      {/* C. Hero Section — Split Editorial Atelier */}
-      <section className="bg-ivory border-b border-charcoal/15">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-14">
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Editorial Copy Canvas */}
-            <div className="lg:col-span-6 space-y-6 order-2 lg:order-1">
-              <div className="flex items-center gap-3 text-xs tracking-[0.22em] uppercase text-maroon font-medium">
-                <span className="gurmukhi-text text-sm tracking-normal font-semibold">
-                  {settings.brand_name_punjabi}
-                </span>
-                <span className="text-charcoal/30">/</span>
-                <span>{settings.hero.origin_label}</span>
-              </div>
+      {/* C. Hero Section — Unified Editorial Canvas */}
+      <section className="relative bg-cream">
+        <div className="relative min-h-[70vh] sm:min-h-[82vh] flex items-end overflow-hidden">
+          <img
+            src={settings.hero.image_url}
+            alt="VIRSA GHAR traditional Punjabi juttis editorial showcase"
+            className="absolute inset-0 w-full h-full object-cover object-center"
+          />
+          <div
+            className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-charcoal/35 via-charcoal/10 to-transparent pointer-events-none"
+            aria-hidden="true"
+          />
 
-              <h1 className="editorial-heading text-4xl sm:text-6xl xl:text-[64px] font-medium tracking-[0.01em] text-charcoal leading-[1.03]">
+          <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-44 sm:pt-52 pb-6 sm:pb-12">
+            <div className="max-w-xl bg-ivory/95 backdrop-blur-sm border border-gold/60 p-6 sm:p-9 lg:p-10 space-y-4 sm:space-y-5 shadow-sm">
+              <h1 className="editorial-heading text-3xl sm:text-5xl font-medium tracking-[0.015em] text-charcoal leading-[1.06]">
                 {settings.hero.heading}
               </h1>
 
-              <p className="editorial-heading italic text-2xl sm:text-3xl text-maroon leading-snug">
+              <p className="editorial-heading italic text-xl sm:text-2xl text-maroon leading-snug">
                 {settings.hero.subtitle}
               </p>
 
-              <p className="text-sm sm:text-base text-charcoal/80 max-w-lg leading-relaxed">
+              <p className="text-sm sm:text-base text-charcoal/80 leading-relaxed">
                 {settings.hero.description}
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center gap-6">
+              <div className="pt-2 flex flex-wrap items-center gap-5 sm:gap-6">
                 <Link
                   href={settings.hero.primary_cta_href}
-                  className="px-8 py-4 bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-xs uppercase tracking-[0.22em] font-medium"
+                  className="px-7 py-3.5 bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-xs uppercase tracking-[0.22em] font-medium"
                 >
                   {settings.hero.primary_cta_label}
                 </Link>
@@ -79,36 +80,28 @@ export default async function HomePage() {
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
-
-              <div className="pt-6 border-t border-charcoal/15 grid grid-cols-3 gap-4 text-[11px] uppercase tracking-[0.16em] text-charcoal/65">
-                {settings.hero.highlights.map((hl, idx) => (
-                  <div key={idx}>
-                    <span className="block text-charcoal font-medium">
-                      {hl.title}
-                    </span>
-                    <span>{hl.subtitle}</span>
-                  </div>
-                ))}
-              </div>
             </div>
+          </div>
+        </div>
 
-            {/* Un-obscured Editorial Frame */}
-            <div className="lg:col-span-6 order-1 lg:order-2">
-              <div className="relative p-2 sm:p-3 border border-gold/55 bg-parchment">
-                <div className="relative aspect-[4/5] sm:aspect-[5/4] lg:aspect-[10/11] overflow-hidden bg-cream">
-                  <img
-                    src={settings.hero.image_url}
-                    alt="VIRSA GHAR traditional Punjabi juttis editorial showcase"
-                    className="w-full h-full object-cover object-center"
-                  />
+        {/* Seamless Atelier Highlights Bar */}
+        <div className="bg-parchment border-y border-charcoal/15">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="grid grid-cols-3 gap-4 sm:gap-10 text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-charcoal/70">
+              {settings.hero.highlights.map((hl, idx) => (
+                <div key={idx} className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
+                  <span className="text-charcoal font-semibold">{hl.title}</span>
+                  <span className="hidden sm:inline text-charcoal/30">·</span>
+                  <span>{hl.subtitle}</span>
                 </div>
-                <div className="pt-3 pb-1 px-1 flex items-center justify-between text-[10px] uppercase tracking-[0.22em] text-charcoal/70">
-                  <span>{settings.hero.folio_caption}</span>
-                  <span className="gurmukhi-text tracking-normal text-xs text-maroon">
-                    {settings.hero.folio_punjabi}
-                  </span>
-                </div>
-              </div>
+              ))}
+            </div>
+            <div className="hidden lg:flex items-center gap-3 text-[10px] uppercase tracking-[0.22em] text-charcoal/70">
+              <span>{settings.hero.folio_caption}</span>
+              <span className="text-charcoal/30">·</span>
+              <span className="gurmukhi-text tracking-normal text-xs text-maroon">
+                {settings.hero.folio_punjabi}
+              </span>
             </div>
           </div>
         </div>
