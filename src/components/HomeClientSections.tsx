@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, Star } from "lucide-react";
+import { Check, Instagram, Star } from "lucide-react";
 import { useStore } from "./StoreProvider";
 import { ProductCard } from "./ProductCard";
 import { Reveal } from "./ScrollMotion";
@@ -15,13 +15,13 @@ export function RecentlyViewedStrip() {
   const rv = settings.homepage_sections.recently_viewed;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 border-t border-charcoal/15">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-charcoal/15">
       <div className="flex items-end justify-between gap-4 pb-6">
         <div>
           <p className="text-[10px] uppercase tracking-[0.24em] text-gold-dark font-medium">
             {rv.eyebrow}
           </p>
-          <h2 className="editorial-heading text-2xl sm:text-4xl font-medium">
+          <h2 className="editorial-heading text-2xl sm:text-3xl font-medium">
             {rv.heading}
           </h2>
         </div>
@@ -45,15 +45,38 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
   const { settings } = useStore();
   const rev = settings.homepage_sections.reviews;
 
+  if (reviews.length === 0) {
+    return (
+      <section className="bg-parchment/70 border-t border-charcoal/12 py-6 sm:py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.22em] text-maroon font-semibold">
+              {rev.heading}
+            </p>
+            <p className="text-xs sm:text-sm text-charcoal/80 pt-0.5">
+              {rev.empty_body}
+            </p>
+          </div>
+          <Link
+            href="/shop"
+            className="shrink-0 inline-block px-5 py-2 border border-charcoal text-[11px] uppercase tracking-[0.18em] text-charcoal hover:bg-maroon hover:text-ivory hover:border-maroon transition-colors text-center"
+          >
+            {rev.empty_cta_label}
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <section className="bg-parchment border-y border-charcoal/15 py-10 sm:py-16">
+    <section className="bg-parchment border-y border-charcoal/15 py-10 sm:py-14">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-6 sm:pb-8 border-b border-charcoal/15">
+        <Reveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-6 border-b border-charcoal/15">
           <div className="space-y-1">
             <p className="text-[10px] uppercase tracking-[0.24em] text-maroon font-semibold">
               {rev.eyebrow}
             </p>
-            <h2 className="editorial-heading text-3xl sm:text-5xl font-medium">
+            <h2 className="editorial-heading text-3xl sm:text-4xl font-medium">
               {rev.heading}
             </h2>
           </div>
@@ -62,83 +85,62 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
           </p>
         </Reveal>
 
-        {reviews.length === 0 ? (
-          <Reveal delay={60} className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-ivory border border-charcoal/15 p-5 sm:p-7">
-            <div className="space-y-1">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-gold-dark font-medium">
-                {rev.empty_eyebrow} · {rev.empty_heading}
-              </p>
-              <p className="text-xs sm:text-sm text-charcoal/80 leading-relaxed max-w-2xl">
-                {rev.empty_body}
-              </p>
-            </div>
-            <Link
-              href="/shop"
-              className="shrink-0 inline-block px-5 py-2.5 border border-charcoal text-[11px] uppercase tracking-[0.18em] text-charcoal hover:bg-maroon hover:text-ivory hover:border-maroon transition-colors text-center"
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-7">
+          {reviews.map((r) => (
+            <article
+              key={r.id}
+              className="bg-ivory border border-charcoal/15 p-5 flex flex-col justify-between space-y-4"
             >
-              {rev.empty_cta_label}
-            </Link>
-          </Reveal>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-10">
-            {reviews.map((r) => (
-              <article
-                key={r.id}
-                className="bg-ivory border border-charcoal/15 p-6 sm:p-7 flex flex-col justify-between space-y-5"
-              >
-                <div className="space-y-3.5">
-                  <div className="flex items-center gap-1 text-gold-dark">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star
-                        key={i}
-                        className={`w-3.5 h-3.5 ${
-                          i < r.rating ? "fill-gold text-gold" : "text-beige"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <p className="editorial-heading italic text-xl text-charcoal/95 leading-snug">
-                    &ldquo;{r.review_text}&rdquo;
-                  </p>
-                  {r.photo_url && (
-                    <img
-                      src={r.photo_url}
-                      alt={`Review photo by ${r.customer_name}`}
-                      className="w-20 h-20 object-cover border border-charcoal/15"
+              <div className="space-y-3">
+                <div className="flex items-center gap-1 text-gold-dark">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star
+                      key={i}
+                      className={`w-3.5 h-3.5 ${
+                        i < r.rating ? "fill-gold text-gold" : "text-beige"
+                      }`}
                     />
-                  )}
-                  {r.admin_reply && (
-                    <div className="bg-cream p-3 text-xs text-charcoal/80 border-l-2 border-maroon">
-                      <span className="font-semibold">VIRSA GHAR: </span>
-                      {r.admin_reply}
-                    </div>
+                  ))}
+                </div>
+                <p className="editorial-heading italic text-lg text-charcoal/95 leading-snug">
+                  &ldquo;{r.review_text}&rdquo;
+                </p>
+                {r.photo_url && (
+                  <img
+                    src={r.photo_url}
+                    alt={`Review photo by ${r.customer_name}`}
+                    className="w-16 h-16 object-cover border border-charcoal/15"
+                  />
+                )}
+              </div>
+              <div className="pt-3 border-t border-charcoal/10 flex items-center justify-between text-xs">
+                <div>
+                  <p className="font-medium text-charcoal">{r.customer_name}</p>
+                  {r.product_name && (
+                    <p className="text-charcoal/60">{r.product_name}</p>
                   )}
                 </div>
-                <div className="pt-4 border-t border-charcoal/10 flex items-center justify-between text-xs">
-                  <div>
-                    <p className="font-medium text-charcoal">{r.customer_name}</p>
-                    {r.product_name && (
-                      <p className="text-charcoal/60">{r.product_name}</p>
-                    )}
-                  </div>
-                  {r.is_verified_purchase && (
-                    <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-maroon font-medium">
-                      <Check className="w-3 h-3" /> Verified Buyer
-                    </span>
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
+                {r.is_verified_purchase && (
+                  <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.14em] text-maroon font-medium">
+                    <Check className="w-3 h-3" /> Verified Buyer
+                  </span>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );
 }
 
+/**
+ * Compact combined Instagram Follow Us + Newsletter dispatch band.
+ */
 export function NewsletterSection() {
   const { settings } = useStore();
   const nl = settings.homepage_sections.newsletter;
+  const ig = settings.homepage_sections.instagram;
 
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
@@ -174,60 +176,87 @@ export function NewsletterSection() {
   };
 
   return (
-    <section className="py-10 sm:py-16 px-4 sm:px-6 lg:px-8 bg-ivory border-t border-charcoal/15">
-      <Reveal className="max-w-5xl mx-auto grid md:grid-cols-12 gap-5 md:gap-10 items-center">
-        <div className="md:col-span-6 space-y-1.5 sm:space-y-2.5">
-          <p className="text-[10px] uppercase tracking-[0.24em] text-maroon font-semibold">
-            {nl.eyebrow}
+    <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 bg-ivory border-t border-charcoal/15">
+      <Reveal className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        {/* Merged Instagram Follow Block */}
+        <div className="lg:col-span-5 lg:border-r lg:border-charcoal/12 lg:pr-8 space-y-2.5">
+          <p className="text-[10px] uppercase tracking-[0.24em] text-gold-dark font-semibold">
+            {ig.eyebrow}
           </p>
-          <h2 className="editorial-heading text-3xl sm:text-5xl font-medium">
-            {nl.heading}
+          <h2 className="editorial-heading text-2xl sm:text-3xl font-medium">
+            {ig.heading}
           </h2>
-          <p className="text-xs sm:text-base text-charcoal/80 leading-relaxed max-w-md">
-            {nl.description}
+          <p className="text-xs sm:text-sm text-charcoal/75 leading-relaxed">
+            {ig.subtitle}
           </p>
+          <div className="pt-1">
+            <a
+              href={settings.instagram_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-charcoal text-ivory hover:bg-maroon transition-colors text-[11px] uppercase tracking-[0.18em] font-medium"
+            >
+              <Instagram className="w-3.5 h-3.5" />
+              <span>{ig.cta_label}</span>
+            </a>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="md:col-span-6 space-y-4">
-          <div className="flex flex-col sm:flex-row border border-charcoal/25 bg-ivory focus-within:border-maroon transition-colors">
-            <input
-              type="email"
-              required
-              aria-label="Email address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={nl.email_placeholder}
-              className="flex-1 px-4 py-3.5 bg-transparent text-sm text-charcoal placeholder:text-charcoal/45 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-7 py-3.5 bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-xs uppercase tracking-[0.2em] font-medium disabled:opacity-60"
-            >
-              {submitting ? "Subscribing..." : nl.button_label}
-            </button>
+        {/* Newsletter Subscription */}
+        <div className="lg:col-span-7 space-y-3">
+          <div className="space-y-1">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-maroon font-semibold">
+              {nl.eyebrow}
+            </p>
+            <h2 className="editorial-heading text-2xl sm:text-3xl font-medium">
+              {nl.heading}
+            </h2>
+            <p className="text-xs sm:text-sm text-charcoal/75">
+              {nl.description}
+            </p>
           </div>
 
-          <label className="flex items-start gap-2.5 text-left text-xs text-charcoal/75 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5 accent-maroon"
-            />
-            <span>{nl.consent_text}</span>
-          </label>
+          <form onSubmit={handleSubmit} className="space-y-2.5">
+            <div className="flex flex-col sm:flex-row border border-charcoal/25 bg-ivory focus-within:border-maroon transition-colors">
+              <input
+                type="email"
+                required
+                aria-label="Email address"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={nl.email_placeholder}
+                className="flex-1 px-4 py-3 bg-transparent text-sm text-charcoal placeholder:text-charcoal/45 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-6 py-3 bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-xs uppercase tracking-[0.18em] font-medium disabled:opacity-60"
+              >
+                {submitting ? "Subscribing..." : nl.button_label}
+              </button>
+            </div>
 
-          {status && (
-            <p
-              className={`text-xs font-medium ${
-                status.ok ? "text-maroon" : "text-maroon-dark"
-              }`}
-            >
-              {status.msg}
-            </p>
-          )}
-        </form>
+            <label className="flex items-start gap-2 text-left text-xs text-charcoal/75 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="mt-0.5 accent-maroon"
+              />
+              <span>{nl.consent_text}</span>
+            </label>
+
+            {status && (
+              <p
+                className={`text-xs font-medium ${
+                  status.ok ? "text-maroon" : "text-maroon-dark"
+                }`}
+              >
+                {status.msg}
+              </p>
+            )}
+          </form>
+        </div>
       </Reveal>
     </section>
   );
