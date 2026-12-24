@@ -22,7 +22,6 @@ import {
   Search,
   Settings,
   ShoppingBag,
-  Star,
   Trash2,
   Upload,
   User as UserIcon,
@@ -86,7 +85,6 @@ type AdminPageId =
   | "customers"
   | "website"
   | "enquiries"
-  | "reviews"
   | "messages"
   | "emails"
   | "tasks"
@@ -302,6 +300,10 @@ export function AdminDashboardClient({
         setSettingsSub("coupons");
         return;
       }
+      if (t === "reviews") {
+        setTab("enquiries");
+        return;
+      }
       const valid: AdminPageId[] = [
         "overview",
         "analytics",
@@ -311,7 +313,6 @@ export function AdminDashboardClient({
         "customers",
         "website",
         "enquiries",
-        "reviews",
         "messages",
         "emails",
         "tasks",
@@ -621,28 +622,17 @@ export function AdminDashboardClient({
           icon: Users,
           visible: userHasCapability(user, "customers"),
         },
-      ],
-    },
-    {
-      title: "Store & Care",
-      items: [
+        {
+          id: "enquiries",
+          label: "Support & Reviews",
+          icon: Inbox,
+          visible: userHasCapability(user, "enquiries") || userHasCapability(user, "reviews"),
+        },
         {
           id: "settings",
           label: "Store Settings",
           icon: Settings,
           visible: userHasCapability(user, "settings") || userHasCapability(user, "coupons"),
-        },
-        {
-          id: "enquiries",
-          label: "Support Inbox",
-          icon: Inbox,
-          visible: userHasCapability(user, "enquiries"),
-        },
-        {
-          id: "reviews",
-          label: "Reviews",
-          icon: Star,
-          visible: userHasCapability(user, "reviews"),
         },
       ],
     },
@@ -1582,16 +1572,16 @@ export function AdminDashboardClient({
               </div>
             )}
 
-            {/* 9. DEDICATED SUPPORT INBOX */}
+            {/* 9. SUPPORT & REVIEWS (50:50 PARTITION) */}
             {tab === "enquiries" && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                      Customer Enquiries &amp; Subscribers
+                      Customer Care &amp; Verified Feedback
                     </p>
                     <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
-                      Support Inbox ({enquiries.length})
+                      Support &amp; Reviews
                     </h1>
                   </div>
                   <span className="text-xs text-neutral-500">
@@ -1600,94 +1590,116 @@ export function AdminDashboardClient({
                   </span>
                 </div>
 
-                {enquiries.length === 0 ? (
-                  <div className={`${cardCls} p-8 text-center text-xs text-neutral-500`}>
-                    No contact enquiries submitted yet.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {enquiries.map((enq) => (
-                      <div key={enq.id} className={`${cardCls} p-5 space-y-2 text-xs`}>
-                        <div className="flex justify-between items-center gap-2">
-                          <strong>
-                            {enq.name} ({enq.email})
-                          </strong>
-                          <select
-                            value={enq.status}
-                            onChange={async (e) => {
-                              await fetch("/api/admin/enquiries", {
-                                method: "PATCH",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ id: enq.id, status: e.target.value }),
-                              });
-                              void loadAll();
-                            }}
-                            className="px-2.5 py-1 rounded-md bg-[#FAF8F4] border border-neutral-200"
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                  {/* Left 50%: Support Inbox */}
+                  <div className={`${cardCls} p-6 space-y-4`}>
+                    <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                      <h2 className="editorial-heading text-2xl font-medium">
+                        Support Inbox ({enquiries.length})
+                      </h2>
+                    </div>
+
+                    {!userHasCapability(user, "enquiries") ? (
+                      <p className="text-xs text-neutral-500 py-4">
+                        Support inbox is restricted for your department.
+                      </p>
+                    ) : enquiries.length === 0 ? (
+                      <p className="text-xs text-neutral-500 py-6 text-center">
+                        No contact enquiries submitted yet.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {enquiries.map((enq) => (
+                          <div
+                            key={enq.id}
+                            className="p-4 rounded-xl bg-[#FAF8F4] border border-neutral-200/80 space-y-2 text-xs"
                           >
-                            <option value="new">New</option>
-                            <option value="in_progress">In Progress</option>
-                            <option value="resolved">Resolved</option>
-                          </select>
-                        </div>
-                        <p className="font-medium text-charcoal">{enq.subject}</p>
-                        <p className="text-neutral-600">{enq.message}</p>
+                            <div className="flex justify-between items-center gap-2">
+                              <strong className="truncate">
+                                {enq.name} ({enq.email})
+                              </strong>
+                              <select
+                                value={enq.status}
+                                onChange={async (e) => {
+                                  await fetch("/api/admin/enquiries", {
+                                    method: "PATCH",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ id: enq.id, status: e.target.value }),
+                                  });
+                                  void loadAll();
+                                }}
+                                className="px-2.5 py-1 rounded-md bg-white border border-neutral-200 shrink-0"
+                              >
+                                <option value="new">New</option>
+                                <option value="in_progress">In Progress</option>
+                                <option value="resolved">Resolved</option>
+                              </select>
+                            </div>
+                            <p className="font-medium text-charcoal">{enq.subject}</p>
+                            <p className="text-neutral-600">{enq.message}</p>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    )}
                   </div>
-                )}
-              </div>
-            )}
 
-            {/* 10. DEDICATED REVIEWS PAGE */}
-            {tab === "reviews" && (
-              <div className="space-y-6">
-                <div>
-                  <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-                    Verified Feedback
-                  </p>
-                  <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
-                    Reviews ({reviews.length})
-                  </h1>
+                  {/* Right 50%: Verified Reviews */}
+                  <div className={`${cardCls} p-6 space-y-4`}>
+                    <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                      <h2 className="editorial-heading text-2xl font-medium">
+                        Reviews ({reviews.length})
+                      </h2>
+                    </div>
+
+                    {!userHasCapability(user, "reviews") ? (
+                      <p className="text-xs text-neutral-500 py-4">
+                        Review moderation is managed by Executive Leadership and Tech &amp; Support.
+                      </p>
+                    ) : reviews.length === 0 ? (
+                      <p className="text-xs text-neutral-500 py-6 text-center">
+                        No customer reviews submitted yet.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {reviews.map((r) => (
+                          <div
+                            key={r.id}
+                            className="p-4 rounded-xl bg-[#FAF8F4] border border-neutral-200/80 space-y-2 text-xs"
+                          >
+                            <div className="flex justify-between gap-2">
+                              <strong>
+                                {r.customer_name} · {r.product_name} ({r.rating}/5)
+                              </strong>
+                              <span className="uppercase text-maroon font-medium shrink-0">
+                                {r.status}
+                              </span>
+                            </div>
+                            <p className="text-neutral-700">{r.review_text}</p>
+                            <div className="flex gap-2 pt-1">
+                              {["approved", "rejected", "hidden"].map((st) => (
+                                <button
+                                  key={st}
+                                  type="button"
+                                  onClick={async () => {
+                                    await fetch("/api/admin/reviews", {
+                                      method: "PATCH",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({ id: r.id, status: st }),
+                                    });
+                                    void loadAll();
+                                  }}
+                                  className="px-2.5 py-1 rounded-md bg-white border border-neutral-200 hover:border-maroon uppercase text-[10px] font-medium"
+                                >
+                                  {st}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
-
-                {reviews.length === 0 ? (
-                  <div className={`${cardCls} p-8 text-center text-xs text-neutral-500`}>
-                    No customer reviews submitted yet.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {reviews.map((r) => (
-                      <div key={r.id} className={`${cardCls} p-5 space-y-2 text-xs`}>
-                        <div className="flex justify-between">
-                          <strong>
-                            {r.customer_name} · {r.product_name} ({r.rating}/5)
-                          </strong>
-                          <span className="uppercase text-maroon font-medium">{r.status}</span>
-                        </div>
-                        <p className="text-neutral-700">{r.review_text}</p>
-                        <div className="flex gap-2 pt-1">
-                          {["approved", "rejected", "hidden"].map((st) => (
-                            <button
-                              key={st}
-                              type="button"
-                              onClick={async () => {
-                                await fetch("/api/admin/reviews", {
-                                  method: "PATCH",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({ id: r.id, status: st }),
-                                });
-                                void loadAll();
-                              }}
-                              className="px-2.5 py-1 rounded-md border border-neutral-200 hover:border-maroon uppercase text-[10px] font-medium"
-                            >
-                              {st}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             )}
 
