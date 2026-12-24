@@ -24,7 +24,7 @@ export interface DepartmentDefinition {
   name: string;
   shortName: string;
   email: string;
-  podLeader: "Abhi" | "Bharat" | "Board";
+  podLeader: "Abhi" | "Bharat Jindal" | "Board";
   vpTitle: string;
   reportsToEmail: string;
   badgeCls: string;
@@ -101,7 +101,7 @@ export const DEPARTMENT_CONFIG: Record<DepartmentKey, DepartmentDefinition> = {
     name: "Inventory and Dispatch",
     shortName: "Inventory & Dispatch",
     email: "store@virsaghar.shop",
-    podLeader: "Bharat",
+    podLeader: "Bharat Jindal",
     vpTitle: "VP — Inventory & Dispatch",
     reportsToEmail: "bharat@virsaghar.shop",
     badgeCls: "bg-emerald-100 text-emerald-900 border border-emerald-300",
@@ -126,7 +126,7 @@ export const DEPARTMENT_CONFIG: Record<DepartmentKey, DepartmentDefinition> = {
     name: "Finance and Accounts",
     shortName: "Finance & Accounts",
     email: "finance@virsaghar.shop",
-    podLeader: "Bharat",
+    podLeader: "Bharat Jindal",
     vpTitle: "VP — Finance & Accounts",
     reportsToEmail: "bharat@virsaghar.shop",
     badgeCls: "bg-violet-100 text-violet-900 border border-violet-300",

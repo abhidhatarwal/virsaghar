@@ -169,7 +169,7 @@ export function AdminOrgChartView({
               <div className="w-px h-6 bg-neutral-300" />
               <TreeNode
                 title="Chief Operating Officer (COO)"
-                name={bharat?.full_name || "Bharat"}
+                name={bharat?.full_name || "Bharat Jindal"}
                 accent="exec"
               />
               <div className="w-px h-7 bg-neutral-300" />

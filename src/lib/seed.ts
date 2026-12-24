@@ -42,7 +42,7 @@ export async function ensureSeeded(): Promise<void> {
       {
         id: "usr-admin-bharat",
         email: "bharat@virsaghar.shop",
-        fullName: "Bharat",
+        fullName: "Bharat Jindal",
         password: process.env.ADMIN_BHARAT_PASSWORD || "Bharat@virsa7",
       },
     ];
@@ -237,6 +237,22 @@ export async function ensureSeeded(): Promise<void> {
       await db.execute(
         `INSERT INTO site_settings (key, value_json, updated_at)
          VALUES ('staff_titles_v2', '{"applied":true}', CURRENT_TIMESTAMP)
+         ON CONFLICT (key) DO NOTHING`
+      );
+    }
+
+    const bharatNameSync = await db.queryOne(
+      "SELECT key FROM site_settings WHERE key = 'bharat_name_v1'"
+    );
+    if (!bharatNameSync) {
+      await db.execute(
+        `UPDATE users SET full_name = 'Bharat Jindal', updated_at = CURRENT_TIMESTAMP
+         WHERE (id = 'usr-admin-bharat' OR LOWER(email) = 'bharat@virsaghar.shop')
+           AND (full_name IS NULL OR TRIM(full_name) = '' OR LOWER(TRIM(full_name)) = 'bharat')`
+      );
+      await db.execute(
+        `INSERT INTO site_settings (key, value_json, updated_at)
+         VALUES ('bharat_name_v1', '{"applied":true}', CURRENT_TIMESTAMP)
          ON CONFLICT (key) DO NOTHING`
       );
     }

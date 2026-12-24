@@ -780,7 +780,11 @@ export function AdminDashboardClient({
                 {user.full_name.slice(0, 1).toUpperCase()}
               </span>
               <span className="min-w-0 leading-tight">
-                <span className="block text-xs font-semibold truncate">
+                <span
+                  className={`block text-xs font-bold truncate ${
+                    tab === "profile" ? "text-[#E8C778]" : "text-charcoal"
+                  }`}
+                >
                   {user.full_name}
                 </span>
                 <span
