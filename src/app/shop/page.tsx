@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getSiteSettings } from "@/lib/settings";
 import {
   getAvailableColours,
   getCategories,
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ShopPage() {
+  const settings = await getSiteSettings();
   const { products } = await queryProducts({ limit: 100 });
   const categories = await getCategories();
   const collections = await getCollections();
@@ -23,8 +25,8 @@ export default async function ShopPage() {
 
   return (
     <CatalogExplorer
-      title="All Punjabi Juttis"
-      subtitle="Refined silhouettes inspired by Punjabi heritage, culture and timeless embroidery."
+      title={settings.website_pages.shop.title}
+      subtitle={settings.website_pages.shop.subtitle}
       initialProducts={products}
       categories={categories}
       collections={collections}

@@ -57,14 +57,13 @@ export default function ContactPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
       <div className="pb-10 border-b border-beige space-y-2">
         <p className="text-[11px] uppercase tracking-[0.22em] text-gold-dark">
-          Customer Care
+          {settings.website_pages.contact.eyebrow}
         </p>
         <h1 className="editorial-heading text-4xl sm:text-5xl font-medium">
-          Contact VIRSA GHAR
+          {settings.website_pages.contact.heading}
         </h1>
         <p className="text-sm text-charcoal/75 max-w-xl">
-          Questions about sizing, orders, exchanges, or custom requests? Write to us below or
-          connect via WhatsApp.
+          {settings.website_pages.contact.subtitle}
         </p>
       </div>
 

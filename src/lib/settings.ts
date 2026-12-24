@@ -244,8 +244,18 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   exchange_conditions:
     "Unworn pairs in original packaging with intact tags may be requested for size exchange or return within 7 days of delivery.",
   tax_included_in_price: true,
+  nav: {
+    shop_label: "Shop",
+    collections_label: "Collections",
+    story_label: "Our Story",
+    track_label: "Track Your Order",
+    size_guide_label: "Size Guide",
+    contact_label: "Contact Us",
+    shop_dropdown_title: "Categories & Edits",
+  },
   hero: {
     image_url: "/images/demo/hero-editorial.jpg",
+    origin_label: "Bareta · Mansa · Punjab",
     heading: "THE ART OF PUNJABI HERITAGE",
     subtitle: "Where tradition finds its timeless expression.",
     description:
@@ -254,9 +264,17 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     primary_cta_href: "/shop",
     secondary_cta_label: "DISCOVER OUR STORY",
     secondary_cta_href: "/our-story",
+    folio_caption: "Folio 01 — The Heritage Edit",
+    folio_punjabi: "ਪੰਜਾਬੀ ਵਿਰਸਾ",
+    highlights: [
+      { title: "Sizes 3–10", subtitle: "Indian Fit" },
+      { title: "Pan-India", subtitle: "Insured Dispatch" },
+      { title: "A Legacy", subtitle: "In Every Step" },
+    ],
   },
   heritage: {
     image_url: "/images/demo/heritage-craft.jpg",
+    eyebrow: "03 / Heritage Monograph",
     heading: "ROOTED IN BARETA. INSPIRED BY PUNJAB.",
     lead: "Some traditions are too beautiful to fade.",
     body_paragraphs: [
@@ -266,13 +284,199 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     closing_line: "VIRSA GHAR — A Legacy in Every Step.",
     cta_label: "EXPLORE OUR STORY",
     cta_href: "/our-story",
+    caption_left: "Bareta · Mansa District",
+    caption_punjabi: "ਬਰੇਟਾ, ਪੰਜਾਬ",
   },
   cultural_banner: {
     image_url: "/images/demo/cultural-banner.jpg",
+    eyebrow: "ਵਿਰਸਾ · Riwayat & Rang",
     heading: "NOT JUST FOOTWEAR. A PIECE OF OUR VIRSA.",
     subtitle: "Tradition lives in the details.",
     cta_label: "EXPLORE THE COLLECTION",
     cta_href: "/collections/heritage",
+  },
+  homepage_sections: {
+    categories: {
+      eyebrow: "01 / Curated Silhouettes",
+      heading: "Find Your Perfect Pair",
+      description:
+        "A collection for every mood, moment and celebration — from phulkari threadwork to serene daily staples.",
+      featured_badge: "Featured Craft",
+      cta_label: "Shop Now →",
+      trailing_eyebrow: "Index 06 · Daily Rotation",
+    },
+    bestsellers: {
+      eyebrow: "02 / Signature Pairs",
+      heading: "The Loved Collection",
+      subtitle: "Our most-loved expressions of Punjabi craftsmanship.",
+      cta_label: "View All Bestsellers →",
+    },
+    occasions: {
+      eyebrow: "04 / Dressed for the Moment",
+      heading: "Made for Every Celebration",
+      description:
+        "Selected edits for pheras, sangeet evenings, festive warmth, and daily poise.",
+      cta_label: "Explore →",
+    },
+    new_arrivals: {
+      eyebrow: "05 / Latest Releases",
+      heading: "Fresh from Our Collection",
+      cta_label: "View All New Arrivals →",
+    },
+    why_virsa: {
+      eyebrow: "06 / The Virsa House",
+      heading: "Why VIRSA GHAR?",
+      punjabi_subtitle: "ਸਾਡੀ ਪਹਿਚਾਣ — ਰਵਾਇਤ ਅਤੇ ਸਲੀਕਾ",
+      description:
+        "Every pair is presented with cultural honesty, quiet comfort, and reverence for Punjabi heritage.",
+      pillars: [
+        {
+          index: "01",
+          punjabi: "ਪੰਜਾਬੀ ਵਿਰਸਾ",
+          title: "Inspired by Punjabi Heritage",
+          text: "Rooted in the rich cultural traditions of Punjab, honouring motifs and silhouettes remembered across generations.",
+        },
+        {
+          index: "02",
+          punjabi: "ਬਾਰੀਕ ਹੁਨਰ",
+          title: "Beautiful Craftsmanship",
+          text: "Celebrating the intricate needlework, threadwork, and quiet architectural balance of classic Punjabi juttis.",
+        },
+        {
+          index: "03",
+          punjabi: "ਹਰ ਜਸ਼ਨ ਲਈ",
+          title: "Made for Every Occasion",
+          text: "Curated thoughtfully for bridal pheras, festive gatherings, and understated everyday wear.",
+        },
+        {
+          index: "04",
+          punjabi: "ਸਦਾਬਹਾਰ ਅੰਦਾਜ਼",
+          title: "A Touch of Tradition",
+          text: "Bringing timeless Punjabi aesthetics effortlessly into contemporary Indian wardrobes.",
+        },
+      ],
+    },
+    instagram: {
+      eyebrow: "07 / Visual Journal · @virsaghar",
+      heading: "A LITTLE MORE VIRSA",
+      subtitle:
+        "Follow our journey, discover new collections and get inspired by Punjabi style.",
+      cta_label: "Follow Us on Instagram",
+    },
+    reviews: {
+      eyebrow: "08 / Patron Ledger",
+      heading: "Loved by Our Customers",
+      note: "Genuine fit impressions and styling notes shared by VIRSA GHAR customers.",
+      empty_eyebrow: "Patron Stories",
+      empty_heading: "Share Your Pair",
+      empty_body:
+        "Stepped out in a VIRSA GHAR pair? Leave your fit notes and photographs on any product page or directly from your customer account after delivery.",
+      empty_cta_label: "Explore Collection",
+    },
+    recently_viewed: {
+      eyebrow: "Your Viewing Archive",
+      heading: "Recently Viewed Pairs",
+      cta_label: "View All Juttis →",
+    },
+    newsletter: {
+      eyebrow: "The Virsa Dispatch",
+      heading: "Stay Connected to Our Virsa",
+      description:
+        "Be the first to discover new collections, special launches and stories inspired by Punjab.",
+      email_placeholder: "Your email address",
+      button_label: "Subscribe",
+      consent_text:
+        "I agree to receive collection updates and brand stories from VIRSA GHAR in accordance with the Privacy Policy.",
+    },
+  },
+  footer: {
+    description:
+      "Inspired by the traditional Punjabi jutti legacy of Bareta village, Mansa, Punjab. Rooted in culture, styled for modern wardrobes across India.",
+    instagram_handle: "@virsaghar",
+    shop_heading: "Shop",
+    care_heading: "Customer Care",
+    about_heading: "About & Contact",
+    payment_badges: ["UPI", "Visa", "Mastercard", "RuPay", "NetBanking"],
+    rights_text: "All rights reserved.",
+  },
+  website_pages: {
+    shop: {
+      title: "All Punjabi Juttis",
+      subtitle:
+        "Refined silhouettes inspired by Punjabi heritage, culture and timeless embroidery.",
+    },
+    bestsellers: {
+      title: "The Loved Collection — Bestsellers",
+      subtitle: "Our most-loved expressions of Punjabi craftsmanship and festive style.",
+    },
+    new_arrivals: {
+      title: "New Arrivals",
+      subtitle:
+        "Fresh from our collection — ordered automatically by latest publication date.",
+    },
+    our_story: {
+      punjabi_paragraph:
+        "At VIRSA GHAR, we celebrate Punjabi words and traditions that carry meaning across generations — Virsa (heritage), Rang (colour), Riwayat (tradition) and Hunar (skill).",
+      pillars: [
+        {
+          eyebrow: "Origin",
+          title: "Bareta, Mansa",
+          text: "Inspired by Bareta village in Mansa district, Punjab — a town long celebrated for traditional Punjabi jutti artistry.",
+        },
+        {
+          eyebrow: "Philosophy",
+          title: "Authentic Restraint",
+          text: "Traditional yet contemporary. Refined silhouettes designed to pair effortlessly with both festive ensembles and everyday wardrobes.",
+        },
+        {
+          eyebrow: "Craft",
+          title: "Thoughtful Detail",
+          text: "Materials, embroidery notes, care instructions, and sizing details are shared clearly on every product page so you can choose with confidence.",
+        },
+      ],
+      cta_label: "Explore All Juttis",
+    },
+    contact: {
+      eyebrow: "Customer Care",
+      heading: "Contact VIRSA GHAR",
+      subtitle:
+        "Questions about sizing, orders, exchanges, or custom requests? Write to us below or connect via WhatsApp.",
+    },
+    track_order: {
+      eyebrow: "Shipment Status",
+      heading: "Track Your Order",
+      subtitle:
+        "Enter your VIRSA GHAR Order ID along with your registered email address or mobile number.",
+      help_text: "Need help locating your Order ID? Check your confirmation email or reach out via Customer Care.",
+    },
+    faqs: {
+      eyebrow: "Help Centre",
+      heading: "Frequently Asked Questions",
+      subtitle:
+        "Answers to common questions on sizing, Indian shipping timelines, payments, exchanges, and jutti care.",
+      help_prompt: "Still have a question about a specific pair or order?",
+      help_cta: "Contact Customer Care",
+    },
+    size_guide: {
+      eyebrow: "Fit & Measurements",
+      heading: "Punjabi Jutti Size Guide",
+      subtitle:
+        "Follow our home measurement instructions to choose a comfortable fit across Indian sizes 3 to 10.",
+      measure_heading: "Measuring Your Foot at Home",
+      measure_steps: [
+        "Place an A4 sheet of paper flat against a wall on a hard floor.",
+        "Stand barefoot with your heel gently resting against the wall.",
+        "Mark the tip of your longest toe on the paper with a pen held upright.",
+        "Measure from the wall edge to the mark in centimetres for both feet.",
+        "Always use the longer foot measurement when selecting your size.",
+      ],
+      fit_heading: "Fit Guidance",
+      fit_bullets: [
+        "Traditional Punjabi juttis have a symmetric profile that moulds naturally to your left and right foot shape over initial wears.",
+        "If you have a wide forefoot or high instep, reach out to our team before ordering heavily embroidered bridal styles.",
+      ],
+      whatsapp_cta: "Ask for Size Assistance on WhatsApp",
+    },
   },
   shop_dropdown_links: [
     { label: "All Juttis", href: "/shop" },
@@ -330,6 +534,87 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   size_chart_verified: true,
 };
 
+export function mergeSiteSettings(
+  base: SiteSettings,
+  patch: Partial<SiteSettings>
+): SiteSettings {
+  const hs = patch.homepage_sections;
+  const wp = patch.website_pages;
+  const bhs = base.homepage_sections;
+  const bwp = base.website_pages;
+  const resolvedLogo =
+    !patch.logo_url || patch.logo_url === "/images/virsa-ghar-logo.jpg"
+      ? base.logo_url
+      : patch.logo_url;
+
+  return {
+    ...base,
+    ...patch,
+    logo_url: resolvedLogo,
+    nav: { ...base.nav, ...(patch.nav || {}) },
+    hero: {
+      ...base.hero,
+      ...(patch.hero || {}),
+      highlights: patch.hero?.highlights ?? base.hero.highlights,
+    },
+    heritage: {
+      ...base.heritage,
+      ...(patch.heritage || {}),
+      body_paragraphs:
+        patch.heritage?.body_paragraphs ?? base.heritage.body_paragraphs,
+    },
+    cultural_banner: {
+      ...base.cultural_banner,
+      ...(patch.cultural_banner || {}),
+    },
+    homepage_sections: {
+      categories: { ...bhs.categories, ...(hs?.categories || {}) },
+      bestsellers: { ...bhs.bestsellers, ...(hs?.bestsellers || {}) },
+      occasions: { ...bhs.occasions, ...(hs?.occasions || {}) },
+      new_arrivals: { ...bhs.new_arrivals, ...(hs?.new_arrivals || {}) },
+      why_virsa: {
+        ...bhs.why_virsa,
+        ...(hs?.why_virsa || {}),
+        pillars: hs?.why_virsa?.pillars ?? bhs.why_virsa.pillars,
+      },
+      instagram: { ...bhs.instagram, ...(hs?.instagram || {}) },
+      reviews: { ...bhs.reviews, ...(hs?.reviews || {}) },
+      recently_viewed: {
+        ...bhs.recently_viewed,
+        ...(hs?.recently_viewed || {}),
+      },
+      newsletter: { ...bhs.newsletter, ...(hs?.newsletter || {}) },
+    },
+    footer: {
+      ...base.footer,
+      ...(patch.footer || {}),
+      payment_badges:
+        patch.footer?.payment_badges ?? base.footer.payment_badges,
+    },
+    website_pages: {
+      shop: { ...bwp.shop, ...(wp?.shop || {}) },
+      bestsellers: { ...bwp.bestsellers, ...(wp?.bestsellers || {}) },
+      new_arrivals: { ...bwp.new_arrivals, ...(wp?.new_arrivals || {}) },
+      our_story: {
+        ...bwp.our_story,
+        ...(wp?.our_story || {}),
+        pillars: wp?.our_story?.pillars ?? bwp.our_story.pillars,
+      },
+      contact: { ...bwp.contact, ...(wp?.contact || {}) },
+      track_order: { ...bwp.track_order, ...(wp?.track_order || {}) },
+      faqs: { ...bwp.faqs, ...(wp?.faqs || {}) },
+      size_guide: {
+        ...bwp.size_guide,
+        ...(wp?.size_guide || {}),
+        measure_steps:
+          wp?.size_guide?.measure_steps ?? bwp.size_guide.measure_steps,
+        fit_bullets: wp?.size_guide?.fit_bullets ?? bwp.size_guide.fit_bullets,
+      },
+    },
+    policies: { ...base.policies, ...(patch.policies || {}) },
+  };
+}
+
 export async function getSiteSettings(): Promise<SiteSettings> {
   const db = await getDb();
   const row = await db.queryOne<{ value_json: unknown }>(
@@ -346,22 +631,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
         ? JSON.parse(row.value_json)
         : row.value_json
     ) as Partial<SiteSettings>;
-    const resolvedLogo =
-      !parsed.logo_url || parsed.logo_url === "/images/virsa-ghar-logo.jpg"
-        ? DEFAULT_SITE_SETTINGS.logo_url
-        : parsed.logo_url;
-    return {
-      ...DEFAULT_SITE_SETTINGS,
-      ...parsed,
-      logo_url: resolvedLogo,
-      hero: { ...DEFAULT_SITE_SETTINGS.hero, ...(parsed.hero || {}) },
-      heritage: { ...DEFAULT_SITE_SETTINGS.heritage, ...(parsed.heritage || {}) },
-      cultural_banner: {
-        ...DEFAULT_SITE_SETTINGS.cultural_banner,
-        ...(parsed.cultural_banner || {}),
-      },
-      policies: { ...DEFAULT_SITE_SETTINGS.policies, ...(parsed.policies || {}) },
-    };
+    return mergeSiteSettings(DEFAULT_SITE_SETTINGS, parsed);
   } catch {
     return DEFAULT_SITE_SETTINGS;
   }
@@ -371,17 +641,7 @@ export async function updateSiteSettings(
   partial: Partial<SiteSettings>
 ): Promise<SiteSettings> {
   const current = await getSiteSettings();
-  const next: SiteSettings = {
-    ...current,
-    ...partial,
-    hero: { ...current.hero, ...(partial.hero || {}) },
-    heritage: { ...current.heritage, ...(partial.heritage || {}) },
-    cultural_banner: {
-      ...current.cultural_banner,
-      ...(partial.cultural_banner || {}),
-    },
-    policies: { ...current.policies, ...(partial.policies || {}) },
-  };
+  const next = mergeSiteSettings(current, partial);
   const db = await getDb();
   await db.execute(
     `INSERT INTO site_settings (key, value_json, updated_at)

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getSiteSettings } from "@/lib/settings";
 import {
   getAvailableColours,
   getCategories,
@@ -15,11 +16,12 @@ export const metadata: Metadata = {
 };
 
 export default async function NewArrivalsPage() {
+  const settings = await getSiteSettings();
   const { products } = await queryProducts({ sort: "newest", limit: 100 });
   return (
     <CatalogExplorer
-      title="New Arrivals"
-      subtitle="Fresh from our collection — ordered automatically by latest publication date."
+      title={settings.website_pages.new_arrivals.title}
+      subtitle={settings.website_pages.new_arrivals.subtitle}
       initialProducts={products}
       categories={await getCategories()}
       collections={await getCollections()}

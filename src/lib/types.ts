@@ -258,6 +258,13 @@ export interface InstagramPost {
   link_url: string;
 }
 
+export interface WhyVirsaPillar {
+  index: string;
+  punjabi: string;
+  title: string;
+  text: string;
+}
+
 export interface SiteSettings {
   brand_name: string;
   brand_name_punjabi: string;
@@ -283,8 +290,18 @@ export interface SiteSettings {
   return_window_days: number;
   exchange_conditions: string;
   tax_included_in_price: boolean;
+  nav: {
+    shop_label: string;
+    collections_label: string;
+    story_label: string;
+    track_label: string;
+    size_guide_label: string;
+    contact_label: string;
+    shop_dropdown_title: string;
+  };
   hero: {
     image_url: string;
+    origin_label: string;
     heading: string;
     subtitle: string;
     description: string;
@@ -292,22 +309,138 @@ export interface SiteSettings {
     primary_cta_href: string;
     secondary_cta_label: string;
     secondary_cta_href: string;
+    folio_caption: string;
+    folio_punjabi: string;
+    highlights: { title: string; subtitle: string }[];
   };
   heritage: {
     image_url: string;
+    eyebrow: string;
     heading: string;
     lead: string;
     body_paragraphs: string[];
     closing_line: string;
     cta_label: string;
     cta_href: string;
+    caption_left: string;
+    caption_punjabi: string;
   };
   cultural_banner: {
     image_url: string;
+    eyebrow: string;
     heading: string;
     subtitle: string;
     cta_label: string;
     cta_href: string;
+  };
+  homepage_sections: {
+    categories: {
+      eyebrow: string;
+      heading: string;
+      description: string;
+      featured_badge: string;
+      cta_label: string;
+      trailing_eyebrow: string;
+    };
+    bestsellers: {
+      eyebrow: string;
+      heading: string;
+      subtitle: string;
+      cta_label: string;
+    };
+    occasions: {
+      eyebrow: string;
+      heading: string;
+      description: string;
+      cta_label: string;
+    };
+    new_arrivals: {
+      eyebrow: string;
+      heading: string;
+      cta_label: string;
+    };
+    why_virsa: {
+      eyebrow: string;
+      heading: string;
+      punjabi_subtitle: string;
+      description: string;
+      pillars: WhyVirsaPillar[];
+    };
+    instagram: {
+      eyebrow: string;
+      heading: string;
+      subtitle: string;
+      cta_label: string;
+    };
+    reviews: {
+      eyebrow: string;
+      heading: string;
+      note: string;
+      empty_eyebrow: string;
+      empty_heading: string;
+      empty_body: string;
+      empty_cta_label: string;
+    };
+    recently_viewed: {
+      eyebrow: string;
+      heading: string;
+      cta_label: string;
+    };
+    newsletter: {
+      eyebrow: string;
+      heading: string;
+      description: string;
+      email_placeholder: string;
+      button_label: string;
+      consent_text: string;
+    };
+  };
+  footer: {
+    description: string;
+    instagram_handle: string;
+    shop_heading: string;
+    care_heading: string;
+    about_heading: string;
+    payment_badges: string[];
+    rights_text: string;
+  };
+  website_pages: {
+    shop: { title: string; subtitle: string };
+    bestsellers: { title: string; subtitle: string };
+    new_arrivals: { title: string; subtitle: string };
+    our_story: {
+      punjabi_paragraph: string;
+      pillars: { eyebrow: string; title: string; text: string }[];
+      cta_label: string;
+    };
+    contact: {
+      eyebrow: string;
+      heading: string;
+      subtitle: string;
+    };
+    track_order: {
+      eyebrow: string;
+      heading: string;
+      subtitle: string;
+      help_text: string;
+    };
+    faqs: {
+      eyebrow: string;
+      heading: string;
+      subtitle: string;
+      help_prompt: string;
+      help_cta: string;
+    };
+    size_guide: {
+      eyebrow: string;
+      heading: string;
+      subtitle: string;
+      measure_heading: string;
+      measure_steps: string[];
+      fit_heading: string;
+      fit_bullets: string[];
+      whatsapp_cta: string;
+    };
   };
   shop_dropdown_links: { label: string; href: string }[];
   instagram_posts: InstagramPost[];

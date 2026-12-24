@@ -13,32 +13,29 @@ export const metadata: Metadata = {
 
 export default async function FaqsPage() {
   const settings = await getSiteSettings();
+  const fp = settings.website_pages.faqs;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
       <div className="space-y-2">
         <p className="text-[11px] uppercase tracking-[0.22em] text-gold-dark">
-          Help Centre
+          {fp.eyebrow}
         </p>
         <h1 className="editorial-heading text-4xl sm:text-5xl font-medium">
-          Frequently Asked Questions
+          {fp.heading}
         </h1>
-        <p className="text-sm text-charcoal/75">
-          Answers to common questions on sizing, Indian shipping timelines, payments, exchanges, and jutti care.
-        </p>
+        <p className="text-sm text-charcoal/75">{fp.subtitle}</p>
       </div>
 
       <FaqAccordionClient faqs={settings.faqs} />
 
       <div className="p-6 bg-cream border border-beige flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <p className="text-sm text-charcoal/85">
-          Still have a question about a specific pair or order?
-        </p>
+        <p className="text-sm text-charcoal/85">{fp.help_prompt}</p>
         <Link
           href="/contact"
           className="px-6 py-2.5 bg-charcoal text-ivory text-xs uppercase tracking-[0.16em] text-center hover:bg-maroon transition-colors"
         >
-          Contact Customer Care
+          {fp.help_cta}
         </Link>
       </div>
     </div>

@@ -6,7 +6,7 @@ import {
   AlertTriangle,
   BarChart3,
   Download,
-  FileText,
+  Globe,
   LogOut,
   MessageSquare,
   Package,
@@ -64,7 +64,7 @@ export function AdminDashboardClient({
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [tab, setTab] = useState<
-    "overview" | "products" | "orders" | "customers" | "coupons" | "reviews" | "cms"
+    "overview" | "products" | "orders" | "customers" | "coupons" | "reviews" | "settings"
   >("overview");
 
   const [overview, setOverview] = useState<OverviewData | null>(null);
@@ -204,6 +204,24 @@ export function AdminDashboardClient({
     if (stRes.ok) {
       const d = (await stRes.json()) as { settings: SiteSettings };
       setSettings(d.settings);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      const t = sp.get("tab");
+      if (
+        t === "overview" ||
+        t === "products" ||
+        t === "orders" ||
+        t === "customers" ||
+        t === "coupons" ||
+        t === "reviews" ||
+        t === "settings"
+      ) {
+        setTab(t);
+      }
     }
   }, []);
 
@@ -447,7 +465,7 @@ export function AdminDashboardClient({
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Nav Tabs */}
-        <nav className="flex flex-wrap gap-2 border-b border-beige pb-4">
+        <nav className="flex flex-wrap gap-2 border-b border-beige pb-4 items-center">
           {[
             { id: "overview", label: "Overview & Analytics", icon: BarChart3 },
             { id: "products", label: "Products & Inventory", icon: Package },
@@ -455,7 +473,7 @@ export function AdminDashboardClient({
             { id: "customers", label: "Customers", icon: Users },
             { id: "coupons", label: "Coupons", icon: Tag },
             { id: "reviews", label: "Reviews & Enquiries", icon: MessageSquare },
-            { id: "cms", label: "CMS & Store Settings", icon: Settings },
+            { id: "settings", label: "Store Settings", icon: Settings },
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -474,6 +492,13 @@ export function AdminDashboardClient({
               </button>
             );
           })}
+          <Link
+            href="/admin/website"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-[0.14em] border bg-maroon text-ivory border-maroon hover:bg-maroon-dark transition-colors"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>Website</span>
+          </Link>
         </nav>
 
         {statusBanner && (
@@ -1209,28 +1234,80 @@ export function AdminDashboardClient({
           </div>
         )}
 
-        {/* 7. CMS & BUSINESS SETTINGS */}
-        {tab === "cms" && settings && (
+        {/* 7. STORE SETTINGS (Operations, Policies & Size Chart) */}
+        {tab === "settings" && settings && (
           <form onSubmit={handleSaveSettings} className="space-y-8">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-maroon" />
-                <h1 className="editorial-heading text-3xl font-medium">
-                  Content & Business Configuration
-                </h1>
+                <Settings className="w-5 h-5 text-maroon" />
+                <div>
+                  <h1 className="editorial-heading text-3xl font-medium">
+                    Store Settings
+                  </h1>
+                  <p className="text-xs text-charcoal/70">
+                    Business operations, shipping rules, COD, tax, size chart, and store policies.{" "}
+                    <Link href="/admin/website" className="text-maroon underline">
+                      Open Website Content Editor →
+                    </Link>
+                  </p>
+                </div>
               </div>
               <button
                 type="submit"
                 className="px-6 py-3 bg-maroon text-ivory text-xs uppercase tracking-[0.18em]"
               >
-                Save All Changes
+                Save Store Settings
               </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Contact & Business */}
+              {/* Brand Identity & Contact */}
               <div className="p-6 bg-cream border border-beige space-y-3 text-xs">
-                <h2 className="editorial-heading text-2xl">Business & Contact Details</h2>
+                <h2 className="editorial-heading text-2xl">Brand &amp; Contact Details</h2>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="block pb-1">Brand Name</span>
+                    <input
+                      value={settings.brand_name}
+                      onChange={(e) =>
+                        setSettings({ ...settings, brand_name: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block pb-1">Punjabi Brand Name</span>
+                    <input
+                      value={settings.brand_name_punjabi}
+                      onChange={(e) =>
+                        setSettings({ ...settings, brand_name_punjabi: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="block pb-1">Brand Tagline</span>
+                    <input
+                      value={settings.tagline}
+                      onChange={(e) =>
+                        setSettings({ ...settings, tagline: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block pb-1">Logo URL</span>
+                    <input
+                      value={settings.logo_url}
+                      onChange={(e) =>
+                        setSettings({ ...settings, logo_url: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                </div>
                 <label className="block">
                   <span className="block pb-1">Support Email</span>
                   <input
@@ -1241,26 +1318,28 @@ export function AdminDashboardClient({
                     className="w-full px-3 py-2 bg-ivory border border-beige"
                   />
                 </label>
-                <label className="block">
-                  <span className="block pb-1">WhatsApp Number</span>
-                  <input
-                    value={settings.whatsapp_number}
-                    onChange={(e) =>
-                      setSettings({ ...settings, whatsapp_number: e.target.value })
-                    }
-                    className="w-full px-3 py-2 bg-ivory border border-beige"
-                  />
-                </label>
-                <label className="block">
-                  <span className="block pb-1">Instagram URL</span>
-                  <input
-                    value={settings.instagram_url}
-                    onChange={(e) =>
-                      setSettings({ ...settings, instagram_url: e.target.value })
-                    }
-                    className="w-full px-3 py-2 bg-ivory border border-beige"
-                  />
-                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="block pb-1">WhatsApp Number</span>
+                    <input
+                      value={settings.whatsapp_number}
+                      onChange={(e) =>
+                        setSettings({ ...settings, whatsapp_number: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block pb-1">Instagram URL</span>
+                    <input
+                      value={settings.instagram_url}
+                      onChange={(e) =>
+                        setSettings({ ...settings, instagram_url: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                </div>
                 <label className="block">
                   <span className="block pb-1">Business Address</span>
                   <input
@@ -1271,21 +1350,43 @@ export function AdminDashboardClient({
                     className="w-full px-3 py-2 bg-ivory border border-beige"
                   />
                 </label>
-                <label className="flex items-center gap-2">
+                <div className="flex flex-wrap gap-4">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={settings.show_business_address}
+                      onChange={(e) =>
+                        setSettings({ ...settings, show_business_address: e.target.checked })
+                      }
+                    />
+                    <span>Show address on site</span>
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={settings.show_gst_details}
+                      onChange={(e) =>
+                        setSettings({ ...settings, show_gst_details: e.target.checked })
+                      }
+                    />
+                    <span>Show GSTIN</span>
+                  </label>
+                </div>
+                <label className="block">
+                  <span className="block pb-1">GSTIN Number</span>
                   <input
-                    type="checkbox"
-                    checked={settings.show_business_address}
+                    value={settings.gst_number}
                     onChange={(e) =>
-                      setSettings({ ...settings, show_business_address: e.target.checked })
+                      setSettings({ ...settings, gst_number: e.target.value })
                     }
+                    className="w-full px-3 py-2 bg-ivory border border-beige"
                   />
-                  <span>Publish business address in footer & contact page</span>
                 </label>
               </div>
 
-              {/* Shipping & COD */}
+              {/* Shipping, COD & Tax Rules */}
               <div className="p-6 bg-cream border border-beige space-y-3 text-xs">
-                <h2 className="editorial-heading text-2xl">Shipping, COD & Tax Rules</h2>
+                <h2 className="editorial-heading text-2xl">Shipping, COD &amp; Returns</h2>
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block">
                     <span className="block pb-1">Standard Shipping (₹)</span>
@@ -1316,43 +1417,126 @@ export function AdminDashboardClient({
                     />
                   </label>
                 </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="block pb-1">Standard Delivery Estimate</span>
+                    <input
+                      value={settings.delivery_estimate_standard}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          delivery_estimate_standard: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block pb-1">Express Delivery Estimate</span>
+                    <input
+                      value={settings.delivery_estimate_express}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          delivery_estimate_express: e.target.value,
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="block pb-1">Free Shipping Threshold (₹)</span>
+                    <input
+                      type="number"
+                      value={settings.free_shipping_threshold_inr ?? ""}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          free_shipping_threshold_inr: e.target.value
+                            ? Number(e.target.value)
+                            : null,
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block pb-1">COD Fee (₹)</span>
+                    <input
+                      type="number"
+                      value={settings.cod_fee_inr}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          cod_fee_inr: Number(e.target.value),
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-wrap gap-4">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={settings.cod_enabled}
+                      onChange={(e) =>
+                        setSettings({ ...settings, cod_enabled: e.target.checked })
+                      }
+                    />
+                    <span>Enable Cash on Delivery (COD)</span>
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={settings.tax_included_in_price}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          tax_included_in_price: e.target.checked,
+                        })
+                      }
+                    />
+                    <span>Prices inclusive of taxes</span>
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="block pb-1">Return Window (Days)</span>
+                    <input
+                      type="number"
+                      value={settings.return_window_days}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          return_window_days: Number(e.target.value),
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block pb-1">Currency Code</span>
+                    <input
+                      value={settings.currency}
+                      onChange={(e) =>
+                        setSettings({ ...settings, currency: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                </div>
                 <label className="block">
-                  <span className="block pb-1">
-                    Free Shipping Threshold INR (Leave blank to disable free shipping bar)
-                  </span>
-                  <input
-                    type="number"
-                    value={settings.free_shipping_threshold_inr ?? ""}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        free_shipping_threshold_inr: e.target.value
-                          ? Number(e.target.value)
-                          : null,
-                      })
-                    }
-                    className="w-full px-3 py-2 bg-ivory border border-beige"
-                  />
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={settings.cod_enabled}
-                    onChange={(e) =>
-                      setSettings({ ...settings, cod_enabled: e.target.checked })
-                    }
-                  />
-                  <span>Enable Cash on Delivery (COD)</span>
-                </label>
-                <label className="block">
-                  <span className="block pb-1">Announcements (one per line)</span>
+                  <span className="block pb-1">Exchange Conditions Summary</span>
                   <textarea
-                    rows={3}
-                    value={settings.announcements.join("\n")}
+                    rows={2}
+                    value={settings.exchange_conditions}
                     onChange={(e) =>
                       setSettings({
                         ...settings,
-                        announcements: e.target.value.split("\n").filter(Boolean),
+                        exchange_conditions: e.target.value,
                       })
                     }
                     className="w-full px-3 py-2 bg-ivory border border-beige"
@@ -1360,86 +1544,139 @@ export function AdminDashboardClient({
                 </label>
               </div>
 
-              {/* Hero Content */}
-              <div className="p-6 bg-cream border border-beige space-y-3 text-xs">
-                <h2 className="editorial-heading text-2xl">Homepage Hero Banner</h2>
-                <input
-                  value={settings.hero.heading}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      hero: { ...settings.hero, heading: e.target.value },
-                    })
-                  }
-                  placeholder="Hero Heading"
-                  className="w-full px-3 py-2 bg-ivory border border-beige"
-                />
-                <input
-                  value={settings.hero.subtitle}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      hero: { ...settings.hero, subtitle: e.target.value },
-                    })
-                  }
-                  placeholder="Hero Subtitle"
-                  className="w-full px-3 py-2 bg-ivory border border-beige"
-                />
-                <textarea
-                  rows={2}
-                  value={settings.hero.description}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      hero: { ...settings.hero, description: e.target.value },
-                    })
-                  }
-                  className="w-full px-3 py-2 bg-ivory border border-beige"
-                />
-                <input
-                  value={settings.hero.image_url}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      hero: { ...settings.hero, image_url: e.target.value },
-                    })
-                  }
-                  placeholder="Hero Image URL"
-                  className="w-full px-3 py-2 bg-ivory border border-beige"
-                />
+              {/* Size Chart Editor */}
+              <div className="p-6 bg-cream border border-beige space-y-3 text-xs md:col-span-2">
+                <h2 className="editorial-heading text-2xl">Footwear Size Conversion Chart</h2>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {settings.size_chart.map((row, idx) => (
+                    <div key={row.in_size} className="p-3 bg-ivory border border-beige space-y-1.5">
+                      <p className="font-semibold text-maroon">Indian Size {row.in_size}</p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <input
+                          value={row.uk_size}
+                          onChange={(e) => {
+                            const next = [...settings.size_chart];
+                            next[idx] = { ...row, uk_size: e.target.value };
+                            setSettings({ ...settings, size_chart: next });
+                          }}
+                          placeholder="UK"
+                          className="px-2 py-1 border border-beige"
+                        />
+                        <input
+                          value={row.eu_size}
+                          onChange={(e) => {
+                            const next = [...settings.size_chart];
+                            next[idx] = { ...row, eu_size: e.target.value };
+                            setSettings({ ...settings, size_chart: next });
+                          }}
+                          placeholder="EU"
+                          className="px-2 py-1 border border-beige"
+                        />
+                      </div>
+                      <input
+                        value={row.foot_length_cm}
+                        onChange={(e) => {
+                          const next = [...settings.size_chart];
+                          next[idx] = { ...row, foot_length_cm: e.target.value };
+                          setSettings({ ...settings, size_chart: next });
+                        }}
+                        placeholder="Foot Length (cm)"
+                        className="w-full px-2 py-1 border border-beige"
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              {/* Policies */}
-              <div className="p-6 bg-cream border border-beige space-y-3 text-xs">
-                <h2 className="editorial-heading text-2xl">Editable Store Policies</h2>
-                <label className="block">
-                  <span className="block pb-1">Shipping Policy</span>
-                  <textarea
-                    rows={3}
-                    value={settings.policies.shipping}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        policies: { ...settings.policies, shipping: e.target.value },
-                      })
-                    }
-                    className="w-full px-3 py-2 bg-ivory border border-beige"
-                  />
-                </label>
-                <label className="block">
-                  <span className="block pb-1">Return & Exchange Policy</span>
-                  <textarea
-                    rows={3}
-                    value={settings.policies.returns}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        policies: { ...settings.policies, returns: e.target.value },
-                      })
-                    }
-                    className="w-full px-3 py-2 bg-ivory border border-beige"
-                  />
-                </label>
+              {/* All 6 Store Policies */}
+              <div className="p-6 bg-cream border border-beige space-y-4 text-xs md:col-span-2">
+                <h2 className="editorial-heading text-2xl">Store Legal &amp; Policy Documents</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <label className="block">
+                    <span className="block pb-1 font-medium">Shipping Policy</span>
+                    <textarea
+                      rows={5}
+                      value={settings.policies.shipping}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          policies: { ...settings.policies, shipping: e.target.value },
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block pb-1 font-medium">Return &amp; Exchange Policy</span>
+                    <textarea
+                      rows={5}
+                      value={settings.policies.returns}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          policies: { ...settings.policies, returns: e.target.value },
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block pb-1 font-medium">Refund Policy</span>
+                    <textarea
+                      rows={5}
+                      value={settings.policies.refund}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          policies: { ...settings.policies, refund: e.target.value },
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block pb-1 font-medium">Cancellation Policy</span>
+                    <textarea
+                      rows={5}
+                      value={settings.policies.cancellation}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          policies: { ...settings.policies, cancellation: e.target.value },
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block pb-1 font-medium">Privacy Policy</span>
+                    <textarea
+                      rows={5}
+                      value={settings.policies.privacy}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          policies: { ...settings.policies, privacy: e.target.value },
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="block pb-1 font-medium">Terms &amp; Conditions</span>
+                    <textarea
+                      rows={5}
+                      value={settings.policies.terms}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          policies: { ...settings.policies, terms: e.target.value },
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                    />
+                  </label>
+                </div>
               </div>
             </div>
           </form>

@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 export default async function OurStoryPage() {
   const settings = await getSiteSettings();
+  const story = settings.website_pages.our_story;
 
   return (
     <div className="bg-ivory">
@@ -28,8 +29,8 @@ export default async function OurStoryPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center pb-16 border-b border-beige">
-          <div className="lg:col-span-6 aspect-[3/4] border border-beige bg-cream overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center pb-16 border-b border-charcoal/15">
+          <div className="lg:col-span-6 aspect-[3/4] border border-charcoal/15 bg-cream overflow-hidden">
             <img
               src={settings.heritage.image_url}
               alt="Traditional Punjabi jutti craft inspiration"
@@ -43,11 +44,7 @@ export default async function OurStoryPage() {
             {settings.heritage.body_paragraphs.map((p, idx) => (
               <p key={idx}>{p}</p>
             ))}
-            <p>
-              At VIRSA GHAR, we celebrate Punjabi words and traditions that carry meaning across
-              generations — <em>Virsa</em> (heritage), <em>Rang</em> (colour),{" "}
-              <em>Riwayat</em> (tradition) and <em>Hunar</em> (skill).
-            </p>
+            <p>{story.punjabi_paragraph}</p>
             <p className="text-xs uppercase tracking-[0.18em] font-semibold text-maroon pt-2">
               {settings.heritage.closing_line}
             </p>
@@ -55,36 +52,17 @@ export default async function OurStoryPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-14">
-          <div className="p-7 bg-cream border border-beige space-y-2">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-gold-dark">
-              Origin
-            </p>
-            <h2 className="editorial-heading text-2xl">Bareta, Mansa</h2>
-            <p className="text-sm text-charcoal/80 leading-relaxed">
-              Inspired by Bareta village in Mansa district, Punjab — a town long celebrated for
-              traditional Punjabi jutti artistry.
-            </p>
-          </div>
-          <div className="p-7 bg-cream border border-beige space-y-2">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-gold-dark">
-              Philosophy
-            </p>
-            <h2 className="editorial-heading text-2xl">Authentic Restraint</h2>
-            <p className="text-sm text-charcoal/80 leading-relaxed">
-              Traditional yet contemporary. Refined silhouettes designed to pair effortlessly with
-              both festive ensembles and everyday wardrobes.
-            </p>
-          </div>
-          <div className="p-7 bg-cream border border-beige space-y-2">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-gold-dark">
-              Transparency
-            </p>
-            <h2 className="editorial-heading text-2xl">Thoughtful Detail</h2>
-            <p className="text-sm text-charcoal/80 leading-relaxed">
-              Materials, embroidery notes, care instructions, and sizing details are shared
-              clearly on every product page so you can choose with confidence.
-            </p>
-          </div>
+          {story.pillars.map((pillar, idx) => (
+            <div key={idx} className="p-7 bg-cream border border-charcoal/15 space-y-2">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-gold-dark">
+                {pillar.eyebrow}
+              </p>
+              <h2 className="editorial-heading text-2xl">{pillar.title}</h2>
+              <p className="text-sm text-charcoal/80 leading-relaxed">
+                {pillar.text}
+              </p>
+            </div>
+          ))}
         </div>
 
         <div className="text-center pt-14">
@@ -92,7 +70,7 @@ export default async function OurStoryPage() {
             href="/shop"
             className="inline-block px-8 py-4 bg-charcoal text-ivory hover:bg-maroon transition-colors text-xs uppercase tracking-[0.18em]"
           >
-            Explore All Juttis
+            {story.cta_label}
           </Link>
         </div>
       </section>

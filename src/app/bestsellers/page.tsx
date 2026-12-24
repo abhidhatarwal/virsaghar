@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getSiteSettings } from "@/lib/settings";
 import {
   getAvailableColours,
   getCategories,
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function BestsellersPage() {
+  const settings = await getSiteSettings();
   const { products } = await queryProducts({
     bestsellerOnly: true,
     sort: "bestselling",
@@ -22,8 +24,8 @@ export default async function BestsellersPage() {
   });
   return (
     <CatalogExplorer
-      title="The Loved Collection — Bestsellers"
-      subtitle="Our most-loved expressions of Punjabi craftsmanship and festive style."
+      title={settings.website_pages.bestsellers.title}
+      subtitle={settings.website_pages.bestsellers.subtitle}
       initialProducts={products}
       categories={await getCategories()}
       collections={await getCollections()}

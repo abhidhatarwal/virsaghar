@@ -101,7 +101,7 @@ export function Header() {
                 onClick={() => setShopOpen((prev) => !prev)}
                 className="flex items-center gap-1 py-2 hover:text-maroon transition-colors"
               >
-                <span>Shop</span>
+                <span>{settings.nav.shop_label}</span>
                 <ChevronDown className="w-3 h-3" />
               </button>
 
@@ -109,7 +109,7 @@ export function Header() {
                 <div className="absolute left-0 top-full pt-2 w-64 z-50">
                   <div className="bg-ivory border border-charcoal/15 shadow-lg py-5 px-6 grid gap-2">
                     <p className="text-[10px] tracking-[0.22em] text-gold-dark uppercase pb-2 border-b border-charcoal/10">
-                      Categories & Edits
+                      {settings.nav.shop_dropdown_title}
                     </p>
                     {settings.shop_dropdown_links.map((item) => (
                       <Link
@@ -129,13 +129,13 @@ export function Header() {
               href="/collections/heritage"
               className="hover:text-maroon transition-colors py-2 underline-offset-4 hover:underline"
             >
-              Collections
+              {settings.nav.collections_label}
             </Link>
             <Link
               href="/our-story"
               className="hover:text-maroon transition-colors py-2 underline-offset-4 hover:underline"
             >
-              Our Story
+              {settings.nav.story_label}
             </Link>
           </nav>
 
@@ -254,19 +254,19 @@ export function Header() {
 
               <div className="pt-2 space-y-2 text-sm">
                 <Link href="/collections/heritage" className="block py-2 font-medium">
-                  Heritage Collections
+                  {settings.nav.collections_label}
                 </Link>
                 <Link href="/our-story" className="block py-2 font-medium">
-                  Our Story
+                  {settings.nav.story_label}
                 </Link>
                 <Link href="/track-order" className="block py-2 font-medium">
-                  Track Your Order
+                  {settings.nav.track_label}
                 </Link>
                 <Link href="/size-guide" className="block py-2 font-medium">
-                  Size Guide
+                  {settings.nav.size_guide_label}
                 </Link>
                 <Link href="/contact" className="block py-2 font-medium">
-                  Contact Us
+                  {settings.nav.contact_label}
                 </Link>
               </div>
             </div>

@@ -39,8 +39,7 @@ export function Footer() {
               {settings.tagline}
             </p>
             <p className="text-sm text-charcoal/80 max-w-sm leading-relaxed">
-              Inspired by the traditional Punjabi jutti legacy of Bareta village, Mansa, Punjab.
-              Rooted in culture, styled for modern wardrobes across India.
+              {settings.footer.description}
             </p>
             <div className="pt-1 flex items-center gap-4">
               <a
@@ -50,7 +49,7 @@ export function Footer() {
                 className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-charcoal hover:text-maroon transition-colors underline underline-offset-4"
               >
                 <Instagram className="w-3.5 h-3.5" />
-                <span>@virsaghar</span>
+                <span>{settings.footer.instagram_handle}</span>
               </a>
             </div>
           </div>
@@ -58,7 +57,7 @@ export function Footer() {
           {/* Shop Links */}
           <div className="space-y-3">
             <h3 className="text-[11px] uppercase tracking-[0.2em] font-semibold text-charcoal/70">
-              Shop
+              {settings.footer.shop_heading}
             </h3>
             <ul className="space-y-2 text-sm text-charcoal/85">
               <li><Link href="/shop" className="hover:text-maroon transition-colors">All Juttis</Link></li>
@@ -73,7 +72,7 @@ export function Footer() {
           {/* Customer Care */}
           <div className="space-y-3">
             <h3 className="text-[11px] uppercase tracking-[0.2em] font-semibold text-charcoal/70">
-              Customer Care
+              {settings.footer.care_heading}
             </h3>
             <ul className="space-y-2 text-sm text-charcoal/85">
               <li><Link href="/contact" className="hover:text-maroon transition-colors">Contact Us</Link></li>
@@ -89,7 +88,7 @@ export function Footer() {
           {/* About & Contact */}
           <div className="space-y-3">
             <h3 className="text-[11px] uppercase tracking-[0.2em] font-semibold text-charcoal/70">
-              About & Contact
+              {settings.footer.about_heading}
             </h3>
             <ul className="space-y-2 text-sm text-charcoal/85">
               <li><Link href="/our-story" className="hover:text-maroon transition-colors">Our Story</Link></li>
@@ -128,13 +127,13 @@ export function Footer() {
         {/* Bottom Bar: Currency + Payments + Copyright */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-charcoal/75">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-            <span>© {new Date().getFullYear()} {settings.brand_name}. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} {settings.brand_name}. {settings.footer.rights_text}</span>
             <span>·</span>
             <span>Currency: India ({settings.currency} {settings.currency_symbol})</span>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2">
-            {["UPI", "Visa", "Mastercard", "RuPay", "NetBanking"].map((badge) => (
+            {settings.footer.payment_badges.map((badge) => (
               <span
                 key={badge}
                 className="px-2.5 py-1 border border-charcoal/15 bg-ivory text-[10px] tracking-[0.14em] uppercase text-charcoal/80"

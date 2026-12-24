@@ -9,6 +9,7 @@ export function SizeGuideModal() {
   if (!isSizeGuideOpen) return null;
 
   const cleanWa = settings.whatsapp_number.replace(/[^\d]/g, "");
+  const sg = settings.website_pages.size_guide;
 
   return (
     <div
@@ -29,22 +30,21 @@ export function SizeGuideModal() {
 
         <div className="space-y-2 pr-8">
           <p className="text-[11px] uppercase tracking-[0.2em] text-gold-dark">
-            Sizing &amp; Fit Assistance
+            {sg.eyebrow}
           </p>
           <h2 className="editorial-heading text-3xl font-medium">
-            Punjabi Jutti Size Guide
+            {sg.heading}
           </h2>
         </div>
 
         <div className="space-y-3 text-sm text-charcoal/85 leading-relaxed">
           <h3 className="text-xs uppercase tracking-[0.16em] font-semibold text-charcoal">
-            How to Measure Your Feet at Home
+            {sg.measure_heading}
           </h3>
           <ol className="list-decimal pl-5 space-y-1.5">
-            <li>Place a blank sheet of paper flat on a hard floor against a wall.</li>
-            <li>Stand straight with your heel lightly touching the wall.</li>
-            <li>Mark the tip of your longest toe on the paper and measure the distance in centimetres.</li>
-            <li>Measure both feet and use the longer measurement to select your Indian size.</li>
+            {sg.measure_steps.map((step, i) => (
+              <li key={i}>{step}</li>
+            ))}
           </ol>
         </div>
 
@@ -81,7 +81,7 @@ export function SizeGuideModal() {
             rel="noopener noreferrer"
             className="px-4 py-2.5 bg-maroon text-ivory uppercase tracking-[0.14em] text-center whitespace-nowrap hover:bg-maroon-dark transition-colors"
           >
-            WhatsApp Size Help
+            {sg.whatsapp_cta}
           </a>
         </div>
       </div>

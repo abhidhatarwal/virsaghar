@@ -12,47 +12,40 @@ export const metadata: Metadata = {
 export default async function SizeGuidePage() {
   const settings = await getSiteSettings();
   const cleanWa = settings.whatsapp_number.replace(/[^\d]/g, "");
+  const sg = settings.website_pages.size_guide;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
       <div className="space-y-2 border-b border-beige pb-6">
         <p className="text-[11px] uppercase tracking-[0.22em] text-gold-dark">
-          Fit & Measurements
+          {sg.eyebrow}
         </p>
         <h1 className="editorial-heading text-4xl sm:text-5xl font-medium">
-          Punjabi Jutti Size Guide
+          {sg.heading}
         </h1>
-        <p className="text-sm text-charcoal/75">
-          Follow our home measurement instructions to choose a comfortable fit across Indian
-          sizes 3 to 10.
-        </p>
+        <p className="text-sm text-charcoal/75">{sg.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="p-6 bg-cream border border-beige space-y-3">
           <h2 className="editorial-heading text-2xl font-medium">
-            Measuring Your Foot at Home
+            {sg.measure_heading}
           </h2>
           <ol className="list-decimal pl-5 space-y-2 text-sm text-charcoal/85">
-            <li>Place an A4 sheet of paper flat against a wall on a hard floor.</li>
-            <li>Stand barefoot with your heel gently resting against the wall.</li>
-            <li>Mark the tip of your longest toe on the paper with a pen held upright.</li>
-            <li>Measure from the wall edge to the mark in centimetres for both feet.</li>
-            <li>Always use the longer foot measurement when selecting your size.</li>
+            {sg.measure_steps.map((step, i) => (
+              <li key={i}>{step}</li>
+            ))}
           </ol>
         </div>
 
         <div className="p-6 bg-cream border border-beige space-y-3">
-          <h2 className="editorial-heading text-2xl font-medium">Fit Guidance</h2>
+          <h2 className="editorial-heading text-2xl font-medium">
+            {sg.fit_heading}
+          </h2>
           <ul className="space-y-2 text-sm text-charcoal/85 list-disc pl-5">
-            <li>
-              Traditional Punjabi juttis have a symmetric profile that moulds naturally to your
-              left and right foot shape over initial wears.
-            </li>
-            <li>
-              If you have a wide forefoot or high instep, reach out to our team before ordering
-              heavily embroidered bridal styles.
-            </li>
+            {sg.fit_bullets.map((b, i) => (
+              <li key={i}>{b}</li>
+            ))}
           </ul>
           <div className="pt-2">
             <a
@@ -63,7 +56,7 @@ export default async function SizeGuidePage() {
               rel="noopener noreferrer"
               className="inline-block px-5 py-2.5 bg-maroon text-ivory text-xs uppercase tracking-[0.16em]"
             >
-              Ask for Size Assistance on WhatsApp
+              {sg.whatsapp_cta}
             </a>
           </div>
         </div>

@@ -8,25 +8,27 @@ import { ProductCard } from "./ProductCard";
 import type { Review } from "@/lib/types";
 
 export function RecentlyViewedStrip() {
-  const { recentlyViewed } = useStore();
+  const { recentlyViewed, settings } = useStore();
   if (recentlyViewed.length === 0) return null;
+
+  const rv = settings.homepage_sections.recently_viewed;
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-charcoal/15">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8">
         <div>
           <p className="text-[10px] uppercase tracking-[0.24em] text-gold-dark font-medium">
-            Your Viewing Archive
+            {rv.eyebrow}
           </p>
           <h2 className="editorial-heading text-3xl sm:text-4xl font-medium">
-            Recently Viewed Pairs
+            {rv.heading}
           </h2>
         </div>
         <Link
           href="/shop"
           className="text-xs uppercase tracking-[0.18em] text-charcoal hover:text-maroon underline underline-offset-4"
         >
-          View All Juttis →
+          {rv.cta_label}
         </Link>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-7">
@@ -39,20 +41,23 @@ export function RecentlyViewedStrip() {
 }
 
 export function ReviewsSection({ reviews }: { reviews: Review[] }) {
+  const { settings } = useStore();
+  const rev = settings.homepage_sections.reviews;
+
   return (
     <section className="bg-parchment border-y border-charcoal/15 py-16 sm:py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid lg:grid-cols-12 gap-8 items-end pb-12 border-b border-charcoal/15">
           <div className="lg:col-span-7 space-y-2">
             <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
-              08 / Patron Ledger
+              {rev.eyebrow}
             </p>
             <h2 className="editorial-heading text-4xl sm:text-5xl font-medium">
-              Loved by Our Customers
+              {rev.heading}
             </h2>
           </div>
           <p className="lg:col-span-5 text-sm text-charcoal/75 leading-relaxed lg:text-right">
-            Genuine fit impressions and styling notes shared by VIRSA GHAR customers.
+            {rev.note}
           </p>
         </div>
 
@@ -60,22 +65,21 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
           <div className="mt-10 grid md:grid-cols-12 gap-8 items-center bg-ivory border border-charcoal/15 p-8 sm:p-10">
             <div className="md:col-span-4 border-b md:border-b-0 md:border-r border-charcoal/15 pb-6 md:pb-0 md:pr-8">
               <p className="text-[10px] uppercase tracking-[0.24em] text-gold-dark font-medium">
-                Patron Stories
+                {rev.empty_eyebrow}
               </p>
               <p className="editorial-heading text-2xl sm:text-3xl font-medium mt-1 text-charcoal">
-                Share Your Pair
+                {rev.empty_heading}
               </p>
             </div>
             <div className="md:col-span-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <p className="text-sm text-charcoal/80 leading-relaxed max-w-xl">
-                Stepped out in a VIRSA GHAR pair? Leave your fit notes and photographs on any
-                product page or directly from your customer account after delivery.
+                {rev.empty_body}
               </p>
               <Link
                 href="/shop"
                 className="shrink-0 inline-block px-6 py-3 border border-charcoal text-xs uppercase tracking-[0.18em] text-charcoal hover:bg-maroon hover:text-ivory hover:border-maroon transition-colors text-center"
               >
-                Explore Collection
+                {rev.empty_cta_label}
               </Link>
             </div>
           </div>
@@ -137,6 +141,9 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
 }
 
 export function NewsletterSection() {
+  const { settings } = useStore();
+  const nl = settings.homepage_sections.newsletter;
+
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(null);
@@ -175,14 +182,13 @@ export function NewsletterSection() {
       <div className="max-w-5xl mx-auto grid md:grid-cols-12 gap-8 md:gap-12 items-center">
         <div className="md:col-span-6 space-y-3">
           <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
-            The Virsa Dispatch
+            {nl.eyebrow}
           </p>
           <h2 className="editorial-heading text-4xl sm:text-5xl font-medium">
-            Stay Connected to Our Virsa
+            {nl.heading}
           </h2>
           <p className="text-sm sm:text-base text-charcoal/80 leading-relaxed max-w-md">
-            Be the first to discover new collections, special launches and stories
-            inspired by Punjab.
+            {nl.description}
           </p>
         </div>
 
@@ -194,7 +200,7 @@ export function NewsletterSection() {
               aria-label="Email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Your email address"
+              placeholder={nl.email_placeholder}
               className="flex-1 px-4 py-3.5 bg-transparent text-sm text-charcoal placeholder:text-charcoal/45 focus:outline-none"
             />
             <button
@@ -202,7 +208,7 @@ export function NewsletterSection() {
               disabled={submitting}
               className="px-7 py-3.5 bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-xs uppercase tracking-[0.2em] font-medium disabled:opacity-60"
             >
-              {submitting ? "Subscribing..." : "Subscribe"}
+              {submitting ? "Subscribing..." : nl.button_label}
             </button>
           </div>
 
@@ -213,10 +219,7 @@ export function NewsletterSection() {
               onChange={(e) => setConsent(e.target.checked)}
               className="mt-0.5 accent-maroon"
             />
-            <span>
-              I agree to receive collection updates and brand stories from VIRSA GHAR
-              in accordance with the Privacy Policy.
-            </span>
+            <span>{nl.consent_text}</span>
           </label>
 
           {status && (

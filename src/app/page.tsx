@@ -16,33 +16,6 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const WHY_PILLARS = [
-  {
-    index: "01",
-    punjabi: "ਪੰਜਾਬੀ ਵਿਰਸਾ",
-    title: "Inspired by Punjabi Heritage",
-    text: "Rooted in the rich cultural traditions of Punjab, honouring motifs and silhouettes remembered across generations.",
-  },
-  {
-    index: "02",
-    punjabi: "ਬਾਰੀਕ ਹੁਨਰ",
-    title: "Beautiful Craftsmanship",
-    text: "Celebrating the intricate needlework, threadwork, and quiet architectural balance of classic Punjabi juttis.",
-  },
-  {
-    index: "03",
-    punjabi: "ਹਰ ਜਸ਼ਨ ਲਈ",
-    title: "Made for Every Occasion",
-    text: "Curated thoughtfully for bridal pheras, festive gatherings, and understated everyday wear.",
-  },
-  {
-    index: "04",
-    punjabi: "ਸਦਾਬਹਾਰ ਅੰਦਾਜ਼",
-    title: "A Touch of Tradition",
-    text: "Bringing timeless Punjabi aesthetics effortlessly into contemporary Indian wardrobes.",
-  },
-];
-
 export default async function HomePage() {
   const settings = await getSiteSettings();
   const categories = await getCategories();
@@ -61,6 +34,7 @@ export default async function HomePage() {
   const featuredCategory = categories[0];
   const gridCategories = categories.slice(1, 5);
   const trailingCategory = categories[5];
+  const hs = settings.homepage_sections;
 
   return (
     <div className="animate-fade-in">
@@ -72,10 +46,10 @@ export default async function HomePage() {
             <div className="lg:col-span-6 space-y-6 order-2 lg:order-1">
               <div className="flex items-center gap-3 text-xs tracking-[0.22em] uppercase text-maroon font-medium">
                 <span className="gurmukhi-text text-sm tracking-normal font-semibold">
-                  ਵਿਰਸਾ ਘਰ
+                  {settings.brand_name_punjabi}
                 </span>
                 <span className="text-charcoal/30">/</span>
-                <span>Bareta · Mansa · Punjab</span>
+                <span>{settings.hero.origin_label}</span>
               </div>
 
               <h1 className="editorial-heading text-4xl sm:text-6xl xl:text-[64px] font-medium tracking-[0.01em] text-charcoal leading-[1.03]">
@@ -107,18 +81,14 @@ export default async function HomePage() {
               </div>
 
               <div className="pt-6 border-t border-charcoal/15 grid grid-cols-3 gap-4 text-[11px] uppercase tracking-[0.16em] text-charcoal/65">
-                <div>
-                  <span className="block text-charcoal font-medium">Sizes 3–10</span>
-                  <span>Indian Fit</span>
-                </div>
-                <div>
-                  <span className="block text-charcoal font-medium">Pan-India</span>
-                  <span>Insured Dispatch</span>
-                </div>
-                <div>
-                  <span className="block text-charcoal font-medium">A Legacy</span>
-                  <span>In Every Step</span>
-                </div>
+                {settings.hero.highlights.map((hl, idx) => (
+                  <div key={idx}>
+                    <span className="block text-charcoal font-medium">
+                      {hl.title}
+                    </span>
+                    <span>{hl.subtitle}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -133,9 +103,9 @@ export default async function HomePage() {
                   />
                 </div>
                 <div className="pt-3 pb-1 px-1 flex items-center justify-between text-[10px] uppercase tracking-[0.22em] text-charcoal/70">
-                  <span>Folio 01 — The Heritage Edit</span>
+                  <span>{settings.hero.folio_caption}</span>
                   <span className="gurmukhi-text tracking-normal text-xs text-maroon">
-                    ਪੰਜਾਬੀ ਵਿਰਸਾ
+                    {settings.hero.folio_punjabi}
                   </span>
                 </div>
               </div>
@@ -151,20 +121,18 @@ export default async function HomePage() {
         <div className="grid lg:grid-cols-12 gap-6 items-end pb-10 border-b border-charcoal/15">
           <div className="lg:col-span-7 space-y-2">
             <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
-              01 / Curated Silhouettes
+              {hs.categories.eyebrow}
             </p>
             <h2 className="editorial-heading text-4xl sm:text-5xl font-medium">
-              Find Your Perfect Pair
+              {hs.categories.heading}
             </h2>
           </div>
           <p className="lg:col-span-5 text-sm text-charcoal/75 leading-relaxed lg:text-right">
-            A collection for every mood, moment and celebration — from phulkari threadwork
-            to serene daily staples.
+            {hs.categories.description}
           </p>
         </div>
 
         <div className="pt-10 grid lg:grid-cols-12 gap-6 sm:gap-8">
-          {/* Featured Anchor Category */}
           {featuredCategory && (
             <Link
               href={`/collections/${featuredCategory.slug}`}
@@ -181,7 +149,7 @@ export default async function HomePage() {
               <div className="pt-5 space-y-2">
                 <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.22em] text-gold-dark font-medium">
                   <span>Index 01</span>
-                  <span>Featured Craft</span>
+                  <span>{hs.categories.featured_badge}</span>
                 </div>
                 <h3 className="editorial-heading text-3xl text-charcoal group-hover:text-maroon transition-colors">
                   {featuredCategory.name}
@@ -196,7 +164,6 @@ export default async function HomePage() {
             </Link>
           )}
 
-          {/* 4-Tile Editorial Grid */}
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-7">
             {gridCategories.map((cat, idx) => (
               <Link
@@ -218,7 +185,7 @@ export default async function HomePage() {
                       0{idx + 2}
                     </span>
                     <span className="text-[10px] uppercase tracking-[0.18em] text-maroon opacity-80 group-hover:opacity-100">
-                      Shop Now →
+                      {hs.categories.cta_label}
                     </span>
                   </div>
                   <h3 className="editorial-heading text-2xl text-charcoal group-hover:text-maroon transition-colors">
@@ -232,7 +199,6 @@ export default async function HomePage() {
             ))}
           </div>
 
-          {/* 6th Category Horizontal Editorial Strip */}
           {trailingCategory && (
             <Link
               href={`/collections/${trailingCategory.slug}`}
@@ -248,7 +214,7 @@ export default async function HomePage() {
               </div>
               <div className="md:col-span-7 md:px-4 space-y-2">
                 <span className="text-[10px] uppercase tracking-[0.22em] text-gold-dark font-medium">
-                  Index 06 · Daily Rotation
+                  {hs.categories.trailing_eyebrow}
                 </span>
                 <h3 className="editorial-heading text-3xl text-charcoal group-hover:text-maroon transition-colors">
                   {trailingCategory.name}
@@ -271,20 +237,20 @@ export default async function HomePage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 border-b border-charcoal/15">
             <div className="space-y-1.5">
               <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
-                02 / Signature Pairs
+                {hs.bestsellers.eyebrow}
               </p>
               <h2 className="editorial-heading text-4xl sm:text-5xl font-medium">
-                The Loved Collection
+                {hs.bestsellers.heading}
               </h2>
               <p className="text-sm text-charcoal/75">
-                Our most-loved expressions of Punjabi craftsmanship.
+                {hs.bestsellers.subtitle}
               </p>
             </div>
             <Link
               href="/bestsellers"
               className="text-xs uppercase tracking-[0.2em] text-charcoal hover:text-maroon underline underline-offset-8 decoration-gold/70 font-medium"
             >
-              View All Bestsellers →
+              {hs.bestsellers.cta_label}
             </Link>
           </div>
 
@@ -300,7 +266,6 @@ export default async function HomePage() {
       <section className="bg-ivory py-16 sm:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-            {/* Offset Framed Photograph */}
             <div className="lg:col-span-6">
               <div className="relative">
                 <div className="hidden sm:block absolute -inset-3 border border-gold/45 pointer-events-none translate-x-3 translate-y-3" />
@@ -314,17 +279,16 @@ export default async function HomePage() {
                 </div>
               </div>
               <div className="pt-5 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-charcoal/65">
-                <span>Bareta · Mansa District</span>
+                <span>{settings.heritage.caption_left}</span>
                 <span className="gurmukhi-text tracking-normal text-xs text-maroon">
-                  ਬਰੇਟਾ, ਪੰਜਾਬ
+                  {settings.heritage.caption_punjabi}
                 </span>
               </div>
             </div>
 
-            {/* Editorial Narrative */}
             <div className="lg:col-span-6 space-y-6">
               <p className="text-[10px] uppercase tracking-[0.26em] text-gold-dark font-semibold">
-                03 / Heritage Monograph
+                {settings.heritage.eyebrow}
               </p>
               <h2 className="editorial-heading text-4xl sm:text-5xl font-medium leading-[1.08] text-charcoal">
                 {settings.heritage.heading}
@@ -365,14 +329,14 @@ export default async function HomePage() {
           <div className="grid lg:grid-cols-12 gap-6 items-end pb-12 border-b border-charcoal/15">
             <div className="lg:col-span-7 space-y-2">
               <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
-                04 / Dressed for the Moment
+                {hs.occasions.eyebrow}
               </p>
               <h2 className="editorial-heading text-4xl sm:text-5xl font-medium">
-                Made for Every Celebration
+                {hs.occasions.heading}
               </h2>
             </div>
             <p className="lg:col-span-5 text-sm text-charcoal/75 lg:text-right">
-              Selected edits for pheras, sangeet evenings, festive warmth, and daily poise.
+              {hs.occasions.description}
             </p>
           </div>
 
@@ -404,7 +368,7 @@ export default async function HomePage() {
                     <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-gold-dark">
                       <span>Look 0{idx + 1}</span>
                       <span className="text-maroon group-hover:underline">
-                        Explore →
+                        {hs.occasions.cta_label}
                       </span>
                     </div>
                     <h3 className="editorial-heading text-2xl font-medium text-charcoal group-hover:text-maroon transition-colors">
@@ -426,17 +390,17 @@ export default async function HomePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 border-b border-charcoal/15">
           <div className="space-y-1.5">
             <p className="text-[10px] uppercase tracking-[0.26em] text-gold-dark font-semibold">
-              05 / Latest Releases
+              {hs.new_arrivals.eyebrow}
             </p>
             <h2 className="editorial-heading text-4xl sm:text-5xl font-medium">
-              Fresh from Our Collection
+              {hs.new_arrivals.heading}
             </h2>
           </div>
           <Link
             href="/new-arrivals"
             className="text-xs uppercase tracking-[0.2em] text-charcoal hover:text-maroon underline underline-offset-8 decoration-gold/70 font-medium"
           >
-            View All New Arrivals →
+            {hs.new_arrivals.cta_label}
           </Link>
         </div>
 
@@ -447,12 +411,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* I. Punjabi Cultural Editorial Banner — Architectural Sindoor Contrast */}
+      {/* I. Punjabi Cultural Editorial Banner */}
       <section className="bg-maroon-dark text-ivory border-y border-gold/40">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-6 p-8 sm:p-14 lg:p-16 flex flex-col justify-center space-y-6">
             <p className="text-[10px] uppercase tracking-[0.28em] text-gold-light font-medium">
-              ਵਿਰਸਾ · Riwayat & Rang
+              {settings.cultural_banner.eyebrow}
             </p>
             <h2 className="editorial-heading text-3xl sm:text-5xl font-medium leading-[1.08] tracking-wide">
               {settings.cultural_banner.heading}
@@ -481,30 +445,29 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* J. Why VIRSA GHAR? — Editorial Craft Ledger (Zero Generic Icon Circles) */}
+      {/* J. Why VIRSA GHAR? — Editorial Craft Ledger */}
       <section className="bg-ivory py-16 sm:py-24 border-b border-charcoal/15">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-start">
             <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-28">
               <p className="text-[10px] uppercase tracking-[0.26em] text-maroon font-semibold">
-                06 / The Virsa House
+                {hs.why_virsa.eyebrow}
               </p>
               <h2 className="editorial-heading text-4xl sm:text-5xl font-medium">
-                Why VIRSA GHAR?
+                {hs.why_virsa.heading}
               </h2>
               <p className="gurmukhi-text text-sm text-maroon font-medium">
-                ਸਾਡੀ ਪਹਿਚਾਣ — ਰਵਾਇਤ ਅਤੇ ਸਲੀਕਾ
+                {hs.why_virsa.punjabi_subtitle}
               </p>
               <p className="text-sm text-charcoal/75 leading-relaxed pt-1">
-                Every pair is presented with cultural honesty, quiet comfort, and reverence
-                for Punjabi heritage.
+                {hs.why_virsa.description}
               </p>
             </div>
 
             <div className="lg:col-span-8 divide-y divide-charcoal/15 border-y border-charcoal/15">
-              {WHY_PILLARS.map((item) => (
+              {hs.why_virsa.pillars.map((item, idx) => (
                 <div
-                  key={item.index}
+                  key={item.index || idx}
                   className="py-7 sm:py-8 grid sm:grid-cols-12 gap-4 items-baseline"
                 >
                   <div className="sm:col-span-3 flex items-baseline gap-3">
@@ -535,13 +498,13 @@ export default async function HomePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 border-b border-charcoal/15">
           <div className="space-y-1.5">
             <p className="text-[10px] uppercase tracking-[0.26em] text-gold-dark font-semibold">
-              07 / Visual Journal · @virsaghar
+              {hs.instagram.eyebrow}
             </p>
             <h2 className="editorial-heading text-4xl sm:text-5xl font-medium">
-              A LITTLE MORE VIRSA
+              {hs.instagram.heading}
             </h2>
             <p className="text-sm text-charcoal/75">
-              Follow our journey, discover new collections and get inspired by Punjabi style.
+              {hs.instagram.subtitle}
             </p>
           </div>
 
@@ -552,14 +515,14 @@ export default async function HomePage() {
             className="inline-flex items-center gap-2 px-6 py-3.5 bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-xs uppercase tracking-[0.2em] font-medium self-start sm:self-auto"
           >
             <Instagram className="w-4 h-4" />
-            <span>Follow Us on Instagram</span>
+            <span>{hs.instagram.cta_label}</span>
           </a>
         </div>
 
         <div className="pt-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 items-start">
           {settings.instagram_posts.slice(0, 6).map((post, i) => (
             <a
-              key={i}
+              key={post.id || i}
               href={post.link_url || settings.instagram_url}
               target="_blank"
               rel="noopener noreferrer"

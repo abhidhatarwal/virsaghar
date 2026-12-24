@@ -2,9 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import { Check, PackageSearch, Truck } from "lucide-react";
+import { useStore } from "@/components/StoreProvider";
 import type { Order } from "@/lib/types";
 
 export default function TrackOrderPage() {
+  const { settings } = useStore();
+  const tp = settings.website_pages.track_order;
   const [orderNumber, setOrderNumber] = useState("");
   const [contact, setContact] = useState("");
   const [order, setOrder] = useState<Order | null>(null);
@@ -75,14 +78,13 @@ export default function TrackOrderPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
       <div className="text-center space-y-2">
         <p className="text-[11px] uppercase tracking-[0.22em] text-gold-dark">
-          Shipment Status
+          {tp.eyebrow}
         </p>
         <h1 className="editorial-heading text-4xl sm:text-5xl font-medium">
-          Track Your Order
+          {tp.heading}
         </h1>
         <p className="text-sm text-charcoal/75 max-w-lg mx-auto">
-          Enter your VIRSA GHAR Order ID along with your registered email address or mobile
-          number.
+          {tp.subtitle}
         </p>
       </div>
 
@@ -126,11 +128,10 @@ export default function TrackOrderPage() {
       </form>
 
       <p className="text-center text-xs text-charcoal/60">
-        Need help locating your Order ID? Check your order confirmation email or reach out via{" "}
+        {tp.help_text}{" "}
         <a href="/contact" className="text-maroon underline underline-offset-4">
           Customer Care
         </a>
-        .
       </p>
 
       {errorMsg && (
