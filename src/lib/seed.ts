@@ -259,6 +259,22 @@ export async function ensureSeeded(): Promise<void> {
       );
     }
 
+    const demoOrderRemoved = await db.queryOne(
+      "SELECT key FROM site_settings WHERE key = 'remove_demo_order_v1'"
+    );
+    if (!demoOrderRemoved) {
+      await db.execute("DELETE FROM order_items WHERE order_id = 'ord-demo-1001'");
+      await db.execute("DELETE FROM order_status_history WHERE order_id = 'ord-demo-1001'");
+      await db.execute("DELETE FROM payments WHERE order_id = 'ord-demo-1001'");
+      await db.execute("DELETE FROM shipments WHERE order_id = 'ord-demo-1001'");
+      await db.execute("DELETE FROM orders WHERE id = 'ord-demo-1001' OR order_number = 'VG-2026-1001'");
+      await db.execute(
+        `INSERT INTO site_settings (key, value_json, updated_at)
+         VALUES ('remove_demo_order_v1', '{"removed":true}', CURRENT_TIMESTAMP)
+         ON CONFLICT (key) DO NOTHING`
+      );
+    }
+
     const existingProducts = await db.queryOne<{ cnt: number | string }>(
       "SELECT COUNT(*) as cnt FROM products"
     );
@@ -834,71 +850,6 @@ export async function ensureSeeded(): Promise<void> {
           null,
           200,
         ]
-      );
-
-      const demoOrderId = "ord-demo-1001";
-      const shippingSnap = JSON.stringify({
-        full_name: "Ananya Gill",
-        phone: "+919815000001",
-        email: "ananya.gill@example.com",
-        house_flat: "House 42, Sector 9",
-        street_locality: "Madhya Marg",
-        landmark: "Near Rose Garden",
-        city: "Chandigarh",
-        state: "Chandigarh",
-        pin_code: "160009",
-        country: "India",
-      });
-
-      await tx.execute(
-        `INSERT INTO orders (
-          id, order_number, user_id, customer_name, customer_email, customer_phone,
-          shipping_address_json, delivery_method, payment_method, payment_status, order_status,
-          subtotal_inr, discount_inr, shipping_inr, total_inr, tracking_number, shipping_partner,
-          idempotency_key
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'standard', 'cod', 'pending', 'Packed', 2890, 0, 120, 3010, 'VG-AWB-1001', 'Shiprocket', ?)
-        ON CONFLICT (id) DO NOTHING`,
-        [
-          demoOrderId,
-          "VG-2026-1001",
-          "usr-cust-demo",
-          "Ananya Gill",
-          "ananya.gill@example.com",
-          "+919815000001",
-          shippingSnap,
-          crypto.randomUUID(),
-        ]
-      );
-
-      await tx.execute(
-        `INSERT INTO order_items (
-          id, order_id, product_id, variant_id, product_name, product_slug,
-          colour_name, size, unit_price_inr, quantity, line_total_inr, image_url
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT (id) DO NOTHING`,
-        [
-          "oi-demo-1",
-          demoOrderId,
-          "prd-1",
-          "prd-1-var-6",
-          "Riwayat Maroon Phulkari Jutti",
-          "riwayat-maroon-phulkari-jutti",
-          "Maroon",
-          "6",
-          2890,
-          1,
-          2890,
-          "/images/demo/prod-maroon-phulkari.jpg",
-        ]
-      );
-
-      await tx.execute(
-        `INSERT INTO order_status_history (id, order_id, status, note, changed_by)
-         VALUES (?, ?, 'Order Placed', 'Order received on Virsa Ghar storefront', 'system'),
-                (?, ?, 'Processing', 'Order confirmed and queued for quality check', 'system'),
-                (?, ?, 'Packed', 'Packed and ready for courier dispatch', 'system')
-         ON CONFLICT (id) DO NOTHING`,
-        ["osh-1", demoOrderId, "osh-2", demoOrderId, "osh-3", demoOrderId]
       );
     });
 

@@ -141,26 +141,26 @@ export function AdminWebsiteClient({
 
   if (!user || user.role !== "admin") {
     return (
-      <div className="min-h-screen bg-ivory flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-cream border border-beige p-8 space-y-6">
+      <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white border border-neutral-200/80 rounded-2xl shadow-sm p-8 sm:p-10 space-y-6">
           <div className="text-center space-y-1">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-gold-dark">
-              VIRSA GHAR Administration
+            <p className="text-[10px] uppercase tracking-[0.24em] text-neutral-500">
+              VIRSA GHAR · Console
             </p>
-            <h1 className="editorial-heading text-3xl font-medium">
+            <h1 className="editorial-heading text-3xl font-medium text-charcoal">
               Website Editor Sign In
             </h1>
           </div>
 
           {loginError && (
-            <div className="p-3 bg-ivory border border-maroon text-xs text-maroon">
+            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-maroon">
               {loginError}
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="text-xs uppercase tracking-[0.14em] block pb-1">
+              <label className="text-[11px] uppercase tracking-[0.14em] text-neutral-500 block pb-1.5">
                 Admin Email
               </label>
               <input
@@ -168,11 +168,11 @@ export function AdminWebsiteClient({
                 required
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-ivory border border-beige text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#FAF8F4] border border-neutral-200 text-sm focus:bg-white focus:border-maroon focus:outline-none"
               />
             </div>
             <div>
-              <label className="text-xs uppercase tracking-[0.14em] block pb-1">
+              <label className="text-[11px] uppercase tracking-[0.14em] text-neutral-500 block pb-1.5">
                 Password
               </label>
               <input
@@ -180,21 +180,21 @@ export function AdminWebsiteClient({
                 required
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-ivory border border-beige text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#FAF8F4] border border-neutral-200 text-sm focus:bg-white focus:border-maroon focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={loggingIn}
-              className="w-full py-3 bg-charcoal text-ivory hover:bg-maroon text-xs uppercase tracking-[0.18em] transition-colors disabled:opacity-60"
+              className="w-full py-3 rounded-lg bg-charcoal text-ivory hover:bg-maroon text-xs uppercase tracking-[0.18em] font-medium transition-colors disabled:opacity-60"
             >
               {loggingIn ? "Signing In..." : "Open Website Editor"}
             </button>
           </form>
 
-          <div className="text-center text-xs text-charcoal/70 pt-2 border-t border-beige">
-            <Link href="/admin" className="underline hover:text-maroon">
-              ← Return to Admin Dashboard
+          <div className="text-center text-xs text-neutral-500 pt-3 border-t border-neutral-100">
+            <Link href="/admin" className="hover:text-maroon transition-colors">
+              ← Return to Admin Console
             </Link>
           </div>
         </div>
@@ -203,66 +203,66 @@ export function AdminWebsiteClient({
   }
 
   return (
-    <div className="min-h-screen bg-ivory text-charcoal">
-      {/* Top Bar */}
-      <header className="bg-charcoal text-ivory border-b border-gold/30 px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-ivory/80 hover:text-gold"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Admin
-          </Link>
-          <span className="text-ivory/30">|</span>
-          <div>
-            <p className="editorial-heading text-xl font-semibold tracking-[0.12em] flex items-center gap-2">
-              <Globe className="w-4 h-4 text-gold" />
-              <span>WEBSITE CONTENT EDITOR</span>
-            </p>
-            <p className="text-[11px] text-ivory/70">
-              Edit every text &amp; image across all storefront sections · {user.email}
-            </p>
+    <div className="min-h-screen bg-[#FAF8F4] text-charcoal">
+      {/* Minimal Top Bar */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-neutral-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-charcoal transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Admin
+            </Link>
+            <span className="text-neutral-300">/</span>
+            <div>
+              <p className="editorial-heading text-lg font-semibold tracking-[0.06em] flex items-center gap-2 leading-none">
+                <Globe className="w-4 h-4 text-maroon" />
+                <span>Website Editor</span>
+              </p>
+              <p className="text-[11px] text-neutral-500 mt-0.5">{user.email}</p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <Link
-            href="/admin?tab=settings"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-ivory/30 hover:border-gold transition-colors"
-          >
-            <Settings className="w-3.5 h-3.5" /> Store Settings
-          </Link>
-          <Link
-            href="/"
-            className="px-3 py-1.5 border border-ivory/30 hover:border-gold transition-colors"
-          >
-            View Live Website ↗
-          </Link>
-          <button
-            type="button"
-            disabled={saving || !settings}
-            onClick={() => handleSave()}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-gold-light text-charcoal font-semibold hover:bg-champagne transition-colors disabled:opacity-60"
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span>{saving ? "Publishing..." : "Publish Changes"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={async () => {
-              await fetch("/api/auth/logout", { method: "POST" });
-              setUser(null);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-maroon text-ivory"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Sign Out
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <Link
+              href="/admin?tab=settings"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-neutral-200 bg-white hover:border-charcoal transition-colors"
+            >
+              <Settings className="w-3.5 h-3.5" /> Store Settings
+            </Link>
+            <Link
+              href="/"
+              className="px-3.5 py-2 rounded-lg border border-neutral-200 bg-white hover:border-charcoal transition-colors"
+            >
+              Live Website ↗
+            </Link>
+            <button
+              type="button"
+              disabled={saving || !settings}
+              onClick={() => handleSave()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-maroon text-ivory font-medium hover:bg-maroon-dark transition-colors disabled:opacity-60"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{saving ? "Publishing..." : "Publish Changes"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await fetch("/api/auth/logout", { method: "POST" });
+                setUser(null);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-200 text-neutral-600 hover:text-maroon transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </header>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {banner && (
-          <div className="p-3 bg-cream border border-maroon text-xs text-maroon flex items-center justify-between">
+          <div className="px-4 py-3 rounded-xl bg-white border border-maroon/30 text-xs text-maroon flex items-center justify-between shadow-xs">
             <span>{banner}</span>
             <button type="button" onClick={() => setBanner("")} className="underline">
               Dismiss
@@ -271,34 +271,36 @@ export function AdminWebsiteClient({
         )}
 
         {loading || !settings ? (
-          <div className="p-8 bg-cream border border-beige text-sm text-charcoal/75">
+          <div className="p-10 rounded-2xl bg-white border border-neutral-200/80 text-sm text-neutral-500 text-center">
             Loading website sections...
           </div>
         ) : (
-          <form onSubmit={handleSave} className="grid lg:grid-cols-12 gap-6 items-start">
-            {/* Section Sidebar */}
-            <aside className="lg:col-span-3 space-y-1.5 lg:sticky lg:top-24">
-              {SECTION_TABS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setSection(t.id)}
-                  className={`w-full text-left px-4 py-2.5 text-xs uppercase tracking-[0.14em] border transition-colors ${
-                    section === t.id
-                      ? "bg-charcoal text-ivory border-charcoal"
-                      : "bg-cream border-beige hover:border-maroon"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+          <form onSubmit={handleSave} className="grid lg:grid-cols-12 gap-8 items-start">
+            {/* Minimal Sidebar */}
+            <aside className="lg:col-span-3 lg:sticky lg:top-24">
+              <div className="bg-white border border-neutral-200/80 rounded-2xl p-2 space-y-1 shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
+                {SECTION_TABS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setSection(t.id)}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition-colors ${
+                      section === t.id
+                        ? "bg-charcoal text-ivory shadow-xs"
+                        : "text-neutral-600 hover:bg-neutral-100/80 hover:text-charcoal"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
             </aside>
 
             {/* Section Editor Canvas */}
             <div className="lg:col-span-9 space-y-6">
               {/* 1. HEADER & ANNOUNCEMENTS */}
               {section === "header" && (
-                <div className="p-6 bg-cream border border-beige space-y-5 text-xs">
+                <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-5 text-xs">
                   <h2 className="editorial-heading text-2xl">
                     Announcement Bar &amp; Navigation Text
                   </h2>
@@ -315,7 +317,7 @@ export function AdminWebsiteClient({
                           announcements: e.target.value.split("\n"),
                         })
                       }
-                      className="w-full px-3 py-2 bg-ivory border border-beige"
+                      className="w-full px-3 py-2 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl"
                     />
                   </label>
 
@@ -381,7 +383,7 @@ export function AdminWebsiteClient({
                     }
                   />
 
-                  <div className="space-y-2 pt-2 border-t border-beige">
+                  <div className="space-y-2 pt-2 border-t border-neutral-100">
                     <div className="flex items-center justify-between">
                       <span className="font-medium uppercase tracking-wider">
                         Shop Dropdown Menu Links
@@ -397,7 +399,7 @@ export function AdminWebsiteClient({
                             ],
                           })
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-ivory border border-beige hover:border-maroon"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl hover:border-maroon"
                       >
                         <Plus className="w-3 h-3" /> Add Link
                       </button>
@@ -412,7 +414,7 @@ export function AdminWebsiteClient({
                             setSettings({ ...settings, shop_dropdown_links: next });
                           }}
                           placeholder="Label"
-                          className="col-span-5 px-2.5 py-1.5 bg-ivory border border-beige"
+                          className="col-span-5 px-2.5 py-1.5 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl"
                         />
                         <input
                           value={link.href}
@@ -422,7 +424,7 @@ export function AdminWebsiteClient({
                             setSettings({ ...settings, shop_dropdown_links: next });
                           }}
                           placeholder="/collections/..."
-                          className="col-span-6 px-2.5 py-1.5 bg-ivory border border-beige"
+                          className="col-span-6 px-2.5 py-1.5 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl"
                         />
                         <button
                           type="button"
@@ -447,7 +449,7 @@ export function AdminWebsiteClient({
 
               {/* 2. HERO SECTION */}
               {section === "hero" && (
-                <div className="p-6 bg-cream border border-beige space-y-4 text-xs">
+                <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4 text-xs">
                   <h2 className="editorial-heading text-2xl">Homepage Hero Section</h2>
                   <Field
                     label="Hero Background Image URL"
@@ -535,13 +537,13 @@ export function AdminWebsiteClient({
                     />
                   </div>
 
-                  <div className="pt-2 border-t border-beige space-y-2">
+                  <div className="pt-2 border-t border-neutral-100 space-y-2">
                     <p className="font-medium uppercase tracking-wider">
                       3 Hero Key Highlights (Bottom Bar)
                     </p>
                     <div className="grid sm:grid-cols-3 gap-3">
                       {settings.hero.highlights.map((hl, idx) => (
-                        <div key={idx} className="p-3 bg-ivory border border-beige space-y-2">
+                        <div key={idx} className="p-3 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-2">
                           <input
                             value={hl.title}
                             onChange={(e) => {
@@ -578,7 +580,7 @@ export function AdminWebsiteClient({
               {/* 3. CATEGORIES SECTION */}
               {section === "categories" && (
                 <div className="space-y-6 text-xs">
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <h2 className="editorial-heading text-2xl">
                       Shop by Category — Section Copy
                     </h2>
@@ -685,13 +687,13 @@ export function AdminWebsiteClient({
                     </div>
                   </div>
 
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <h2 className="editorial-heading text-2xl">
                       Individual Category Cards ({categories.length})
                     </h2>
                     <div className="grid sm:grid-cols-2 gap-4">
                       {categories.map((cat, idx) => (
-                        <div key={cat.id} className="p-4 bg-ivory border border-beige space-y-2.5">
+                        <div key={cat.id} className="p-4 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-2.5">
                           <p className="text-[10px] uppercase tracking-wider text-gold-dark">
                             /{cat.slug}
                           </p>
@@ -733,7 +735,7 @@ export function AdminWebsiteClient({
               {/* 4. BESTSELLERS & NEW ARRIVALS */}
               {section === "collections" && (
                 <div className="space-y-6 text-xs">
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <h2 className="editorial-heading text-2xl">
                       The Loved Collection (Bestsellers Section)
                     </h2>
@@ -805,7 +807,7 @@ export function AdminWebsiteClient({
                     </div>
                   </div>
 
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <h2 className="editorial-heading text-2xl">
                       Fresh from Our Collection (New Arrivals Section)
                     </h2>
@@ -865,7 +867,7 @@ export function AdminWebsiteClient({
 
               {/* 5. HERITAGE SECTION */}
               {section === "heritage" && (
-                <div className="p-6 bg-cream border border-beige space-y-4 text-xs">
+                <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4 text-xs">
                   <h2 className="editorial-heading text-2xl">
                     Heritage Storytelling Section (Homepage &amp; Our Story)
                   </h2>
@@ -974,7 +976,7 @@ export function AdminWebsiteClient({
               {/* 6. OCCASIONS SECTION */}
               {section === "occasions" && (
                 <div className="space-y-6 text-xs">
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <h2 className="editorial-heading text-2xl">
                       Shop by Occasion — Section Copy
                     </h2>
@@ -1047,13 +1049,13 @@ export function AdminWebsiteClient({
                     />
                   </div>
 
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <h2 className="editorial-heading text-2xl">
                       Occasions &amp; Curated Collections ({collections.length})
                     </h2>
                     <div className="grid sm:grid-cols-2 gap-4">
                       {collections.map((col, idx) => (
-                        <div key={col.id} className="p-4 bg-ivory border border-beige space-y-2.5">
+                        <div key={col.id} className="p-4 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-2.5">
                           <p className="text-[10px] uppercase tracking-wider text-gold-dark">
                             {col.type} · /{col.slug}
                           </p>
@@ -1104,7 +1106,7 @@ export function AdminWebsiteClient({
               {/* 7. CULTURAL BANNER & WHY VIRSA GHAR */}
               {section === "banner_pillars" && (
                 <div className="space-y-6 text-xs">
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <h2 className="editorial-heading text-2xl">
                       Punjabi Cultural Editorial Banner
                     </h2>
@@ -1174,7 +1176,7 @@ export function AdminWebsiteClient({
                     </div>
                   </div>
 
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <h2 className="editorial-heading text-2xl">
                       Why VIRSA GHAR? — Brand Ledger
                     </h2>
@@ -1247,7 +1249,7 @@ export function AdminWebsiteClient({
                     />
                     <div className="grid sm:grid-cols-2 gap-4 pt-2">
                       {settings.homepage_sections.why_virsa.pillars.map((pil, idx) => (
-                        <div key={idx} className="p-4 bg-ivory border border-beige space-y-2">
+                        <div key={idx} className="p-4 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-2">
                           <div className="grid grid-cols-3 gap-2">
                             <Field
                               label="Index"
@@ -1335,7 +1337,7 @@ export function AdminWebsiteClient({
               {/* 8. INSTAGRAM, REVIEWS & NEWSLETTER */}
               {section === "social_reviews" && (
                 <div className="space-y-6 text-xs">
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <h2 className="editorial-heading text-2xl">
                       Instagram Visual Journal &amp; Posts
                     </h2>
@@ -1394,7 +1396,7 @@ export function AdminWebsiteClient({
                       />
                     </div>
 
-                    <div className="space-y-3 pt-2 border-t border-beige">
+                    <div className="space-y-3 pt-2 border-t border-neutral-100">
                       <div className="flex items-center justify-between">
                         <span className="font-medium uppercase tracking-wider">
                           Instagram Grid Tiles ({settings.instagram_posts.length})
@@ -1415,14 +1417,14 @@ export function AdminWebsiteClient({
                               ],
                             })
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-ivory border border-beige"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl"
                         >
                           <Plus className="w-3 h-3" /> Add Tile
                         </button>
                       </div>
                       <div className="grid sm:grid-cols-2 gap-3">
                         {settings.instagram_posts.map((post, idx) => (
-                          <div key={post.id || idx} className="p-3 bg-ivory border border-beige space-y-2">
+                          <div key={post.id || idx} className="p-3 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-2">
                             <div className="flex justify-between items-center">
                               <span className="text-[10px] uppercase tracking-wider text-gold-dark">
                                 Tile #{idx + 1}
@@ -1475,7 +1477,7 @@ export function AdminWebsiteClient({
                     </div>
                   </div>
 
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <h2 className="editorial-heading text-2xl">
                       Customer Reviews &amp; Recently Viewed Text
                     </h2>
@@ -1585,7 +1587,7 @@ export function AdminWebsiteClient({
                         })
                       }
                     />
-                    <div className="grid sm:grid-cols-3 gap-3 pt-2 border-t border-beige">
+                    <div className="grid sm:grid-cols-3 gap-3 pt-2 border-t border-neutral-100">
                       <Field
                         label="Recently Viewed Eyebrow"
                         value={settings.homepage_sections.recently_viewed.eyebrow}
@@ -1637,7 +1639,7 @@ export function AdminWebsiteClient({
                     </div>
                   </div>
 
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <h2 className="editorial-heading text-2xl">Newsletter Section</h2>
                     <div className="grid sm:grid-cols-2 gap-3">
                       <Field
@@ -1740,7 +1742,7 @@ export function AdminWebsiteClient({
               {/* 9. FOOTER & INNER PAGES & FAQS */}
               {section === "footer_pages" && (
                 <div className="space-y-6 text-xs">
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <h2 className="editorial-heading text-2xl">Footer Text</h2>
                     <TextAreaField
                       label="Footer Brand Description"
@@ -1821,13 +1823,13 @@ export function AdminWebsiteClient({
                   </div>
 
                   {/* Inner Pages Copy */}
-                  <div className="p-6 bg-cream border border-beige space-y-5">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-5">
                     <h2 className="editorial-heading text-2xl">
                       Storefront Inner Pages Headings &amp; Copy
                     </h2>
 
                     <div className="grid sm:grid-cols-2 gap-4">
-                      <div className="p-3 bg-ivory border border-beige space-y-2">
+                      <div className="p-3 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-2">
                         <p className="font-medium uppercase tracking-wider">Shop All Page</p>
                         <Field
                           label="Page Title"
@@ -1858,7 +1860,7 @@ export function AdminWebsiteClient({
                         />
                       </div>
 
-                      <div className="p-3 bg-ivory border border-beige space-y-2">
+                      <div className="p-3 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-2">
                         <p className="font-medium uppercase tracking-wider">Bestsellers Page</p>
                         <Field
                           label="Page Title"
@@ -1889,7 +1891,7 @@ export function AdminWebsiteClient({
                         />
                       </div>
 
-                      <div className="p-3 bg-ivory border border-beige space-y-2">
+                      <div className="p-3 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-2">
                         <p className="font-medium uppercase tracking-wider">New Arrivals Page</p>
                         <Field
                           label="Page Title"
@@ -1923,7 +1925,7 @@ export function AdminWebsiteClient({
                         />
                       </div>
 
-                      <div className="p-3 bg-ivory border border-beige space-y-2">
+                      <div className="p-3 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-2">
                         <p className="font-medium uppercase tracking-wider">Contact Us Page</p>
                         <Field
                           label="Eyebrow"
@@ -1967,7 +1969,7 @@ export function AdminWebsiteClient({
                         />
                       </div>
 
-                      <div className="p-3 bg-ivory border border-beige space-y-2">
+                      <div className="p-3 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-2">
                         <p className="font-medium uppercase tracking-wider">Track Order Page</p>
                         <Field
                           label="Eyebrow"
@@ -2027,7 +2029,7 @@ export function AdminWebsiteClient({
                         />
                       </div>
 
-                      <div className="p-3 bg-ivory border border-beige space-y-2">
+                      <div className="p-3 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-2">
                         <p className="font-medium uppercase tracking-wider">Size Guide Page &amp; Modal</p>
                         <Field
                           label="Eyebrow"
@@ -2089,7 +2091,7 @@ export function AdminWebsiteClient({
                       </div>
                     </div>
 
-                    <div className="p-4 bg-ivory border border-beige space-y-3">
+                    <div className="p-4 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-3">
                       <p className="font-medium uppercase tracking-wider">
                         Our Story Page Extras
                       </p>
@@ -2112,7 +2114,7 @@ export function AdminWebsiteClient({
                       />
                       <div className="grid sm:grid-cols-3 gap-3">
                         {settings.website_pages.our_story.pillars.map((pil, idx) => (
-                          <div key={idx} className="p-3 bg-cream border border-beige space-y-2">
+                          <div key={idx} className="p-3 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-2">
                             <Field
                               label="Eyebrow"
                               value={pil.eyebrow}
@@ -2175,7 +2177,7 @@ export function AdminWebsiteClient({
                   </div>
 
                   {/* FAQs */}
-                  <div className="p-6 bg-cream border border-beige space-y-4">
+                  <div className="p-6 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] space-y-4">
                     <div className="flex items-center justify-between">
                       <h2 className="editorial-heading text-2xl">
                         FAQs Page &amp; Questions ({settings.faqs.length})
@@ -2196,7 +2198,7 @@ export function AdminWebsiteClient({
                             ],
                           })
                         }
-                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-ivory border border-beige"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl"
                       >
                         <Plus className="w-3 h-3" /> Add FAQ
                       </button>
@@ -2244,9 +2246,9 @@ export function AdminWebsiteClient({
                       />
                     </div>
 
-                    <div className="space-y-3 pt-2 border-t border-beige">
+                    <div className="space-y-3 pt-2 border-t border-neutral-100">
                       {settings.faqs.map((faq, idx) => (
-                        <div key={faq.id || idx} className="p-3 bg-ivory border border-beige space-y-2">
+                        <div key={faq.id || idx} className="p-3 bg-[#FAF8F4] border border-neutral-200/80 rounded-xl space-y-2">
                           <div className="flex justify-between items-center gap-2">
                             <input
                               value={faq.category}
@@ -2255,7 +2257,7 @@ export function AdminWebsiteClient({
                                 next[idx] = { ...faq, category: e.target.value };
                                 setSettings({ ...settings, faqs: next });
                               }}
-                              className="px-2 py-1 bg-cream border border-beige text-[11px]"
+                              className="px-2 py-1 bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(24,24,27,0.03)] text-[11px]"
                               placeholder="Category"
                             />
                             <button
@@ -2301,7 +2303,7 @@ export function AdminWebsiteClient({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-8 py-3.5 bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-xs uppercase tracking-[0.2em] font-medium disabled:opacity-60"
+                  className="px-7 py-3 rounded-lg bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-xs uppercase tracking-[0.18em] font-medium disabled:opacity-60"
                 >
                   {saving ? "Publishing..." : "Save & Publish All Website Changes"}
                 </button>
@@ -2325,11 +2327,11 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="block pb-1 text-charcoal/80">{label}</span>
+      <span className="block pb-1 text-neutral-600">{label}</span>
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3 py-2 bg-ivory border border-beige text-charcoal focus:outline-none focus:border-maroon"
+        className="w-full px-3 py-2 rounded-lg bg-[#FAF8F4] border border-neutral-200 text-charcoal focus:bg-white focus:outline-none focus:border-maroon transition-colors"
       />
     </label>
   );
@@ -2348,12 +2350,12 @@ function TextAreaField({
 }) {
   return (
     <label className="block">
-      <span className="block pb-1 text-charcoal/80">{label}</span>
+      <span className="block pb-1 text-neutral-600">{label}</span>
       <textarea
         rows={rows}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3 py-2 bg-ivory border border-beige text-charcoal focus:outline-none focus:border-maroon"
+        className="w-full px-3 py-2 rounded-lg bg-[#FAF8F4] border border-neutral-200 text-charcoal focus:bg-white focus:outline-none focus:border-maroon transition-colors"
       />
     </label>
   );
