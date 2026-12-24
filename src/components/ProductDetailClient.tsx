@@ -330,11 +330,6 @@ export function ProductDetailClient({
             <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
               {product.name}
             </h1>
-            {product.is_demo && (
-              <span className="inline-block px-2.5 py-0.5 bg-cream border border-beige text-[10px] uppercase tracking-[0.16em] text-charcoal/75">
-                Demo Product Preview — Replaceable Photography
-              </span>
-            )}
             <div className="flex items-baseline gap-3 pt-2">
               <span className="text-2xl font-semibold">
                 ₹{product.selling_price_inr.toLocaleString("en-IN")}
@@ -608,7 +603,7 @@ export function ProductDetailClient({
             Customer Reviews ({reviews.length})
           </h2>
           <p className="text-sm text-charcoal/75">
-            Only verified purchasers of {product.name} can publish a review.
+            Ordered {product.name}? Share your fit notes and photographs with fellow shoppers.
           </p>
 
           {user ? (

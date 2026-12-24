@@ -52,8 +52,7 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
             </h2>
           </div>
           <p className="lg:col-span-5 text-sm text-charcoal/75 leading-relaxed lg:text-right">
-            Only authentic feedback from confirmed VIRSA GHAR orders appears here.
-            We never invent testimonials or ratings.
+            Genuine fit impressions and styling notes shared by VIRSA GHAR customers.
           </p>
         </div>
 
@@ -61,16 +60,16 @@ export function ReviewsSection({ reviews }: { reviews: Review[] }) {
           <div className="mt-10 grid md:grid-cols-12 gap-8 items-center bg-ivory border border-charcoal/15 p-8 sm:p-10">
             <div className="md:col-span-4 border-b md:border-b-0 md:border-r border-charcoal/15 pb-6 md:pb-0 md:pr-8">
               <p className="text-[10px] uppercase tracking-[0.24em] text-gold-dark font-medium">
-                Authenticity Pledge
+                Patron Stories
               </p>
               <p className="editorial-heading text-2xl sm:text-3xl font-medium mt-1 text-charcoal">
-                Verified Orders Only
+                Share Your Pair
               </p>
             </div>
             <div className="md:col-span-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <p className="text-sm text-charcoal/80 leading-relaxed max-w-xl">
-                Customers can share reviews and photos directly from any product page or
-                their order history once a purchase is completed.
+                Stepped out in a VIRSA GHAR pair? Leave your fit notes and photographs on any
+                product page or directly from your customer account after delivery.
               </p>
               <Link
                 href="/shop"

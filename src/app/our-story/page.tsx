@@ -79,10 +79,10 @@ export default async function OurStoryPage() {
             <p className="text-[11px] uppercase tracking-[0.18em] text-gold-dark">
               Transparency
             </p>
-            <h2 className="editorial-heading text-2xl">Verified Provenance</h2>
+            <h2 className="editorial-heading text-2xl">Thoughtful Detail</h2>
             <p className="text-sm text-charcoal/80 leading-relaxed">
-              Every pair&apos;s sourcing, material and workshop origin details are individually
-              configured per SKU in our catalog so customers receive accurate information.
+              Materials, embroidery notes, care instructions, and sizing details are shared
+              clearly on every product page so you can choose with confidence.
             </p>
           </div>
         </div>

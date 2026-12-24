@@ -24,7 +24,7 @@ export default async function FaqsPage() {
           Frequently Asked Questions
         </h1>
         <p className="text-sm text-charcoal/75">
-          All FAQ answers are editable directly from the VIRSA GHAR Admin Dashboard.
+          Answers to common questions on sizing, Indian shipping timelines, payments, exchanges, and jutti care.
         </p>
       </div>
 

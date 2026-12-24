@@ -59,7 +59,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            "Razorpay live credentials (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, NEXT_PUBLIC_RAZORPAY_KEY_ID) are not configured yet. Please select Cash on Delivery (if enabled) or configure Razorpay keys in .env.local.",
+            "Online card and UPI checkout is temporarily unavailable. Please select Cash on Delivery to place your order.",
           code: "RAZORPAY_NOT_CONFIGURED",
         },
         { status: 503 }

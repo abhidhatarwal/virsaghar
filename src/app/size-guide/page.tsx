@@ -28,14 +28,6 @@ export default async function SizeGuidePage() {
         </p>
       </div>
 
-      {!settings.size_chart_verified && (
-        <div className="p-4 bg-cream border border-gold/60 text-xs text-charcoal/85 leading-relaxed">
-          <strong>Configuration Notice:</strong> Centimetre values in this table are marked for
-          brand verification in the Admin Dashboard so only verified workshop measurements are
-          published.
-        </div>
-      )}
-
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="p-6 bg-cream border border-beige space-y-3">
           <h2 className="editorial-heading text-2xl font-medium">

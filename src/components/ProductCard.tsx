@@ -176,13 +176,8 @@ export function ProductCard({ product }: { product: ProductWithDetails }) {
       {/* Editorial Caption Block */}
       <div className="pt-3.5 pb-1 flex flex-col flex-1 justify-between space-y-1.5 border-b border-charcoal/10">
         <div>
-          <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.16em] text-charcoal/55 mb-0.5">
+          <div className="text-[10px] uppercase tracking-[0.16em] text-charcoal/55 mb-0.5">
             <span>{product.category_name || "Punjabi Jutti"}</span>
-            {product.is_demo && (
-              <span className="italic normal-case tracking-normal text-charcoal/45">
-                Showcase
-              </span>
-            )}
           </div>
           <Link
             href={`/products/${product.slug}`}

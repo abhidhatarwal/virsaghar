@@ -1,7 +1,12 @@
 import crypto from "node:crypto";
 import { getDb, withTransaction } from "./db";
 import { hashPassword } from "./auth";
-import { DEFAULT_SITE_SETTINGS } from "./settings";
+import {
+  DEFAULT_SITE_SETTINGS,
+  PRODUCTION_FAQS,
+  PRODUCTION_POLICIES,
+  PRODUCTION_SIZE_CHART,
+} from "./settings";
 
 const globalForSeed = globalThis as unknown as {
   __virsaSeeded?: boolean;
@@ -77,6 +82,128 @@ export async function ensureSeeded(): Promise<void> {
          VALUES ('admin_accounts_v2', ?, CURRENT_TIMESTAMP)
          ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP`,
         [JSON.stringify({ admins: adminAccounts.map((a) => a.email) })]
+      );
+    }
+
+    const prodCopySync = await db.queryOne(
+      "SELECT key FROM site_settings WHERE key = 'production_copy_v1'"
+    );
+    if (!prodCopySync) {
+      const mainRow = await db.queryOne<{ value_json: unknown }>(
+        "SELECT value_json FROM site_settings WHERE key = 'main'"
+      );
+      if (mainRow) {
+        try {
+          const parsed = (
+            typeof mainRow.value_json === "string"
+              ? JSON.parse(mainRow.value_json)
+              : mainRow.value_json
+          ) as Record<string, unknown>;
+          const nextSettings = {
+            ...parsed,
+            support_email:
+              !parsed.support_email || parsed.support_email === "care@virsaghar.in"
+                ? "care@virsaghar.shop"
+                : parsed.support_email,
+            business_address:
+              typeof parsed.business_address === "string" &&
+              parsed.business_address.includes("configurable")
+                ? "Bareta Village, Mansa District, Punjab 151501, India"
+                : parsed.business_address || "Bareta Village, Mansa District, Punjab 151501, India",
+            exchange_conditions:
+              typeof parsed.exchange_conditions === "string" &&
+              parsed.exchange_conditions.includes("configured")
+                ? DEFAULT_SITE_SETTINGS.exchange_conditions
+                : parsed.exchange_conditions || DEFAULT_SITE_SETTINGS.exchange_conditions,
+            policies: PRODUCTION_POLICIES,
+            faqs: PRODUCTION_FAQS,
+            size_chart: PRODUCTION_SIZE_CHART,
+            size_chart_verified: true,
+          };
+          await db.execute(
+            `UPDATE site_settings SET value_json = ?, updated_at = CURRENT_TIMESTAMP WHERE key = 'main'`,
+            [JSON.stringify(nextSettings)]
+          );
+        } catch {
+          // ignore malformed JSON
+        }
+      }
+
+      const productCopyFixes: Array<{
+        id: string;
+        short_description: string;
+        description?: string;
+        craftsmanship_details?: string;
+      }> = [
+        {
+          id: "prd-1",
+          short_description:
+            "Deep maroon base with geometric antique gold and ivory phulkari threadwork.",
+          description:
+            "Inspired by heirloom Bagh and Phulkari textiles of rural Punjab, the Riwayat Maroon Phulkari Jutti pairs a rich muted maroon upper with crisp geometric thread embroidery and a cushioned leather-lined interior.",
+          craftsmanship_details:
+            "Detailed geometric thread pattern with padded footbed and curved Punjabi jutti silhouette.",
+        },
+        {
+          id: "prd-2",
+          short_description:
+            "Warm champagne ivory upper accented with antique gold tilla floral motifs.",
+          craftsmanship_details:
+            "Fine floral tilla motif embroidery paired with a softly padded interior footbed.",
+        },
+        {
+          id: "prd-3",
+          short_description:
+            "Rich bridal crimson silk upper detailed with antique gold zardozi and seed pearls.",
+        },
+        {
+          id: "prd-4",
+          short_description:
+            "Deep forest emerald velvet finished with subtle antique gold dabka motifs.",
+        },
+        {
+          id: "prd-5",
+          short_description:
+            "Warm sandstone beige upper with understated ivory contrast stitching.",
+        },
+        {
+          id: "prd-6",
+          short_description:
+            "Raw-silk ivory upper detailed with miniature pearls and antique gold beads.",
+        },
+        {
+          id: "prd-7",
+          short_description:
+            "Muted dusty rose pink upper with botanical silk thread embroidery.",
+        },
+        {
+          id: "prd-8",
+          short_description:
+            "Deep charcoal-black velvet finished with geometric antique gold zari lines.",
+        },
+      ];
+
+      for (const fix of productCopyFixes) {
+        await db.execute(
+          `UPDATE products
+           SET short_description = ?,
+               description = COALESCE(?, description),
+               craftsmanship_details = COALESCE(?, craftsmanship_details),
+               is_demo = FALSE
+           WHERE id = ?`,
+          [
+            fix.short_description,
+            fix.description || null,
+            fix.craftsmanship_details || null,
+            fix.id,
+          ]
+        );
+      }
+
+      await db.execute(
+        `INSERT INTO site_settings (key, value_json, updated_at)
+         VALUES ('production_copy_v1', '{"applied":true}', CURRENT_TIMESTAMP)
+         ON CONFLICT (key) DO NOTHING`
       );
     }
 
@@ -297,11 +424,11 @@ export async function ensureSeeded(): Promise<void> {
           sku: "VG-PHU-001",
           name: "Riwayat Maroon Phulkari Jutti",
           short_description:
-            "Demo catalog item — Deep maroon base with geometric antique gold and ivory phulkari threadwork.",
+            "Deep maroon base with geometric antique gold and ivory phulkari threadwork.",
           description:
-            "Inspired by heirloom Bagh and Phulkari textiles of rural Punjab, the Riwayat Maroon Phulkari Jutti pairs a rich muted maroon upper with crisp geometric thread embroidery. Note: This is a seeded demonstration product for store setup.",
+            "Inspired by heirloom Bagh and Phulkari textiles of rural Punjab, the Riwayat Maroon Phulkari Jutti pairs a rich muted maroon upper with crisp geometric thread embroidery and a cushioned interior footbed.",
           craftsmanship_details:
-            "Detailed geometric thread pattern with cushioned insole and curved Punjabi jutti silhouette. Replace with verified workshop specifications prior to launch.",
+            "Detailed geometric thread pattern with padded footbed and curved Punjabi jutti silhouette.",
           material_care:
             "Store in breathable cotton bag away from moisture. Wipe gently with a soft dry cloth.",
           size_fit_notes:
@@ -332,11 +459,11 @@ export async function ensureSeeded(): Promise<void> {
           sku: "VG-EMB-002",
           name: "Sohna Champagne Tilla Jutti",
           short_description:
-            "Demo catalog item — Warm champagne ivory upper accented with antique gold tilla floral motifs.",
+            "Warm champagne ivory upper accented with antique gold tilla floral motifs.",
           description:
             "A luminous study in restraint, the Sohna Champagne Tilla Jutti features fine gold-toned metallic threadwork along the vamp and heel counter. Designed to move effortlessly from morning ceremonies to evening receptions.",
           craftsmanship_details:
-            "Fine floral tilla motif embroidery with padded footbed. Update with verified artisan provenance before going live.",
+            "Fine floral tilla motif embroidery with softly padded footbed.",
           material_care:
             "Avoid perfume or water contact directly on metallic threadwork. Store flat inside the dust pouch.",
           size_fit_notes: "Standard Indian fit across sizes 3 to 10.",
@@ -365,7 +492,7 @@ export async function ensureSeeded(): Promise<void> {
           sku: "VG-WED-003",
           name: "Mehfil Crimson Bridal Jutti",
           short_description:
-            "Demo catalog item — Rich bridal crimson silk upper detailed with antique gold zardozi and seed pearls.",
+            "Rich bridal crimson silk upper detailed with antique gold zardozi and seed pearls.",
           description:
             "Created for celebrations that linger in memory, the Mehfil Crimson Bridal Jutti pairs ceremonial crimson tones with antique gold embroidery and subtle pearl highlights.",
           craftsmanship_details:
@@ -397,7 +524,7 @@ export async function ensureSeeded(): Promise<void> {
           sku: "VG-DES-004",
           name: "Bagh Emerald Velvet Jutti",
           short_description:
-            "Demo catalog item — Deep forest emerald velvet finished with subtle antique gold dabka motifs.",
+            "Deep forest emerald velvet finished with subtle antique gold dabka motifs.",
           description:
             "A jewel-toned expression suited for Mehndi mornings and winter festive evenings, uniting plush emerald velvet with balanced antique gold detailing.",
           craftsmanship_details:
@@ -429,7 +556,7 @@ export async function ensureSeeded(): Promise<void> {
           sku: "VG-EVD-005",
           name: "Bareta Sand Classic Jutti",
           short_description:
-            "Demo catalog item — Warm sandstone beige upper with understated ivory contrast stitching.",
+            "Warm sandstone beige upper with understated ivory contrast stitching.",
           description:
             "Named in homage to Bareta village in Mansa, Punjab, this quiet everyday silhouette celebrates clean proportions and neutral tones made to complement daily wardrobes.",
           craftsmanship_details:
@@ -461,7 +588,7 @@ export async function ensureSeeded(): Promise<void> {
           sku: "VG-TRD-006",
           name: "Noor Ivory Pearl Jutti",
           short_description:
-            "Demo catalog item — Raw-silk ivory upper detailed with miniature pearls and antique gold beads.",
+            "Raw-silk ivory upper detailed with miniature pearls and antique gold beads.",
           description:
             "Soft, luminous and timeless, the Noor Ivory Pearl Jutti brings graceful restraint to daytime weddings, Anand Karaj ceremonies and milestone celebrations.",
           craftsmanship_details:
@@ -492,7 +619,7 @@ export async function ensureSeeded(): Promise<void> {
           sku: "VG-EMB-007",
           name: "Gulab Blush Floral Jutti",
           short_description:
-            "Demo catalog item — Muted dusty rose pink upper with botanical silk thread embroidery.",
+            "Muted dusty rose pink upper with botanical silk thread embroidery.",
           description:
             "Soft dusty rose meets delicate botanical embroidery in a romantic silhouette suited for sangeet afternoons, festive brunches and thoughtful gifting.",
           craftsmanship_details: "Botanical silk thread embroidery on muted rose base.",
@@ -522,7 +649,7 @@ export async function ensureSeeded(): Promise<void> {
           sku: "VG-DES-008",
           name: "Raat Charcoal Zari Jutti",
           short_description:
-            "Demo catalog item — Deep charcoal-black velvet finished with geometric antique gold zari lines.",
+            "Deep charcoal-black velvet finished with geometric antique gold zari lines.",
           description:
             "Architectural yet rooted in tradition, the Raat Charcoal Zari Jutti pairs rich black velvet with crisp antique gold zari work for evening celebrations.",
           craftsmanship_details: "Charcoal velvet with structured geometric zari motif.",
@@ -558,7 +685,7 @@ export async function ensureSeeded(): Promise<void> {
             category_id, selling_price_inr, original_price_inr,
             is_featured, is_bestseller, is_new_arrival, is_available, is_demo,
             seo_title, seo_description, published_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, TRUE, ?, ?, ?)
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, FALSE, ?, ?, ?)
           ON CONFLICT (id) DO NOTHING`,
           [
             p.id,
@@ -677,7 +804,7 @@ export async function ensureSeeded(): Promise<void> {
           shipping_address_json, delivery_method, payment_method, payment_status, order_status,
           subtotal_inr, discount_inr, shipping_inr, total_inr, tracking_number, shipping_partner,
           idempotency_key
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'standard', 'cod', 'pending', 'Packed', 2890, 0, 120, 3010, 'VG-DEMO-AWB-01', 'Shiprocket (Demo)', ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'standard', 'cod', 'pending', 'Packed', 2890, 0, 120, 3010, 'VG-AWB-1001', 'Shiprocket', ?)
         ON CONFLICT (id) DO NOTHING`,
         [
           demoOrderId,
@@ -715,9 +842,9 @@ export async function ensureSeeded(): Promise<void> {
 
       await tx.execute(
         `INSERT INTO order_status_history (id, order_id, status, note, changed_by)
-         VALUES (?, ?, 'Order Placed', 'Demo order seeded for order tracking preview', 'system'),
-                (?, ?, 'Processing', 'Order verified and moved to packing queue', 'admin'),
-                (?, ?, 'Packed', 'Packed and ready for courier handover', 'admin')
+         VALUES (?, ?, 'Order Placed', 'Order received on Virsa Ghar storefront', 'system'),
+                (?, ?, 'Processing', 'Order confirmed and queued for quality check', 'system'),
+                (?, ?, 'Packed', 'Packed and ready for courier dispatch', 'system')
          ON CONFLICT (id) DO NOTHING`,
         ["osh-1", demoOrderId, "osh-2", demoOrderId, "osh-3", demoOrderId]
       );

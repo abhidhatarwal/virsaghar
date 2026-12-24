@@ -1,6 +1,219 @@
 import { getDb } from "./db";
 import type { SiteSettings } from "./types";
 
+export const PRODUCTION_POLICIES: SiteSettings["policies"] = {
+  shipping: `## Dispatch & Processing
+
+Every VIRSA GHAR order is carefully inspected, packed in our signature protective box and cotton dust bag, and dispatched within 1–2 business days (excluding Sundays and public holidays). During peak festive or bridal seasons, dispatch may take up to 3 business days.
+
+## Delivery Options Across India
+
+- Standard Pan-India Delivery: Typically delivered within 5–7 business days from dispatch at ₹120 per order (or complimentary when an order meets an active free-shipping offer shown at checkout).
+- Express Priority Delivery: Typically delivered within 2–4 business days across serviceable metro and tier-1/tier-2 PIN codes at ₹250 per order.
+- Cash on Delivery (COD): Available on eligible Indian PIN codes with a ₹60 handling fee displayed transparently at checkout.
+
+## Order Tracking & Notifications
+
+Once your parcel leaves our dispatch facility, you will receive an Order ID and courier tracking reference via email. You can check live dispatch milestones anytime on our Track Your Order page.
+
+## Address Accuracy & Delivery Attempts
+
+Please verify your house/flat number, street address, city, state, and 6-digit PIN code before confirming your order. Our courier partners attempt delivery up to three times before returning an undelivered parcel to origin.
+
+## Damaged or Tampered Parcels
+
+If the outer parcel appears torn, crushed, or tampered with upon arrival, please record a short unboxing video and photograph the package label, then write to care@virsaghar.shop within 48 hours of delivery so we can resolve it promptly.`,
+
+  returns: `## 7-Day Size Exchange & Return Window
+
+We want every pair of VIRSA GHAR juttis to feel effortless from the very first step. If your pair does not fit as expected or arrives with a manufacturing defect, you may request a size exchange or return within 7 days of the delivery date.
+
+## Condition Requirements
+
+- Pairs must be completely unworn, tried only indoors on a clean carpeted or soft surface.
+- Soles, uppers, embroidery threads, pearls, and inner lining must be clean and free of creases, scuffs, perfume, or moisture marks.
+- Original packaging — including the shoe box, protective tissue, cotton dust pouch, and intact tags — must be returned together.
+
+## How to Request a Size Exchange or Return
+
+- Contact our Customer Care team via the Contact Us page, email care@virsaghar.shop, or message us on WhatsApp with your Order ID, registered email/phone, and preferred replacement size.
+- Once approved, our team will arrange a reverse pickup from your delivery address (subject to courier pickup serviceability; otherwise self-ship instructions will be shared).
+- Replacement pairs are dispatched promptly after the returned pair passes quality inspection.
+
+## Non-Returnable Exceptions
+
+- Customized orders tailored specifically to a customer's foot measurements or bespoke colour requests are final sale unless received damaged or incorrect.
+- Items showing outdoor wear, soiled soles, missing packaging, or signs of misuse will not qualify for exchange or refund.`,
+
+  refund: `## Quality Inspection
+
+All returned parcels undergo a routine quality check within 2–3 business days of reaching our facility to confirm the footwear is unworn and accompanied by original packaging.
+
+## Refund Timelines by Payment Method
+
+- Prepaid Orders (UPI, Credit/Debit Cards, Net Banking, Wallets): Approved refunds are credited directly back to your original payment method within 5–7 business days after inspection approval.
+- Cash on Delivery (COD) Orders: Approved refunds are transferred via IMPS/NEFT bank transfer or UPI after you confirm your verified account details with our support team (typically settled within 5–7 business days).
+
+## Deductions & Shipping Charges
+
+- Shipping charges and Cash on Delivery (COD) fees are non-refundable once an order has been dispatched, except where the item delivered was defective, damaged in transit, or incorrect.
+- Where a partial order is returned, discounts or promotional coupon proportions are adjusted according to the retained order value.
+
+## Delayed Refunds
+
+If more than 7 business days have passed since your refund confirmation email, please check with your bank or UPI provider first and then contact care@virsaghar.shop with your Order ID and refund reference number.`,
+
+  cancellation: `## Cancelling Before Dispatch
+
+Orders may be cancelled prior to entering the Packed or Shipped stage. To request an immediate cancellation, please contact Customer Care via our Contact Us page, email care@virsaghar.shop, or reach us on WhatsApp with your Order ID as soon as possible.
+
+## Orders Already Packed or Shipped
+
+Once an order has been packed for courier handover or dispatched, cancellation is no longer possible in transit. In that case, you may decline delivery or proceed through our 7-day Return & Exchange Policy once the parcel arrives.
+
+## Prepaid Cancellation Refunds
+
+Verified cancellations of prepaid orders before dispatch are refunded in full to the original payment source within 5–7 business days.
+
+## Cancellations Initiated by VIRSA GHAR
+
+In rare cases where a requested size fails final quality inspection before dispatch, an address PIN code is unserviceable by courier partners, or a pricing/technical discrepancy occurs, VIRSA GHAR reserves the right to cancel the order and issue a full refund immediately.`,
+
+  privacy: `## Information We Collect
+
+When you browse VIRSA GHAR, create an account, subscribe to our dispatch letters, or place an order, we collect only the information required to serve your purchase and support experience:
+
+- Contact Details: Full name, email address, and mobile number.
+- Delivery & Billing Information: House/flat number, street locality, landmark, city, state, PIN code, and billing address if different.
+- Order & Care History: Purchased styles, selected sizes, order milestones, and customer support correspondence.
+
+## How We Use Your Information
+
+- Processing, fulfilling, shipping, and tracking your footwear orders across India.
+- Sending order confirmations, shipping updates, return notifications, and account verification messages.
+- Responding to sizing guidance questions and customer care enquiries.
+- Sharing collection launches and brand stories only when you have explicitly opted into newsletter communications.
+
+## Payment Data & Security
+
+VIRSA GHAR never collects, processes, or stores raw debit/credit card numbers, CVV codes, or net banking credentials on its servers. Online payments are handled securely through PCI-DSS compliant payment gateway partners using encrypted checkout sessions.
+
+## Sharing & Third-Party Partners
+
+We share only the minimum required delivery information with trusted courier partners (for order dispatch and tracking) and authorized communication or payment infrastructure providers strictly to complete your transaction. We never sell or rent personal customer information to third-party marketers.
+
+## Cookies & Your Privacy Rights
+
+Essential browser storage is used strictly to preserve your shopping bag, wishlist, and signed-in session. You may request access to, correction of, or deletion of your personal profile information anytime by emailing care@virsaghar.shop.`,
+
+  terms: `## Welcome to VIRSA GHAR
+
+By accessing, browsing, or purchasing from virsaghar.shop ("VIRSA GHAR", "we", "us", or "our"), you agree to follow these Terms & Conditions along with our Shipping, Return & Exchange, Refund, Cancellation, and Privacy policies.
+
+## Eligibility & Account Responsibility
+
+You confirm that you are at least 18 years of age (or shopping with parental/guardian supervision) and that all contact, billing, and delivery information submitted during checkout or registration is complete and accurate.
+
+## Product Craftsmanship & Representation
+
+- Punjabi juttis celebrate detailed embroidery, threadwork, velvet, silk finishes, and delicate embellishments. Subtle variations between pairs are part of traditional craft character.
+- Product photographs are captured under natural daylight to represent true tones; slight differences may still occur depending on individual screen calibration.
+- Sizing follows Indian footwear standards (Sizes 3–10); please consult our Size Guide before ordering.
+
+## Pricing, Taxes & Availability
+
+All listed prices are in Indian Rupees (INR ₹) and are inclusive of applicable taxes unless stated otherwise at checkout. Inventory availability is updated dynamically; adding a pair to your shopping bag does not reserve stock until an order is confirmed.
+
+## Intellectual Property
+
+All trademarks, wordmarks (VIRSA GHAR / ਵਿਰਸਾ ਘਰ), emblems, original photography, copy, and visual layouts on this website are the intellectual property of VIRSA GHAR and may not be reproduced, redistributed, or used commercially without prior written consent.
+
+## Limitation of Liability
+
+To the maximum extent permitted by applicable Indian law, VIRSA GHAR shall not be liable for indirect, incidental, or consequential delays caused by courier disruptions, natural events, or inaccurate shipping details supplied at checkout. Liability for any verified order claim shall not exceed the purchase amount paid for that order.
+
+## Governing Law & Jurisdiction
+
+These Terms & Conditions are governed by and construed in accordance with the laws of India. Any disputes arising in connection with purchases or website use shall be subject to the exclusive jurisdiction of competent courts in Mansa, Punjab, India.`,
+};
+
+export const PRODUCTION_FAQS: SiteSettings["faqs"] = [
+  {
+    id: "faq-1",
+    category: "Sizing",
+    question: "How do I choose the correct jutti size?",
+    answer:
+      "Measure your longer foot from heel to the tip of your longest toe in centimetres while standing flat on a sheet of paper against a wall, then compare against our Size Guide chart. If you fall between sizes or have a wide forefoot, message us on WhatsApp for quick sizing guidance before ordering.",
+  },
+  {
+    id: "faq-2",
+    category: "Sizing",
+    question: "Are all sizes available?",
+    answer:
+      "Every product page displays real-time stock across Indian footwear sizes 3 to 10. If your preferred size is temporarily out of stock, enter your email under Back-in-Stock Alerts on that page to receive an instant notification when it returns.",
+  },
+  {
+    id: "faq-3",
+    category: "Orders",
+    question: "How can I track my order?",
+    answer:
+      "Visit our Track Your Order page and enter your Order ID alongside your registered email address or mobile number to view live order status and courier tracking details.",
+  },
+  {
+    id: "faq-4",
+    category: "Shipping",
+    question: "How long does delivery take?",
+    answer:
+      "Orders dispatch within 1–2 business days. Standard Pan-India delivery typically reaches you in 5–7 business days, while Express delivery arrives within 2–4 business days across serviceable PIN codes.",
+  },
+  {
+    id: "faq-5",
+    category: "Payments",
+    question: "Do you offer Cash on Delivery?",
+    answer:
+      "Yes, Cash on Delivery (COD) is available on eligible PIN codes across India at checkout alongside online payment options as active.",
+  },
+  {
+    id: "faq-6",
+    category: "Returns & Exchanges",
+    question: "Can I exchange my jutti?",
+    answer:
+      "Yes. Unworn pairs with spotless soles, intact tags, and original packaging can be exchanged for a different size within 7 days of delivery.",
+  },
+  {
+    id: "faq-7",
+    category: "Returns & Exchanges",
+    question: "What is your return policy?",
+    answer:
+      "Returns for unworn pairs in original packaging are accepted within 7 days of delivery. Please see our Return & Exchange Policy and Refund Policy pages for complete inspection guidelines and settlement timelines.",
+  },
+  {
+    id: "faq-8",
+    category: "Care",
+    question: "How do I care for my juttis?",
+    answer:
+      "Keep embroidered, tilla, pearl, and velvet juttis away from excess moisture and direct heat. Gently dust after wearing with a soft dry cloth and store each pair inside its breathable cotton pouch away from heavy items.",
+  },
+  {
+    id: "faq-9",
+    category: "Support",
+    question: "How can I contact customer support?",
+    answer:
+      "Write to us anytime through the Contact Us page, email care@virsaghar.shop, or chat with us directly via the WhatsApp assistance button.",
+  },
+];
+
+export const PRODUCTION_SIZE_CHART: SiteSettings["size_chart"] = [
+  { in_size: "3", uk_size: "3", eu_size: "36", foot_length_cm: "22.0 cm" },
+  { in_size: "4", uk_size: "4", eu_size: "37", foot_length_cm: "22.8 cm" },
+  { in_size: "5", uk_size: "5", eu_size: "38", foot_length_cm: "23.5 cm" },
+  { in_size: "6", uk_size: "6", eu_size: "39", foot_length_cm: "24.2 cm" },
+  { in_size: "7", uk_size: "7", eu_size: "40", foot_length_cm: "25.0 cm" },
+  { in_size: "8", uk_size: "8", eu_size: "41", foot_length_cm: "25.8 cm" },
+  { in_size: "9", uk_size: "9", eu_size: "42", foot_length_cm: "26.5 cm" },
+  { in_size: "10", uk_size: "10", eu_size: "43", foot_length_cm: "27.2 cm" },
+];
+
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   brand_name: "VIRSA GHAR",
   brand_name_punjabi: "ਵਿਰਸਾ ਘਰ",
@@ -8,10 +221,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   logo_url: "/images/virsa-ghar-logo.png",
   currency: "INR",
   currency_symbol: "₹",
-  support_email: "care@virsaghar.in",
+  support_email: "care@virsaghar.shop",
   whatsapp_number: "+919800000000",
   instagram_url: "https://www.instagram.com/virsaghar",
-  business_address: "Bareta Village, Mansa District, Punjab, India (Full dispatch address configurable in Admin)",
+  business_address: "Bareta Village, Mansa District, Punjab 151501, India",
   show_business_address: false,
   gst_number: "",
   show_gst_details: false,
@@ -29,7 +242,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   cod_fee_inr: 60,
   return_window_days: 7,
   exchange_conditions:
-    "Unworn pairs in original packaging with intact tags may be requested for size exchange within the configured exchange window.",
+    "Unworn pairs in original packaging with intact tags may be requested for size exchange or return within 7 days of delivery.",
   tax_included_in_price: true,
   hero: {
     image_url: "/images/demo/hero-editorial.jpg",
@@ -111,96 +324,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
       link_url: "https://www.instagram.com/virsaghar",
     },
   ],
-  faqs: [
-    {
-      id: "faq-1",
-      category: "Sizing",
-      question: "How do I choose the correct jutti size?",
-      answer:
-        "Measure your longer foot from heel to the tip of your longest toe in centimetres while standing on a sheet of paper, then compare against our verified Size Guide chart. If you are between sizes or prefer extra room around embroidered uppers, contact our sizing support via WhatsApp before ordering.",
-    },
-    {
-      id: "faq-2",
-      category: "Sizing",
-      question: "Are all sizes available?",
-      answer:
-        "Each product page shows live stock for Indian footwear sizes 3 through 10. If your preferred size is temporarily out of stock, you can request a Back-in-Stock notification directly on the product page.",
-    },
-    {
-      id: "faq-3",
-      category: "Orders",
-      question: "How can I track my order?",
-      answer:
-        "Visit the Track Your Order page and enter your Order ID along with your registered email address or mobile number to view real-time status updates and courier tracking details once dispatched.",
-    },
-    {
-      id: "faq-4",
-      category: "Shipping",
-      question: "How long does delivery take?",
-      answer:
-        "Estimated delivery timelines depend on the selected shipping method and destination pin code. Standard and Express options with live rates are displayed at checkout.",
-    },
-    {
-      id: "faq-5",
-      category: "Payments",
-      question: "Do you offer Cash on Delivery?",
-      answer:
-        "Cash on Delivery availability is configurable at checkout based on store settings and serviceable pin codes. Prepaid orders via UPI, cards, and net banking are supported through Razorpay once configured.",
-    },
-    {
-      id: "faq-6",
-      category: "Returns & Exchanges",
-      question: "Can I exchange my jutti?",
-      answer:
-        "Size exchanges are handled according to our active Return & Exchange Policy, provided the pair is unworn, clean on the sole, and returned in original packaging.",
-    },
-    {
-      id: "faq-7",
-      category: "Returns & Exchanges",
-      question: "What is your return policy?",
-      answer:
-        "Please refer to our Return & Exchange Policy and Refund Policy pages for complete eligibility terms, inspection guidelines, and timelines configured by the store.",
-    },
-    {
-      id: "faq-8",
-      category: "Care",
-      question: "How do I care for my juttis?",
-      answer:
-        "Keep embroidered juttis away from excess moisture and direct heat. Gently brush dust away with a soft dry cloth and store each pair in its breathable dust bag in a cool, dry place.",
-    },
-    {
-      id: "faq-9",
-      category: "Support",
-      question: "How can I contact customer support?",
-      answer:
-        "You can reach us through the Contact Us page, email our support address, or message us directly via the WhatsApp assistance button.",
-    },
-  ],
-  policies: {
-    shipping:
-      "## Shipping Policy (Editable in Admin)\n\nOrders are processed from our dispatch facility in India once payment or Cash on Delivery confirmation is completed. Standard and Express shipping rates and estimated delivery windows are displayed clearly at checkout.\n\nOnce shipped, a tracking number and courier link are shared via your order confirmation email and the Track Your Order page. Please ensure your shipping address and PIN code are accurate before placing an order.",
-    returns:
-      "## Return & Exchange Policy (Editable in Admin)\n\nWe want every pair of VIRSA GHAR juttis to fit comfortably. Eligibility for size exchanges or returns applies strictly to unworn pairs with clean soles, original tags, and intact packaging within the configured return window.\n\nTo request an exchange or return, reach out via our Contact Us page or Track Order section with your Order ID. Store administrators can customize exact return windows, non-returnable clearance exclusions, and pickup fees from the Admin Dashboard.",
-    refund:
-      "## Refund Policy (Editable in Admin)\n\nApproved refunds are processed back to the original payment method (or bank/UPI details for Cash on Delivery orders, if applicable) after the returned pair passes quality inspection. Standard bank settlement times apply once initiated.",
-    cancellation:
-      "## Cancellation Policy (Editable in Admin)\n\nOrders may be cancelled before they enter the Packed or Shipped stage. Once dispatched, cancellations are handled under our Return & Exchange Policy. Contact customer support promptly with your Order ID for cancellation assistance.",
-    privacy:
-      "## Privacy Policy (Editable in Admin)\n\nVIRSA GHAR collects only the customer information necessary to process orders, provide order tracking, respond to enquiries, and send marketing communications when explicit consent has been granted.\n\nWe never store raw payment card details on our servers. All online payments are processed via secure payment gateway integrations. Optional analytics pixels load only in accordance with cookie consent preferences.",
-    terms:
-      "## Terms & Conditions (Editable in Admin)\n\nBy accessing and shopping on VIRSA GHAR, you agree to provide accurate contact and shipping information and abide by the store's pricing, shipping, and return policies. All product imagery, editorial copy, and brand assets belong to VIRSA GHAR.\n\nUpdate this section in the Admin Dashboard with verified legal entity details before live commercial launch.",
-  },
-  size_chart: [
-    { in_size: "3", uk_size: "3", eu_size: "36", foot_length_cm: "Verify with brand chart" },
-    { in_size: "4", uk_size: "4", eu_size: "37", foot_length_cm: "Verify with brand chart" },
-    { in_size: "5", uk_size: "5", eu_size: "38", foot_length_cm: "Verify with brand chart" },
-    { in_size: "6", uk_size: "6", eu_size: "39", foot_length_cm: "Verify with brand chart" },
-    { in_size: "7", uk_size: "7", eu_size: "40", foot_length_cm: "Verify with brand chart" },
-    { in_size: "8", uk_size: "8", eu_size: "41", foot_length_cm: "Verify with brand chart" },
-    { in_size: "9", uk_size: "9", eu_size: "42", foot_length_cm: "Verify with brand chart" },
-    { in_size: "10", uk_size: "10", eu_size: "43", foot_length_cm: "Verify with brand chart" },
-  ],
-  size_chart_verified: false,
+  faqs: PRODUCTION_FAQS,
+  policies: PRODUCTION_POLICIES,
+  size_chart: PRODUCTION_SIZE_CHART,
+  size_chart_verified: true,
 };
 
 export async function getSiteSettings(): Promise<SiteSettings> {

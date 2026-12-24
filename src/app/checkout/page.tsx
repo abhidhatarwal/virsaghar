@@ -676,10 +676,8 @@ export default function CheckoutPage() {
                   <ShieldCheck className="w-4 h-4 text-maroon" />
                 </div>
                 {razorpayConfigured === false && (
-                  <p className="text-xs text-maroon mt-2 pl-6">
-                    Configuration required: Add RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and
-                    NEXT_PUBLIC_RAZORPAY_KEY_ID in .env.local before accepting live online
-                    payments.
+                  <p className="text-xs text-charcoal/75 mt-2 pl-6">
+                    Online card &amp; UPI payments are currently unavailable. Please select Cash on Delivery below to complete your order.
                   </p>
                 )}
               </label>

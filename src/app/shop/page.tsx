@@ -24,7 +24,7 @@ export default async function ShopPage() {
   return (
     <CatalogExplorer
       title="All Punjabi Juttis"
-      subtitle="Refined silhouettes inspired by Punjabi heritage, culture and timeless embroidery. Demo catalog entries are marked for preview."
+      subtitle="Refined silhouettes inspired by Punjabi heritage, culture and timeless embroidery."
       initialProducts={products}
       categories={categories}
       collections={collections}

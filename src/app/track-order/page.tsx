@@ -126,8 +126,11 @@ export default function TrackOrderPage() {
       </form>
 
       <p className="text-center text-xs text-charcoal/60">
-        Demo preview available with Order ID <span className="font-mono">VG-2026-1001</span>{" "}
-        and email <span className="font-mono">ananya.gill@example.com</span>.
+        Need help locating your Order ID? Check your order confirmation email or reach out via{" "}
+        <a href="/contact" className="text-maroon underline underline-offset-4">
+          Customer Care
+        </a>
+        .
       </p>
 
       {errorMsg && (

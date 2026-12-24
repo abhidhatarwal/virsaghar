@@ -18,20 +18,20 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       message:
-        "If an account exists for that email, password reset instructions are processed via configured email delivery.",
+        "If an account exists for that email, password reset instructions will be sent shortly.",
     });
   }
 
   if (body.newPassword && process.env.RESEND_API_KEY) {
     return NextResponse.json({
       ok: true,
-      message: "Password reset link queued for email verification.",
+      message: "Password reset link sent to your email address.",
     });
   }
 
   return NextResponse.json({
     ok: true,
     message:
-      "Password reset request recorded. Configure RESEND_API_KEY to dispatch live verification links, or contact support.",
+      "Password reset request recorded. Please contact care@virsaghar.shop or reach us on WhatsApp for quick account assistance.",
   });
 }

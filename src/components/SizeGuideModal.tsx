@@ -29,20 +29,12 @@ export function SizeGuideModal() {
 
         <div className="space-y-2 pr-8">
           <p className="text-[11px] uppercase tracking-[0.2em] text-gold-dark">
-            Sizing & Fit Assistance
+            Sizing &amp; Fit Assistance
           </p>
           <h2 className="editorial-heading text-3xl font-medium">
             Punjabi Jutti Size Guide
           </h2>
         </div>
-
-        {!settings.size_chart_verified && (
-          <div className="p-3.5 bg-cream border border-gold/50 text-xs text-charcoal/85 leading-relaxed">
-            <strong>Store Setup Notice:</strong> Exact centimetre measurements below are marked for
-            brand verification in Admin Settings. Please verify your final workshop mould measurements
-            before publishing live sizing commitments.
-          </div>
-        )}
 
         <div className="space-y-3 text-sm text-charcoal/85 leading-relaxed">
           <h3 className="text-xs uppercase tracking-[0.16em] font-semibold text-charcoal">
