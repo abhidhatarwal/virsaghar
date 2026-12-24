@@ -38,34 +38,32 @@ export default async function HomePage() {
 
   return (
     <div className="animate-fade-in">
-      {/* C. Hero Section — Unified Editorial Canvas */}
-      <section className="relative bg-cream">
-        <div className="relative min-h-[70vh] sm:min-h-[82vh] flex items-end overflow-hidden">
+      {/* C. Hero Section — Unobstructed Editorial Photograph + Joined Title Canvas */}
+      <section className="bg-ivory border-b border-charcoal/15">
+        <div className="relative w-full h-[46vh] sm:h-[52vh] lg:h-[58vh] min-h-[320px] max-h-[600px] overflow-hidden bg-cream">
           <img
             src={settings.hero.image_url}
             alt="VIRSA GHAR traditional Punjabi juttis editorial showcase"
-            className="absolute inset-0 w-full h-full object-cover object-center"
+            className="w-full h-full object-cover object-[50%_58%]"
           />
-          <div
-            className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-charcoal/35 via-charcoal/10 to-transparent pointer-events-none"
-            aria-hidden="true"
-          />
+        </div>
 
-          <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-44 sm:pt-52 pb-6 sm:pb-12">
-            <div className="max-w-xl bg-ivory/95 backdrop-blur-sm border border-gold/60 p-6 sm:p-9 lg:p-10 space-y-4 sm:space-y-5 shadow-sm">
-              <h1 className="editorial-heading text-3xl sm:text-5xl font-medium tracking-[0.015em] text-charcoal leading-[1.06]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
+          <div className="grid lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+            <div className="lg:col-span-7 space-y-2.5">
+              <h1 className="editorial-heading text-3xl sm:text-5xl xl:text-[54px] font-medium tracking-[0.015em] text-charcoal leading-[1.06]">
                 {settings.hero.heading}
               </h1>
-
               <p className="editorial-heading italic text-xl sm:text-2xl text-maroon leading-snug">
                 {settings.hero.subtitle}
               </p>
+            </div>
 
+            <div className="lg:col-span-5 space-y-4">
               <p className="text-sm sm:text-base text-charcoal/80 leading-relaxed">
                 {settings.hero.description}
               </p>
-
-              <div className="pt-2 flex flex-wrap items-center gap-5 sm:gap-6">
+              <div className="flex flex-wrap items-center gap-5 sm:gap-6">
                 <Link
                   href={settings.hero.primary_cta_href}
                   className="px-7 py-3.5 bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-xs uppercase tracking-[0.22em] font-medium"
@@ -80,28 +78,6 @@ export default async function HomePage() {
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Seamless Atelier Highlights Bar */}
-        <div className="bg-parchment border-y border-charcoal/15">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="grid grid-cols-3 gap-4 sm:gap-10 text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-charcoal/70">
-              {settings.hero.highlights.map((hl, idx) => (
-                <div key={idx} className="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
-                  <span className="text-charcoal font-semibold">{hl.title}</span>
-                  <span className="hidden sm:inline text-charcoal/30">·</span>
-                  <span>{hl.subtitle}</span>
-                </div>
-              ))}
-            </div>
-            <div className="hidden lg:flex items-center gap-3 text-[10px] uppercase tracking-[0.22em] text-charcoal/70">
-              <span>{settings.hero.folio_caption}</span>
-              <span className="text-charcoal/30">·</span>
-              <span className="gurmukhi-text tracking-normal text-xs text-maroon">
-                {settings.hero.folio_punjabi}
-              </span>
             </div>
           </div>
         </div>
@@ -140,10 +116,9 @@ export default async function HomePage() {
                 />
               </div>
               <div className="pt-5 space-y-2">
-                <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.22em] text-gold-dark font-medium">
-                  <span>Index 01</span>
-                  <span>{hs.categories.featured_badge}</span>
-                </div>
+                <p className="text-[10px] uppercase tracking-[0.22em] text-gold-dark font-medium">
+                  {hs.categories.featured_badge}
+                </p>
                 <h3 className="editorial-heading text-3xl text-charcoal group-hover:text-maroon transition-colors">
                   {featuredCategory.name}
                 </h3>
@@ -158,7 +133,7 @@ export default async function HomePage() {
           )}
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-7">
-            {gridCategories.map((cat, idx) => (
+            {gridCategories.map((cat) => (
               <Link
                 key={cat.id}
                 href={`/collections/${cat.slug}`}
@@ -173,17 +148,14 @@ export default async function HomePage() {
                   />
                 </div>
                 <div className="pt-3.5 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-gold-dark">
-                      0{idx + 2}
-                    </span>
-                    <span className="text-[10px] uppercase tracking-[0.18em] text-maroon opacity-80 group-hover:opacity-100">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="editorial-heading text-2xl text-charcoal group-hover:text-maroon transition-colors">
+                      {cat.name}
+                    </h3>
+                    <span className="text-[10px] uppercase tracking-[0.18em] text-maroon opacity-80 group-hover:opacity-100 shrink-0">
                       {hs.categories.cta_label}
                     </span>
                   </div>
-                  <h3 className="editorial-heading text-2xl text-charcoal group-hover:text-maroon transition-colors">
-                    {cat.name}
-                  </h3>
                   <p className="text-xs text-charcoal/70 line-clamp-2 leading-relaxed">
                     {cat.description}
                   </p>
@@ -265,18 +237,20 @@ export default async function HomePage() {
                 <div className="relative aspect-[10/11] overflow-hidden bg-cream border border-charcoal/15">
                   <img
                     src={settings.heritage.image_url}
-                    alt="Traditional Punjabi jutti inspiration rooted in Bareta, Mansa"
+                    alt="Traditional Punjabi jutti craft inspiration"
                     loading="lazy"
                     className="w-full h-full object-cover"
                   />
                 </div>
               </div>
-              <div className="pt-5 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-charcoal/65">
-                <span>{settings.heritage.caption_left}</span>
-                <span className="gurmukhi-text tracking-normal text-xs text-maroon">
-                  {settings.heritage.caption_punjabi}
-                </span>
-              </div>
+              {(settings.heritage.caption_left || settings.heritage.caption_punjabi) && (
+                <div className="pt-5 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-charcoal/65">
+                  <span>{settings.heritage.caption_left}</span>
+                  <span className="gurmukhi-text tracking-normal text-xs text-maroon">
+                    {settings.heritage.caption_punjabi}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="lg:col-span-6 space-y-6">
@@ -358,15 +332,14 @@ export default async function HomePage() {
                     />
                   </div>
                   <div className="pt-4 border-b border-charcoal/15 pb-3 space-y-1">
-                    <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-gold-dark">
-                      <span>Look 0{idx + 1}</span>
-                      <span className="text-maroon group-hover:underline">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="editorial-heading text-2xl font-medium text-charcoal group-hover:text-maroon transition-colors">
+                        {occ.name}
+                      </h3>
+                      <span className="text-[10px] uppercase tracking-[0.18em] text-maroon group-hover:underline shrink-0">
                         {hs.occasions.cta_label}
                       </span>
                     </div>
-                    <h3 className="editorial-heading text-2xl font-medium text-charcoal group-hover:text-maroon transition-colors">
-                      {occ.name}
-                    </h3>
                     <p className="text-xs text-charcoal/70 line-clamp-2">
                       {occ.subtitle || occ.description}
                     </p>

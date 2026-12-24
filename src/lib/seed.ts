@@ -207,6 +207,58 @@ export async function ensureSeeded(): Promise<void> {
       );
     }
 
+    const prodCopySyncV2 = await db.queryOne(
+      "SELECT key FROM site_settings WHERE key = 'production_copy_v2'"
+    );
+    if (!prodCopySyncV2) {
+      const mainRow = await db.queryOne<{ value_json: unknown }>(
+        "SELECT value_json FROM site_settings WHERE key = 'main'"
+      );
+      if (mainRow) {
+        try {
+          const parsed = (
+            typeof mainRow.value_json === "string"
+              ? JSON.parse(mainRow.value_json)
+              : mainRow.value_json
+          ) as Record<string, unknown>;
+          const nextSettings = {
+            ...parsed,
+            hero: {
+              ...(typeof parsed.hero === "object" && parsed.hero ? parsed.hero : {}),
+              origin_label: "",
+              folio_caption: DEFAULT_SITE_SETTINGS.hero.folio_caption,
+              folio_punjabi: DEFAULT_SITE_SETTINGS.hero.folio_punjabi,
+            },
+            heritage: {
+              ...(typeof parsed.heritage === "object" && parsed.heritage ? parsed.heritage : {}),
+              eyebrow: DEFAULT_SITE_SETTINGS.heritage.eyebrow,
+              caption_left: "",
+              caption_punjabi: "",
+            },
+            cultural_banner: {
+              ...(typeof parsed.cultural_banner === "object" && parsed.cultural_banner
+                ? parsed.cultural_banner
+                : {}),
+              eyebrow: DEFAULT_SITE_SETTINGS.cultural_banner.eyebrow,
+            },
+            homepage_sections: DEFAULT_SITE_SETTINGS.homepage_sections,
+          };
+          await db.execute(
+            `UPDATE site_settings SET value_json = ?, updated_at = CURRENT_TIMESTAMP WHERE key = 'main'`,
+            [JSON.stringify(nextSettings)]
+          );
+        } catch {
+          // ignore
+        }
+      }
+
+      await db.execute(
+        `INSERT INTO site_settings (key, value_json, updated_at)
+         VALUES ('production_copy_v2', '{"applied":true}', CURRENT_TIMESTAMP)
+         ON CONFLICT (key) DO NOTHING`
+      );
+    }
+
     const existingProducts = await db.queryOne<{ cnt: number | string }>(
       "SELECT COUNT(*) as cnt FROM products"
     );

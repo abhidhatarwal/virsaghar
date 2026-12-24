@@ -255,7 +255,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   },
   hero: {
     image_url: "/images/demo/hero-editorial.jpg",
-    origin_label: "Bareta · Mansa · Punjab",
+    origin_label: "",
     heading: "THE ART OF PUNJABI HERITAGE",
     subtitle: "Where tradition finds its timeless expression.",
     description:
@@ -264,8 +264,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     primary_cta_href: "/shop",
     secondary_cta_label: "DISCOVER OUR STORY",
     secondary_cta_href: "/our-story",
-    folio_caption: "Folio 01 — The Heritage Edit",
-    folio_punjabi: "ਪੰਜਾਬੀ ਵਿਰਸਾ",
+    folio_caption: "Punjabi Craftsmanship",
+    folio_punjabi: "ਵਿਰਸਾ ਘਰ",
     highlights: [
       { title: "Sizes 3–10", subtitle: "Indian Fit" },
       { title: "Pan-India", subtitle: "Insured Dispatch" },
@@ -274,7 +274,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   },
   heritage: {
     image_url: "/images/demo/heritage-craft.jpg",
-    eyebrow: "03 / Heritage Monograph",
+    eyebrow: "Our Heritage",
     heading: "ROOTED IN BARETA. INSPIRED BY PUNJAB.",
     lead: "Some traditions are too beautiful to fade.",
     body_paragraphs: [
@@ -284,12 +284,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     closing_line: "VIRSA GHAR — A Legacy in Every Step.",
     cta_label: "EXPLORE OUR STORY",
     cta_href: "/our-story",
-    caption_left: "Bareta · Mansa District",
-    caption_punjabi: "ਬਰੇਟਾ, ਪੰਜਾਬ",
+    caption_left: "",
+    caption_punjabi: "",
   },
   cultural_banner: {
     image_url: "/images/demo/cultural-banner.jpg",
-    eyebrow: "ਵਿਰਸਾ · Riwayat & Rang",
+    eyebrow: "VIRSA GHAR",
     heading: "NOT JUST FOOTWEAR. A PIECE OF OUR VIRSA.",
     subtitle: "Tradition lives in the details.",
     cta_label: "EXPLORE THE COLLECTION",
@@ -297,38 +297,38 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   },
   homepage_sections: {
     categories: {
-      eyebrow: "01 / Curated Silhouettes",
+      eyebrow: "Shop by Category",
       heading: "Find Your Perfect Pair",
       description:
-        "A collection for every mood, moment and celebration — from phulkari threadwork to serene daily staples.",
-      featured_badge: "Featured Craft",
+        "A collection for every mood, moment and celebration.",
+      featured_badge: "Featured",
       cta_label: "Shop Now →",
-      trailing_eyebrow: "Index 06 · Daily Rotation",
+      trailing_eyebrow: "Everyday Collection",
     },
     bestsellers: {
-      eyebrow: "02 / Signature Pairs",
+      eyebrow: "Bestsellers",
       heading: "The Loved Collection",
       subtitle: "Our most-loved expressions of Punjabi craftsmanship.",
       cta_label: "View All Bestsellers →",
     },
     occasions: {
-      eyebrow: "04 / Dressed for the Moment",
+      eyebrow: "Shop by Occasion",
       heading: "Made for Every Celebration",
       description:
-        "Selected edits for pheras, sangeet evenings, festive warmth, and daily poise.",
-      cta_label: "Explore →",
+        "Curated styles for weddings, festive evenings, and everyday wear.",
+      cta_label: "Shop Now →",
     },
     new_arrivals: {
-      eyebrow: "05 / Latest Releases",
+      eyebrow: "New Arrivals",
       heading: "Fresh from Our Collection",
       cta_label: "View All New Arrivals →",
     },
     why_virsa: {
-      eyebrow: "06 / The Virsa House",
+      eyebrow: "Our Promise",
       heading: "Why VIRSA GHAR?",
-      punjabi_subtitle: "ਸਾਡੀ ਪਹਿਚਾਣ — ਰਵਾਇਤ ਅਤੇ ਸਲੀਕਾ",
+      punjabi_subtitle: "A Legacy in Every Step.",
       description:
-        "Every pair is presented with cultural honesty, quiet comfort, and reverence for Punjabi heritage.",
+        "Rooted in culture, crafted for comfort, and styled for modern wardrobes.",
       pillars: [
         {
           index: "01",
@@ -357,29 +357,29 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
       ],
     },
     instagram: {
-      eyebrow: "07 / Visual Journal · @virsaghar",
+      eyebrow: "@virsaghar",
       heading: "A LITTLE MORE VIRSA",
       subtitle:
         "Follow our journey, discover new collections and get inspired by Punjabi style.",
       cta_label: "Follow Us on Instagram",
     },
     reviews: {
-      eyebrow: "08 / Patron Ledger",
+      eyebrow: "Customer Stories",
       heading: "Loved by Our Customers",
-      note: "Genuine fit impressions and styling notes shared by VIRSA GHAR customers.",
-      empty_eyebrow: "Patron Stories",
-      empty_heading: "Share Your Pair",
+      note: "Reviews and styling notes shared by customers stepping out in VIRSA GHAR.",
+      empty_eyebrow: "Community",
+      empty_heading: "Share Your Look",
       empty_body:
-        "Stepped out in a VIRSA GHAR pair? Leave your fit notes and photographs on any product page or directly from your customer account after delivery.",
-      empty_cta_label: "Explore Collection",
+        "Stepped out in a VIRSA GHAR pair? Share your review and styling photos on any product page or from your account after delivery.",
+      empty_cta_label: "Shop Collection",
     },
     recently_viewed: {
-      eyebrow: "Your Viewing Archive",
-      heading: "Recently Viewed Pairs",
+      eyebrow: "Continue Exploring",
+      heading: "Recently Viewed",
       cta_label: "View All Juttis →",
     },
     newsletter: {
-      eyebrow: "The Virsa Dispatch",
+      eyebrow: "Newsletter",
       heading: "Stay Connected to Our Virsa",
       description:
         "Be the first to discover new collections, special launches and stories inspired by Punjab.",
