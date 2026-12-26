@@ -4,19 +4,38 @@ import { ensureSeeded } from "@/lib/seed";
 import { setSessionCookie, verifyPassword } from "@/lib/auth";
 import { resolveCapabilities } from "@/lib/departments";
 import { ensurePortalSchema } from "@/lib/portal";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { sanitizeEmail } from "@/lib/sanitize";
 import type { DepartmentKey, StaffCapability, UserRole } from "@/lib/types";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const ipLimit = checkRateLimit(`login-ip:${ip}`, 30, 15 * 60_000);
+    if (!ipLimit.allowed) {
+      return NextResponse.json(
+        { error: "Too many login attempts. Please wait a few minutes before retrying." },
+        { status: 429, headers: { "Retry-After": String(ipLimit.retryAfterSec) } }
+      );
+    }
+
     await ensureSeeded();
     const body = (await req.json()) as { email?: string; password?: string };
-    const email = (body.email || "").trim().toLowerCase();
-    const password = body.password || "";
+    const email = sanitizeEmail(body.email);
+    const password = typeof body.password === "string" ? body.password : "";
 
-    if (!email || !password) {
+    if (!email || !password || password.length > 128) {
       return NextResponse.json(
-        { error: "Email and password are required." },
+        { error: "Valid email and password are required." },
         { status: 400 }
+      );
+    }
+
+    const acctLimit = checkRateLimit(`login-acct:${ip}:${email}`, 12, 15 * 60_000);
+    if (!acctLimit.allowed) {
+      return NextResponse.json(
+        { error: "Too many attempts for this account. Please try again shortly." },
+        { status: 429, headers: { "Retry-After": String(acctLimit.retryAfterSec) } }
       );
     }
 
@@ -81,9 +100,9 @@ export async function POST(req: Request) {
         capabilities: resolveCapabilities(role, department, customPerms),
       },
     });
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Login failed" },
+      { error: "Unable to sign in right now. Please try again." },
       { status: 500 }
     );
   }

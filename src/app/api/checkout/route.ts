@@ -6,10 +6,26 @@ import { ensureSeeded } from "@/lib/seed";
 import { createOrderAtomic, restoreOrderInventory, type CartLineInput } from "@/lib/orders";
 import { createRazorpayOrder, isRazorpayConfigured } from "@/lib/integrations/razorpay";
 import { dispatchOrderNotification } from "@/lib/integrations/notifications";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import {
+  sanitizeEmail,
+  sanitizeMultilineText,
+  sanitizePhone,
+  sanitizeText,
+} from "@/lib/sanitize";
 import type { ShippingAddressSnapshot } from "@/lib/types";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`checkout:${ip}`, 20, 15 * 60_000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many checkout requests. Please wait a few minutes." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     await ensureSeeded();
     const user = await getCurrentUser();
     const body = (await req.json()) as {
@@ -27,16 +43,26 @@ export async function POST(req: Request) {
       idempotencyKey?: string;
     };
 
+    const customerName = sanitizeText(body.customerName, 100);
+    const customerEmail = sanitizeEmail(body.customerEmail);
+    const customerPhone = sanitizePhone(body.customerPhone, 20);
     const shipping = body.shippingAddress;
+    const houseFlat = sanitizeText(shipping?.house_flat, 120);
+    const streetLocality = sanitizeText(shipping?.street_locality, 180);
+    const landmark = sanitizeText(shipping?.landmark, 120);
+    const city = sanitizeText(shipping?.city, 80);
+    const state = sanitizeText(shipping?.state, 80);
+    const pinCode = sanitizeText(shipping?.pin_code, 10);
+
     if (
-      !body.customerName?.trim() ||
-      !body.customerEmail?.includes("@") ||
-      !body.customerPhone?.trim() ||
-      !shipping?.house_flat?.trim() ||
-      !shipping?.street_locality?.trim() ||
-      !shipping?.city?.trim() ||
-      !shipping?.state?.trim() ||
-      !/^\d{6}$/.test((shipping?.pin_code || "").trim())
+      !customerName ||
+      !customerEmail ||
+      !customerPhone ||
+      !houseFlat ||
+      !streetLocality ||
+      !city ||
+      !state ||
+      !/^\d{6}$/.test(pinCode)
     ) {
       return NextResponse.json(
         {
@@ -68,24 +94,29 @@ export async function POST(req: Request) {
 
     const order = await createOrderAtomic({
       userId: user?.id || null,
-      customerName: body.customerName.trim(),
-      customerEmail: body.customerEmail.trim().toLowerCase(),
-      customerPhone: body.customerPhone.trim(),
+      customerName,
+      customerEmail,
+      customerPhone,
       shippingAddress: {
-        ...shipping,
-        full_name: body.customerName.trim(),
-        phone: body.customerPhone.trim(),
-        email: body.customerEmail.trim().toLowerCase(),
-        country: shipping.country || "India",
+        full_name: customerName,
+        phone: customerPhone,
+        email: customerEmail,
+        house_flat: houseFlat,
+        street_locality: streetLocality,
+        landmark: landmark || undefined,
+        city,
+        state,
+        pin_code: pinCode,
+        country: sanitizeText(shipping?.country, 60) || "India",
       },
       billingAddress: body.billingAddress || null,
       deliveryMethod,
       paymentMethod,
       items: body.items || [],
-      couponCode: body.couponCode || null,
-      giftMessage: body.giftMessage?.trim() || null,
+      couponCode: body.couponCode ? sanitizeText(body.couponCode, 40) : null,
+      giftMessage: body.giftMessage ? sanitizeMultilineText(body.giftMessage, 400) : null,
       giftPackaging: Boolean(body.giftPackaging),
-      idempotencyKey: body.idempotencyKey,
+      idempotencyKey: body.idempotencyKey ? sanitizeText(body.idempotencyKey, 80) : undefined,
     });
 
     if (paymentMethod === "razorpay") {

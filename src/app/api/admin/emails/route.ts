@@ -4,6 +4,8 @@ import { requireStaff } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { DEPARTMENT_LIST } from "@/lib/departments";
 import { sendTransactionalEmail } from "@/lib/integrations/notifications";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { sanitizeEmail } from "@/lib/sanitize";
 import {
   ensurePortalSchema,
   listSentEmails,
@@ -150,6 +152,15 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireStaff();
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`admin-email:${user.id}:${ip}`, 30, 15 * 60_000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Email dispatch rate limit reached. Please wait a few minutes." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     const body = (await req.json()) as {
       fromEmail?: string;
       to?: string;
@@ -159,11 +170,11 @@ export async function POST(req: Request) {
       replyTo?: string;
     };
 
-    const to = (body.to || "").trim();
-    const subject = (body.subject || "").trim();
-    const message = (body.message || "").trim();
+    const to = sanitizeEmail(body.to);
+    const subject = (body.subject || "").trim().slice(0, 200);
+    const message = (body.message || "").trim().slice(0, 5000);
 
-    if (!to || !to.includes("@") || !subject || !message) {
+    if (!to || !subject || !message) {
       return NextResponse.json(
         { error: "Valid recipient email, subject, and message are required." },
         { status: 400 }

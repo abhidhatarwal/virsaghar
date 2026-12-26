@@ -14,6 +14,15 @@ const globalForSeed = globalThis as unknown as {
   __virsaSeedPromise?: Promise<void>;
 };
 
+function resolveSeedPassword(envValue: string | undefined, devDefault: string): string {
+  const cleaned = envValue?.trim();
+  if (cleaned) return cleaned;
+  if (process.env.VERCEL === "1") {
+    return crypto.randomBytes(24).toString("base64url");
+  }
+  return devDefault;
+}
+
 export async function ensureSeeded(): Promise<void> {
   if (globalForSeed.__virsaSeeded) return;
   if (globalForSeed.__virsaSeedPromise) {
@@ -37,13 +46,13 @@ export async function ensureSeeded(): Promise<void> {
         id: "usr-admin-abhi",
         email: "abhi@virsaghar.shop",
         fullName: "Abhi",
-        password: process.env.ADMIN_ABHI_PASSWORD || "Abhi@virsa9",
+        password: resolveSeedPassword(process.env.ADMIN_ABHI_PASSWORD, "Abhi@virsa9"),
       },
       {
         id: "usr-admin-bharat",
         email: "bharat@virsaghar.shop",
         fullName: "Bharat Jindal",
-        password: process.env.ADMIN_BHARAT_PASSWORD || "Bharat@virsa7",
+        password: resolveSeedPassword(process.env.ADMIN_BHARAT_PASSWORD, "Bharat@virsa7"),
       },
     ];
 
@@ -128,7 +137,7 @@ export async function ensureSeeded(): Promise<void> {
           id: "usr-dept-brand",
           email: "brand@virsaghar.shop",
           fullName: "Brand & Marketing VP",
-          password: process.env.STAFF_BRAND_PASSWORD || "Brand@virsa9",
+          password: resolveSeedPassword(process.env.STAFF_BRAND_PASSWORD, "Brand@virsa9"),
           department: "brand_marketing",
           jobTitle: "VP — Brand & Marketing",
           reportsTo: "abhi@virsaghar.shop",
@@ -137,7 +146,7 @@ export async function ensureSeeded(): Promise<void> {
           id: "usr-dept-tech",
           email: "tech@virsaghar.shop",
           fullName: "Tech & Support VP",
-          password: process.env.STAFF_TECH_PASSWORD || "Tech@virsa9",
+          password: resolveSeedPassword(process.env.STAFF_TECH_PASSWORD, "Tech@virsa9"),
           department: "tech_support",
           jobTitle: "VP — Tech & Support",
           reportsTo: "abhi@virsaghar.shop",
@@ -146,7 +155,7 @@ export async function ensureSeeded(): Promise<void> {
           id: "usr-dept-store",
           email: "store@virsaghar.shop",
           fullName: "Inventory & Dispatch VP",
-          password: process.env.STAFF_STORE_PASSWORD || "Store@virsa7",
+          password: resolveSeedPassword(process.env.STAFF_STORE_PASSWORD, "Store@virsa7"),
           department: "inventory_dispatch",
           jobTitle: "VP — Inventory & Dispatch",
           reportsTo: "bharat@virsaghar.shop",
@@ -155,7 +164,7 @@ export async function ensureSeeded(): Promise<void> {
           id: "usr-dept-finance",
           email: "finance@virsaghar.shop",
           fullName: "Finance & Accounts VP",
-          password: process.env.STAFF_FINANCE_PASSWORD || "Finance@virsa7",
+          password: resolveSeedPassword(process.env.STAFF_FINANCE_PASSWORD, "Finance@virsa7"),
           department: "finance_accounts",
           jobTitle: "VP — Finance & Accounts",
           reportsTo: "bharat@virsaghar.shop",
@@ -255,6 +264,55 @@ export async function ensureSeeded(): Promise<void> {
          VALUES ('bharat_name_v1', '{"applied":true}', CURRENT_TIMESTAMP)
          ON CONFLICT (key) DO NOTHING`
       );
+    }
+
+    if (db.isPostgres) {
+      const rlsSync = await db.queryOne(
+        "SELECT key FROM site_settings WHERE key = 'rls_hardening_v1'"
+      );
+      if (!rlsSync) {
+        const pgTables = [
+          "users",
+          "addresses",
+          "categories",
+          "collections",
+          "products",
+          "product_collections",
+          "product_images",
+          "product_variants",
+          "coupons",
+          "orders",
+          "order_items",
+          "order_status_history",
+          "payments",
+          "shipments",
+          "wishlists",
+          "reviews",
+          "back_in_stock_requests",
+          "contact_enquiries",
+          "newsletter_subscribers",
+          "notification_logs",
+          "site_settings",
+          "staff_profiles",
+          "team_messages",
+          "staff_tasks",
+          "staff_activity_logs",
+          "sent_emails",
+          "analytics_events",
+        ];
+        for (const tbl of pgTables) {
+          try {
+            await db.execute(`ALTER TABLE IF EXISTS ${tbl} ENABLE ROW LEVEL SECURITY`);
+          } catch {
+            // Skip tables not yet created dynamically
+          }
+        }
+        await db.execute(
+          `INSERT INTO site_settings (key, value_json, updated_at)
+           VALUES ('rls_hardening_v1', '{"applied":true}', CURRENT_TIMESTAMP)
+           ON CONFLICT (key) DO NOTHING`
+        );
+      }
     }
 
     const prodCopySync = await db.queryOne(
@@ -470,7 +528,9 @@ export async function ensureSeeded(): Promise<void> {
             demoCustEmail,
             "+919815000001",
             "Ananya Gill",
-            hashPassword("VirsaCustomer@2026"),
+            hashPassword(
+            resolveSeedPassword(process.env.DEMO_CUSTOMER_PASSWORD, "VirsaCustomer@2026")
+          ),
           ]
         );
         await tx.execute(

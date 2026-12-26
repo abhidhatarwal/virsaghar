@@ -2,14 +2,7 @@ import { NextResponse } from "next/server";
 import { requireStaff } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { getDb } from "@/lib/db";
-
-function escapeCsv(val: unknown): string {
-  const s = val === null || val === undefined ? "" : String(val);
-  if (s.includes(",") || s.includes('"') || s.includes("\n")) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
-}
+import { escapeCsvCell } from "@/lib/sanitize";
 
 export async function GET(req: Request) {
   try {
@@ -51,7 +44,7 @@ export async function GET(req: Request) {
           r.low_stock_threshold,
           r.selling_price_inr,
         ]
-          .map(escapeCsv)
+          .map(escapeCsvCell)
           .join(",")
       );
 
@@ -89,7 +82,7 @@ export async function GET(req: Request) {
         r.coupon_code,
         r.tracking_number,
       ]
-        .map(escapeCsv)
+        .map(escapeCsvCell)
         .join(",")
     );
 

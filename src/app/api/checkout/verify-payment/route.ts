@@ -1,12 +1,24 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
 import { getDb, withTransaction } from "@/lib/db";
 import { verifyRazorpaySignature } from "@/lib/integrations/razorpay";
 import { dispatchOrderNotification } from "@/lib/integrations/notifications";
 import { hydrateOrder, restoreOrderInventory } from "@/lib/orders";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { sanitizeText } from "@/lib/sanitize";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`verify-pay:${ip}`, 25, 15 * 60_000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many payment verification attempts. Please wait briefly." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     const body = (await req.json()) as {
       orderId?: string;
       action?: "verify" | "failed";
@@ -31,6 +43,29 @@ export async function POST(req: Request) {
     }
 
     if (body.action === "failed") {
+      // Authorize failure cancellation via matching session user or matching gateway_order_id
+      const user = await getCurrentUser();
+      const ownsOrder = Boolean(
+        user &&
+          ((orderRow.user_id && String(orderRow.user_id) === user.id) ||
+            user.role === "admin")
+      );
+      let matchesGatewayOrder = false;
+      if (body.razorpay_order_id) {
+        const payRow = await db.queryOne<{ id: string }>(
+          "SELECT id FROM payments WHERE order_id = ? AND gateway_order_id = ?",
+          [body.orderId, body.razorpay_order_id]
+        );
+        matchesGatewayOrder = Boolean(payRow);
+      }
+
+      if (!ownsOrder && !matchesGatewayOrder) {
+        return NextResponse.json(
+          { error: "Unauthorized order cancellation attempt." },
+          { status: 403 }
+        );
+      }
+
       if (orderRow.payment_status === "pending") {
         await withTransaction(async (tx) => {
           await restoreOrderInventory(body.orderId!, tx);
@@ -46,7 +81,7 @@ export async function POST(req: Request) {
             [
               crypto.randomUUID(),
               body.orderId!,
-              `Payment failed: ${body.reason || "Customer cancelled or payment declined"}`,
+              `Payment failed: ${sanitizeText(body.reason, 200) || "Customer cancelled or payment declined"}`,
             ]
           );
         });

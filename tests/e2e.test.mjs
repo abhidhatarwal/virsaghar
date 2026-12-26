@@ -497,4 +497,69 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
     const custData = await custRes.json();
     assert.ok(!custData.customers.some((c) => c.email === "brand@virsaghar.shop"));
   });
+
+  it("enforces security headers, CORS blocking, upload magic-bytes, health minimization, and rate limiting", async () => {
+    // 1. Public health hides integration config details and sets security headers
+    const healthRes = await fetch(`${BASE}/api/health`);
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.headers.get("x-frame-options"), "DENY");
+    assert.equal(healthRes.headers.get("x-content-type-options"), "nosniff");
+    assert.ok(healthRes.headers.get("content-security-policy")?.includes("frame-ancestors 'none'"));
+    assert.equal(healthRes.headers.get("x-powered-by"), null);
+    const healthBody = await healthRes.json();
+    assert.equal(healthBody.integrations, undefined);
+
+    // 2. Private admin route carries noindex + no-store headers
+    const adminPageRes = await fetch(`${BASE}/admin`);
+    assert.equal(adminPageRes.status, 200);
+    assert.ok(adminPageRes.headers.get("x-robots-tag")?.includes("noindex"));
+    assert.ok(adminPageRes.headers.get("cache-control")?.includes("no-store"));
+
+    // 3. Cross-origin mutating API request is blocked (403)
+    const corsRes = await fetch(`${BASE}/api/contact`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://evil-attacker.example",
+      },
+      body: JSON.stringify({ name: "Test" }),
+    });
+    assert.equal(corsRes.status, 403);
+
+    // 4. Spoofed non-image upload is rejected by magic-byte inspection
+    const abhiLogin = await fetch(`${BASE}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "abhi@virsaghar.shop",
+        password: process.env.ADMIN_ABHI_PASSWORD || "Abhi@virsa9",
+      }),
+    });
+    assert.equal(abhiLogin.status, 200);
+    const abhiCookie = extractCookie(abhiLogin);
+    const fakeForm = new FormData();
+    fakeForm.append(
+      "file",
+      new Blob(["<script>alert(1)</script>"], { type: "image/jpeg" }),
+      "payload.jpg"
+    );
+    const uploadRes = await fetch(`${BASE}/api/admin/upload`, {
+      method: "POST",
+      headers: { Cookie: abhiCookie },
+      body: fakeForm,
+    });
+    assert.equal(uploadRes.status, 400);
+
+    // 5. Rate limiting triggers 429 after repeated reset-password calls
+    let lastStatus = 200;
+    for (let i = 0; i < 8; i++) {
+      const r = await fetch(`${BASE}/api/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: `ratelimit${i}@example.com` }),
+      });
+      lastStatus = r.status;
+    }
+    assert.equal(lastStatus, 429);
+  });
 });

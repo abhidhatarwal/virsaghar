@@ -7,22 +7,44 @@ import { ensurePortalSchema, touchStaffPresence } from "./portal";
 
 const SESSION_COOKIE_NAME = "virsa_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const SCRYPT_OPTIONS = { N: 16384, r: 8, p: 1 } as const;
+const MAX_PASSWORD_LENGTH = 128;
 
 function getAuthSecret(): string {
-  return process.env.AUTH_SECRET || "virsa-ghar-local-dev-secret-change-in-production";
+  const configured = process.env.AUTH_SECRET?.trim();
+  if (
+    configured &&
+    configured.length >= 16 &&
+    configured !== "replace-with-32-byte-random-hex-secret-before-production"
+  ) {
+    return configured;
+  }
+  if (process.env.VERCEL === "1" || process.env.VERCEL_ENV === "production") {
+    throw new Error("AUTH_SECRET must be configured with a strong secret in production.");
+  }
+  return "virsa-ghar-local-dev-secret-change-in-production";
 }
 
 export function hashPassword(password: string): string {
+  if (!password || password.length > MAX_PASSWORD_LENGTH) {
+    throw new Error("Invalid password length");
+  }
   const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
+  const derived = crypto.scryptSync(password, salt, 64, SCRYPT_OPTIONS).toString("hex");
   return `${salt}:${derived}`;
 }
 
 export function verifyPassword(password: string, storedHash: string): boolean {
+  if (!password || password.length > MAX_PASSWORD_LENGTH || !storedHash) {
+    return false;
+  }
   const parts = storedHash.split(":");
   if (parts.length !== 2) return false;
   const [salt, keyHex] = parts;
-  const derived = crypto.scryptSync(password, salt, 64);
+  if (!/^[0-9a-f]{32}$/i.test(salt) || !/^[0-9a-f]{128}$/i.test(keyHex)) {
+    return false;
+  }
+  const derived = crypto.scryptSync(password, salt, 64, SCRYPT_OPTIONS);
   const keyBuf = Buffer.from(keyHex, "hex");
   if (derived.length !== keyBuf.length) return false;
   return crypto.timingSafeEqual(derived, keyBuf);

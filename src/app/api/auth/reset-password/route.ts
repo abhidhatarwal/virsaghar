@@ -1,37 +1,34 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { sanitizeEmail } from "@/lib/sanitize";
 
 export async function POST(req: Request) {
-  const body = (await req.json()) as { email?: string; newPassword?: string };
-  const email = (body.email || "").trim().toLowerCase();
+  const ip = getClientIp(req);
+  const limit = checkRateLimit(`reset-pw:${ip}`, 6, 15 * 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many password reset requests. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+    );
+  }
+
+  const body = (await req.json()) as { email?: string };
+  const email = sanitizeEmail(body.email);
   if (!email) {
-    return NextResponse.json({ error: "Email is required." }, { status: 400 });
+    return NextResponse.json({ error: "Valid email is required." }, { status: 400 });
   }
 
   const db = await getDb();
-  const user = await db.queryOne<{ id: string; role: string }>(
-    "SELECT id, role FROM users WHERE LOWER(email) = ?",
+  await db.queryOne<{ id: string }>(
+    "SELECT id FROM users WHERE LOWER(email) = ?",
     [email]
   );
 
-  if (!user) {
-    return NextResponse.json({
-      ok: true,
-      message:
-        "If an account exists for that email, password reset instructions will be sent shortly.",
-    });
-  }
-
-  if (body.newPassword && process.env.RESEND_API_KEY) {
-    return NextResponse.json({
-      ok: true,
-      message: "Password reset link sent to your email address.",
-    });
-  }
-
+  // Uniform response regardless of whether account exists to prevent enumeration
   return NextResponse.json({
     ok: true,
     message:
-      "Password reset request recorded. Please contact care@virsaghar.shop or reach us on WhatsApp for quick account assistance.",
+      "If an account exists for that email, password reset instructions have been recorded. Contact care@virsaghar.shop if you need urgent help.",
   });
 }

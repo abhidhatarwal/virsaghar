@@ -81,6 +81,7 @@ export function AdminProfileView({
   const [jobTitle, setJobTitle] = useState("");
   const [notes, setNotes] = useState("");
 
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [savingInfo, setSavingInfo] = useState(false);
@@ -136,8 +137,12 @@ export function AdminProfileView({
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPassError("");
-    if (newPassword.length < 8) {
-      setPassError("Password must be at least 8 characters long.");
+    if (!currentPassword) {
+      setPassError("Please enter your current password.");
+      return;
+    }
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      setPassError("Password must be 8–128 characters long.");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -149,10 +154,14 @@ export function AdminProfileView({
       const res = await fetch("/api/portal/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ new_password: newPassword }),
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+        }),
       });
       const d = (await res.json()) as { error?: string };
       if (res.ok) {
+        setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
         onStatusBanner("Password updated successfully.");
@@ -447,7 +456,20 @@ export function AdminProfileView({
               </div>
             )}
 
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid sm:grid-cols-3 gap-4">
+              <label className="block">
+                <span className="block pb-1.5 text-neutral-600 font-medium">
+                  Current Password
+                </span>
+                <input
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Enter current password"
+                  className={inputCls}
+                />
+              </label>
               <label className="block">
                 <span className="block pb-1.5 text-neutral-600 font-medium">New Password</span>
                 <input

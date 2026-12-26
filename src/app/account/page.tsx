@@ -37,6 +37,7 @@ export default function AccountPage() {
   // Settings form
   const [editName, setEditName] = useState("");
   const [editPhone, setEditPhone] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
 
   const loadAccountData = useCallback(async () => {
@@ -161,13 +162,18 @@ export default function AccountPage() {
       body: JSON.stringify({
         fullName: editName,
         phone: editPhone,
+        currentPassword: currentPassword || undefined,
         newPassword: newPassword || undefined,
       }),
     });
+    const d = (await res.json()) as { error?: string };
     if (res.ok) {
+      setCurrentPassword("");
       setNewPassword("");
       await refreshUser();
       showToast("Account settings updated.");
+    } else {
+      showToast(d.error || "Unable to update account settings.");
     }
   };
 
@@ -555,6 +561,17 @@ export default function AccountPage() {
               type="tel"
               value={editPhone}
               onChange={(e) => setEditPhone(e.target.value)}
+              className="w-full px-3 py-2 bg-ivory border border-beige text-sm"
+            />
+          </div>
+          <div>
+            <label className="text-xs uppercase block pb-1">
+              Current Password (required if changing password)
+            </label>
+            <input
+              type="password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
               className="w-full px-3 py-2 bg-ivory border border-beige text-sm"
             />
           </div>

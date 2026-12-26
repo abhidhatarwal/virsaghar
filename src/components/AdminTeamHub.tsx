@@ -22,7 +22,6 @@ import {
 } from "@/lib/departments";
 import type {
   DepartmentKey,
-  StaffActivityLog,
   StaffProfile,
   StaffTask,
 } from "@/lib/types";
@@ -821,59 +820,6 @@ export function AdminTeamDirectoryView({
           </div>
         );
       })()}
-    </div>
-  );
-}
-
-export function AdminActivityLogView() {
-  const [logs, setLogs] = useState<StaffActivityLog[]>([]);
-
-  useEffect(() => {
-    fetch("/api/portal/logs", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : { logs: [] }))
-      .then((d: { logs?: StaffActivityLog[] }) => setLogs(d.logs || []))
-      .catch(() => setLogs([]));
-  }, []);
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-[11px] uppercase tracking-[0.2em] text-neutral-500">
-          Security &amp; Audit Trail
-        </p>
-        <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">Activity Log</h1>
-      </div>
-
-      <div className={`${cardCls} p-6`}>
-        {logs.length === 0 ? (
-          <p className="text-xs text-neutral-500 text-center py-6">
-            Activity events appear here as staff update orders, stock, settings, and messages.
-          </p>
-        ) : (
-          <div className="divide-y divide-neutral-100">
-            {logs.map((l) => (
-              <div
-                key={l.id}
-                className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
-              >
-                <div>
-                  <p className="font-medium text-charcoal">
-                    {l.actor_name} — <span className="text-maroon">{l.action}</span>
-                  </p>
-                  {(l.target || l.details) && (
-                    <p className="text-[11px] text-neutral-500">
-                      {l.target} {l.details ? `· ${l.details}` : ""}
-                    </p>
-                  )}
-                </div>
-                <span className="text-[11px] text-neutral-400 tabular-nums">
-                  {l.created_at.slice(0, 16).replace("T", " ")}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
     </div>
   );
 }

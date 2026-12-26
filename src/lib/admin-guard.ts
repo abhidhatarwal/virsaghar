@@ -8,5 +8,7 @@ export function adminErrorResponse(err: unknown) {
   if (msg === "FORBIDDEN") {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
-  return NextResponse.json({ error: msg }, { status: 500 });
+  const safeError =
+    process.env.NODE_ENV === "production" ? "Internal server error" : msg;
+  return NextResponse.json({ error: safeError }, { status: 500 });
 }

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { hashPassword, requireStaff } from "@/lib/auth";
+import { hashPassword, requireStaff, verifyPassword } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-guard";
 import { ensurePortalSchema, listStaffProfiles, logStaffActivity } from "@/lib/portal";
+import { sanitizePhone, sanitizeText } from "@/lib/sanitize";
 
 export async function GET() {
   try {
@@ -84,6 +85,7 @@ export async function PATCH(req: Request) {
       phone?: string;
       notes?: string;
       job_title?: string;
+      current_password?: string;
       new_password?: string;
     };
 
@@ -91,9 +93,23 @@ export async function PATCH(req: Request) {
     const nowIso = new Date().toISOString();
 
     if (body.new_password) {
-      if (body.new_password.length < 8) {
+      if (body.new_password.length < 8 || body.new_password.length > 128) {
         return NextResponse.json(
-          { error: "New password must be at least 8 characters." },
+          { error: "New password must be between 8 and 128 characters." },
+          { status: 400 }
+        );
+      }
+      const existing = await db.queryOne<{ password_hash: string }>(
+        "SELECT password_hash FROM users WHERE id = ?",
+        [user.id]
+      );
+      if (
+        !existing ||
+        !body.current_password ||
+        !verifyPassword(body.current_password, existing.password_hash)
+      ) {
+        return NextResponse.json(
+          { error: "Please enter your current password before setting a new password." },
           { status: 400 }
         );
       }
@@ -104,9 +120,9 @@ export async function PATCH(req: Request) {
     }
 
     if (body.full_name !== undefined || body.phone !== undefined) {
-      const nextName = (body.full_name || user.full_name).trim();
+      const nextName = sanitizeText(body.full_name ?? user.full_name, 100) || user.full_name;
       const nextPhone =
-        body.phone !== undefined ? body.phone.trim() || null : user.phone;
+        body.phone !== undefined ? sanitizePhone(body.phone, 20) || null : user.phone;
       await db.execute(
         "UPDATE users SET full_name = ?, phone = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
         [nextName, nextPhone, user.id]

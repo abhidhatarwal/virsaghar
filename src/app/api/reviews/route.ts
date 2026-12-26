@@ -2,9 +2,20 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { sanitizeMultilineText, sanitizeSafeUrl, sanitizeText } from "@/lib/sanitize";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`reviews:${ip}`, 10, 15 * 60_000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many review submissions. Please try again shortly." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json(
@@ -20,9 +31,10 @@ export async function POST(req: Request) {
       photoUrl?: string;
     };
 
-    const productId = body.productId || "";
+    const productId = sanitizeText(body.productId, 80);
     const rating = Number(body.rating);
-    const reviewText = (body.reviewText || "").trim();
+    const reviewText = sanitizeMultilineText(body.reviewText, 2000);
+    const safePhotoUrl = sanitizeSafeUrl(body.photoUrl, "");
 
     if (
       !productId ||
@@ -73,7 +85,7 @@ export async function POST(req: Request) {
         user.full_name,
         rating,
         reviewText,
-        body.photoUrl?.trim() || null,
+        safePhotoUrl || null,
       ]
     );
 
@@ -84,9 +96,9 @@ export async function POST(req: Request) {
       },
       { status: 201 }
     );
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Unable to submit review" },
+      { error: "Unable to submit review right now." },
       { status: 500 }
     );
   }

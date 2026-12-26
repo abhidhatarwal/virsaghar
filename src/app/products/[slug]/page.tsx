@@ -6,6 +6,7 @@ import {
   queryProducts,
 } from "@/lib/catalog";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
+import { safeJsonLdStringify } from "@/lib/sanitize";
 
 export const dynamic = "force-dynamic";
 
@@ -98,11 +99,11 @@ export default async function ProductDetailPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(productJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(breadcrumbJsonLd) }}
       />
       <ProductDetailClient
         product={product}

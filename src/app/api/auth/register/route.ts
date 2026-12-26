@@ -3,9 +3,20 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { sanitizeEmail, sanitizePhone, sanitizeText } from "@/lib/sanitize";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const limit = checkRateLimit(`register:${ip}`, 10, 60 * 60_000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many registration attempts. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+      );
+    }
+
     await ensureSeeded();
     const body = (await req.json()) as {
       fullName?: string;
@@ -14,14 +25,17 @@ export async function POST(req: Request) {
       password?: string;
     };
 
-    const fullName = (body.fullName || "").trim();
-    const email = (body.email || "").trim().toLowerCase();
-    const phone = (body.phone || "").trim();
-    const password = body.password || "";
+    const fullName = sanitizeText(body.fullName, 100);
+    const email = sanitizeEmail(body.email);
+    const phone = sanitizePhone(body.phone, 20);
+    const password = typeof body.password === "string" ? body.password : "";
 
-    if (!fullName || !email || password.length < 8) {
+    if (!fullName || !email || password.length < 8 || password.length > 128) {
       return NextResponse.json(
-        { error: "Full name, valid email, and password (8+ characters) are required." },
+        {
+          error:
+            "Full name, valid email, and password (8–128 characters) are required.",
+        },
         { status: 400 }
       );
     }
@@ -59,9 +73,9 @@ export async function POST(req: Request) {
       },
       { status: 201 }
     );
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Registration failed" },
+      { error: "Unable to create account right now." },
       { status: 500 }
     );
   }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { StoreProvider } from "@/components/StoreProvider";
 import { DEFAULT_SITE_SETTINGS, getSiteSettings } from "@/lib/settings";
+import { safeJsonLdStringify } from "@/lib/sanitize";
 import { ensureSeeded } from "@/lib/seed";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -110,7 +111,7 @@ export default async function RootLayout({
       <body className="min-h-screen flex flex-col bg-ivory text-charcoal antialiased">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(orgJsonLd) }}
         />
         <StoreProvider initialSettings={settings}>
           <Header />
