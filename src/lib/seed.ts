@@ -313,6 +313,92 @@ export async function ensureSeeded(): Promise<void> {
            ON CONFLICT (key) DO NOTHING`
         );
       }
+
+      const pgPaySync = await db.queryOne(
+        "SELECT key FROM site_settings WHERE key = 'youpi_payment_method_v1'"
+      );
+      if (!pgPaySync) {
+        try {
+          await db.execute(
+            `ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_method_check`
+          );
+          await db.execute(
+            `ALTER TABLE orders ADD CONSTRAINT orders_payment_method_check CHECK (payment_method IN ('youpi', 'razorpay', 'cod'))`
+          );
+          await db.execute(
+            `ALTER TABLE orders ALTER COLUMN payment_method SET DEFAULT 'youpi'`
+          );
+          await db.execute(
+            `ALTER TABLE payments ALTER COLUMN gateway SET DEFAULT 'youpi'`
+          );
+        } catch {
+          // Ignore if schema already updated or permission limited
+        }
+        await db.execute(
+          `INSERT INTO site_settings (key, value_json, updated_at)
+           VALUES ('youpi_payment_method_v1', '{"applied":true}', CURRENT_TIMESTAMP)
+           ON CONFLICT (key) DO NOTHING`
+        );
+      }
+    } else {
+      const sqPaySync = await db.queryOne(
+        "SELECT key FROM site_settings WHERE key = 'youpi_payment_method_v1'"
+      );
+      if (!sqPaySync) {
+        const tbl = await db.queryOne<{ sql: string }>(
+          "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'orders'"
+        );
+        if (tbl?.sql && !tbl.sql.includes("'youpi'")) {
+          await db.execute("PRAGMA foreign_keys = OFF");
+          await db.execute(`
+            CREATE TABLE orders_youpi_mig (
+              id TEXT PRIMARY KEY,
+              order_number TEXT UNIQUE NOT NULL,
+              user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+              customer_name TEXT NOT NULL,
+              customer_email TEXT NOT NULL,
+              customer_phone TEXT NOT NULL,
+              shipping_address_json TEXT NOT NULL,
+              billing_address_json TEXT,
+              delivery_method TEXT NOT NULL DEFAULT 'standard' CHECK (delivery_method IN ('standard', 'express', 'cod')),
+              payment_method TEXT NOT NULL DEFAULT 'youpi' CHECK (payment_method IN ('youpi', 'razorpay', 'cod')),
+              payment_status TEXT NOT NULL DEFAULT 'pending' CHECK (payment_status IN ('pending', 'paid', 'failed', 'refunded')),
+              order_status TEXT NOT NULL DEFAULT 'Order Placed',
+              subtotal_inr INTEGER NOT NULL,
+              discount_inr INTEGER NOT NULL DEFAULT 0,
+              shipping_inr INTEGER NOT NULL DEFAULT 0,
+              total_inr INTEGER NOT NULL,
+              coupon_code TEXT,
+              gift_message TEXT,
+              gift_packaging INTEGER NOT NULL DEFAULT 0,
+              idempotency_key TEXT UNIQUE,
+              tracking_number TEXT,
+              shipping_partner TEXT,
+              tracking_url TEXT,
+              created_at TEXT NOT NULL DEFAULT (datetime('now')),
+              updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+          `);
+          await db.execute("INSERT INTO orders_youpi_mig SELECT * FROM orders");
+          await db.execute("DROP TABLE orders");
+          await db.execute("ALTER TABLE orders_youpi_mig RENAME TO orders");
+          await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_orders_number ON orders(order_number)"
+          );
+          await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id)"
+          );
+          await db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at DESC)"
+          );
+          await db.execute("PRAGMA foreign_keys = ON");
+        }
+        await db.execute(
+          `INSERT INTO site_settings (key, value_json, updated_at)
+           VALUES ('youpi_payment_method_v1', '{"applied":true}', CURRENT_TIMESTAMP)
+           ON CONFLICT (key) DO NOTHING`
+        );
+      }
     }
 
     const prodCopySync = await db.queryOne(

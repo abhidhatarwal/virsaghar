@@ -160,7 +160,7 @@ CREATE TABLE orders (
   shipping_address_json JSONB NOT NULL,
   billing_address_json JSONB,
   delivery_method TEXT NOT NULL DEFAULT 'standard' CHECK (delivery_method IN ('standard', 'express', 'cod')),
-  payment_method TEXT NOT NULL DEFAULT 'razorpay' CHECK (payment_method IN ('razorpay', 'cod')),
+  payment_method TEXT NOT NULL DEFAULT 'youpi' CHECK (payment_method IN ('youpi', 'razorpay', 'cod')),
   payment_status TEXT NOT NULL DEFAULT 'pending' CHECK (payment_status IN ('pending', 'paid', 'failed', 'refunded')),
   order_status TEXT NOT NULL DEFAULT 'Order Placed',
   subtotal_inr INTEGER NOT NULL,
@@ -210,7 +210,7 @@ CREATE TABLE order_status_history (
 CREATE TABLE payments (
   id TEXT PRIMARY KEY,
   order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-  gateway TEXT NOT NULL DEFAULT 'razorpay',
+  gateway TEXT NOT NULL DEFAULT 'youpi',
   gateway_order_id TEXT,
   gateway_payment_id TEXT,
   gateway_signature TEXT,

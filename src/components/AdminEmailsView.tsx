@@ -290,7 +290,7 @@ const EMAIL_TEMPLATES: EmailTemplate[] = [
     recommendedFrom: "finance@virsaghar.shop",
     subject: "Payment Receipt & Order Summary — [ORDER #]",
     message:
-      "Sat Sri Akal [Name],\n\nHere are the payment and billing details for your VIRSA GHAR purchase:\n• Order Number: [ORDER #]\n• Total Paid: ₹[AMOUNT] (INR)\n• Payment Mode: [Razorpay / UPI / COD]\n\nThank you for shopping with VIRSA GHAR.\n\nWarm regards,\nFinance & Accounts · VIRSA GHAR",
+      "Sat Sri Akal [Name],\n\nHere are the payment and billing details for your VIRSA GHAR purchase:\n• Order Number: [ORDER #]\n• Total Paid: ₹[AMOUNT] (INR)\n• Payment Mode: [UPI / COD]\n\nThank you for shopping with VIRSA GHAR.\n\nWarm regards,\nFinance & Accounts · VIRSA GHAR",
   },
   {
     id: "fin-cancellation-settled",

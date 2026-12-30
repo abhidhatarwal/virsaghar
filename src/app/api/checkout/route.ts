@@ -4,7 +4,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { createOrderAtomic, restoreOrderInventory, type CartLineInput } from "@/lib/orders";
-import { createRazorpayOrder, isRazorpayConfigured } from "@/lib/integrations/razorpay";
+import {
+  createYoupiPaymentSession,
+  isYoupiConfigured,
+} from "@/lib/integrations/youpi";
 import { dispatchOrderNotification } from "@/lib/integrations/notifications";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
@@ -35,7 +38,7 @@ export async function POST(req: Request) {
       shippingAddress?: ShippingAddressSnapshot;
       billingAddress?: ShippingAddressSnapshot | null;
       deliveryMethod?: "standard" | "express" | "cod";
-      paymentMethod?: "razorpay" | "cod";
+      paymentMethod?: "youpi" | "cod";
       items?: CartLineInput[];
       couponCode?: string | null;
       giftMessage?: string | null;
@@ -73,7 +76,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const paymentMethod = body.paymentMethod === "cod" ? "cod" : "razorpay";
+    const paymentMethod = body.paymentMethod === "cod" ? "cod" : "youpi";
     const deliveryMethod =
       paymentMethod === "cod"
         ? "cod"
@@ -81,12 +84,12 @@ export async function POST(req: Request) {
           ? "express"
           : "standard";
 
-    if (paymentMethod === "razorpay" && !isRazorpayConfigured()) {
+    if (paymentMethod === "youpi" && !isYoupiConfigured()) {
       return NextResponse.json(
         {
           error:
-            "Online card and UPI checkout is temporarily unavailable. Please select Cash on Delivery to place your order.",
-          code: "RAZORPAY_NOT_CONFIGURED",
+            "Online UPI checkout is temporarily unavailable. Please select Cash on Delivery to place your order.",
+          code: "YOUPI_NOT_CONFIGURED",
         },
         { status: 503 }
       );
@@ -119,34 +122,41 @@ export async function POST(req: Request) {
       idempotencyKey: body.idempotencyKey ? sanitizeText(body.idempotencyKey, 80) : undefined,
     });
 
-    if (paymentMethod === "razorpay") {
+    if (paymentMethod === "youpi") {
       try {
-        const rpOrder = await createRazorpayOrder({
+        const siteBase = (
+          process.env.NEXT_PUBLIC_SITE_URL || "https://www.virsaghar.shop"
+        ).replace(/\/$/, "");
+        const session = await createYoupiPaymentSession({
+          orderId: order.order_number,
           amountInr: order.total_inr,
-          receipt: order.order_number,
-          notes: {
-            virsa_order_id: order.id,
-            order_number: order.order_number,
+          returnUrl: `${siteBase}/checkout?youpi_order=${encodeURIComponent(order.id)}`,
+          customerName,
+          customerEmail,
+          customerPhone,
+          idempotencyKey: order.id,
+          metadata: {
+            virsaOrderId: order.id,
+            orderNumber: order.order_number,
           },
         });
 
         const db = await getDb();
         await db.execute(
           `INSERT INTO payments (id, order_id, gateway, gateway_order_id, amount_inr, currency, status)
-           VALUES (?, ?, 'razorpay', ?, ?, 'INR', 'created')`,
-          [crypto.randomUUID(), order.id, rpOrder.id, order.total_inr]
+           VALUES (?, ?, 'youpi', ?, ?, 'INR', 'created')`,
+          [crypto.randomUUID(), order.id, session.paymentId, order.total_inr]
         );
 
         return NextResponse.json({
           order,
-          razorpay: {
-            orderId: rpOrder.id,
-            amount: rpOrder.amount,
-            currency: rpOrder.currency,
-            keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+          youpi: {
+            paymentId: session.paymentId,
+            checkoutUrl: session.checkoutUrl,
+            status: session.status,
           },
         });
-      } catch (rpErr) {
+      } catch (err) {
         const db = await getDb();
         await restoreOrderInventory(order.id);
         await db.execute(
@@ -158,15 +168,15 @@ export async function POST(req: Request) {
           [
             crypto.randomUUID(),
             order.id,
-            rpErr instanceof Error ? rpErr.message : "Razorpay order initiation failed",
+            err instanceof Error ? err.message : "YouPI UPI session creation failed",
           ]
         );
         return NextResponse.json(
           {
             error:
-              rpErr instanceof Error
-                ? rpErr.message
-                : "Unable to initiate Razorpay payment.",
+              err instanceof Error
+                ? err.message
+                : "Unable to initiate YouPI UPI payment session.",
           },
           { status: 502 }
         );
@@ -180,7 +190,7 @@ export async function POST(req: Request) {
       phone: order.customer_phone,
       eventType: "order_confirmation",
       subject: `VIRSA GHAR — Order Confirmed (${order.order_number})`,
-      message: `Thank you ${order.customer_name} for shopping with VIRSA GHAR. Your Cash on Delivery order ${order.order_number} (Total: ₹${order.total_inr.toLocaleString("en-IN")}) has been placed.`,
+      message: `Sat Sri Akal ${order.customer_name},\n\nThank you for your Cash on Delivery order ${order.order_number} (Total: ₹${order.total_inr.toLocaleString("en-IN")}). We will prepare your juttis for dispatch shortly.`,
     });
 
     return NextResponse.json({ order }, { status: 201 });

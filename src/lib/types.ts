@@ -281,7 +281,7 @@ export interface Order {
   shipping_address: ShippingAddressSnapshot;
   billing_address: ShippingAddressSnapshot | null;
   delivery_method: "standard" | "express" | "cod";
-  payment_method: "razorpay" | "cod";
+  payment_method: "youpi" | "cod";
   payment_status: "pending" | "paid" | "failed" | "refunded";
   order_status: OrderStatus;
   subtotal_inr: number;

@@ -130,7 +130,7 @@ export const DEPARTMENT_CONFIG: Record<DepartmentKey, DepartmentDefinition> = {
     vpTitle: "VP — Finance & Accounts",
     reportsToEmail: "bharat@virsaghar.shop",
     badgeCls: "bg-violet-100 text-violet-900 border border-violet-300",
-    summary: "Sales revenue, Razorpay/COD settlement, refunds, GST tax & accounting exports.",
+    summary: "Sales revenue, UPI/COD settlement, refunds, GST tax & accounting exports.",
     portalLabel: "Finance & Accounts Portal",
     responsibilities: [
       "Daily & monthly sales revenue, AOV & category revenue tracking",

@@ -1,20 +1,21 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Gift, Lock, ShieldCheck } from "lucide-react";
+import { CheckCircle2, ExternalLink, Gift, Lock, RefreshCw, ShieldCheck } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
 import type { Order } from "@/lib/types";
 import { trackEvent } from "@/lib/track";
 
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => {
-      open: () => void;
-      on: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
-    };
-  }
+interface ActiveYoupiSession {
+  orderId: string;
+  orderNumber: string;
+  paymentId: string;
+  checkoutUrl: string;
+  totalInr: number;
 }
+
+const YOUPI_SESSION_KEY = "vg_active_youpi_session";
 
 export default function CheckoutPage() {
   const { settings, cart, cartSubtotal, user, clearCart } = useStore();
@@ -39,8 +40,8 @@ export default function CheckoutPage() {
   const [deliveryMethod, setDeliveryMethod] = useState<"standard" | "express">(
     "standard"
   );
-  const [paymentMethod, setPaymentMethod] = useState<"razorpay" | "cod">(
-    settings.cod_enabled ? "cod" : "razorpay"
+  const [paymentMethod, setPaymentMethod] = useState<"youpi" | "cod">(
+    settings.cod_enabled ? "cod" : "youpi"
   );
   const [giftPackaging, setGiftPackaging] = useState(false);
   const [giftMessage, setGiftMessage] = useState("");
@@ -49,7 +50,9 @@ export default function CheckoutPage() {
   const [discountInr, setDiscountInr] = useState(0);
   const [couponMessage, setCouponMessage] = useState("");
 
-  const [razorpayConfigured, setRazorpayConfigured] = useState<boolean | null>(null);
+  const [youpiConfigured, setYoupiConfigured] = useState<boolean | null>(null);
+  const [activeYoupi, setActiveYoupi] = useState<ActiveYoupiSession | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
   const [idempotencyKey] = useState(() =>
     typeof crypto !== "undefined" && crypto.randomUUID
       ? crypto.randomUUID()
@@ -58,6 +61,7 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const [manualReviewOrder, setManualReviewOrder] = useState<Order | null>(null);
 
   useEffect(() => {
     if (cart.length > 0) {
@@ -80,20 +84,97 @@ export default function CheckoutPage() {
   }, [user, fullName, email, phone]);
 
   useEffect(() => {
-    fetch("/api/health")
+    fetch("/api/checkout/status")
       .then((r) => r.json())
-      .then((d: { integrations?: { razorpay?: { configured: boolean } } }) => {
-        setRazorpayConfigured(Boolean(d.integrations?.razorpay?.configured));
+      .then((d: { youpiConfigured?: boolean }) => {
+        const configured = Boolean(d.youpiConfigured);
+        setYoupiConfigured(configured);
+        if (configured) {
+          setPaymentMethod("youpi");
+        }
       })
-      .catch(() => setRazorpayConfigured(false));
+      .catch(() => setYoupiConfigured(false));
   }, []);
+
+  const syncYoupiStatus = useCallback(
+    async (session: ActiveYoupiSession) => {
+      setCheckingStatus(true);
+      try {
+        const res = await fetch(
+          `/api/checkout/youpi-status?orderId=${encodeURIComponent(
+            session.orderId
+          )}&paymentId=${encodeURIComponent(session.paymentId)}`,
+          { cache: "no-store" }
+        );
+        const d = (await res.json()) as {
+          paymentStatus?: string;
+          order?: Order;
+        };
+        if (d.paymentStatus === "paid" && d.order) {
+          try {
+            sessionStorage.removeItem(YOUPI_SESSION_KEY);
+          } catch {}
+          setActiveYoupi(null);
+          trackEvent(
+            {
+              event_type: "order_completed",
+              path: "/checkout",
+              label: d.order.order_number,
+              metadata: { totalInr: d.order.total_inr, method: "youpi" },
+            },
+            true
+          );
+          clearCart();
+          setConfirmedOrder(d.order);
+        } else if (d.paymentStatus === "manual_review" && d.order) {
+          try {
+            sessionStorage.removeItem(YOUPI_SESSION_KEY);
+          } catch {}
+          setActiveYoupi(null);
+          clearCart();
+          setManualReviewOrder(d.order);
+        } else if (d.paymentStatus === "failed") {
+          try {
+            sessionStorage.removeItem(YOUPI_SESSION_KEY);
+          } catch {}
+          setActiveYoupi(null);
+          setErrorMsg(
+            "Payment expired or failed. Reserved items were released back to stock."
+          );
+        }
+      } finally {
+        setCheckingStatus(false);
+      }
+    },
+    [clearCart]
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const c = params.get("coupon");
     if (c) setCouponCode(c);
-  }, []);
+
+    const returningOrderId = params.get("youpi_order");
+    try {
+      const saved = sessionStorage.getItem(YOUPI_SESSION_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as ActiveYoupiSession;
+        if (!returningOrderId || parsed.orderId === returningOrderId) {
+          setActiveYoupi(parsed);
+          void syncYoupiStatus(parsed);
+        }
+      }
+    } catch {}
+  }, [syncYoupiStatus]);
+
+  useEffect(() => {
+    if (!activeYoupi || confirmedOrder || manualReviewOrder) return;
+    const timer = setInterval(() => {
+      void syncYoupiStatus(activeYoupi);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [activeYoupi, confirmedOrder, manualReviewOrder, syncYoupiStatus]);
 
   const handleApplyCoupon = async () => {
     setCouponMessage("");
@@ -130,15 +211,23 @@ export default function CheckoutPage() {
   }
   const finalTotal = afterDiscount + shippingInr;
 
-  const loadRazorpayScript = (): Promise<boolean> =>
-    new Promise((resolve) => {
-      if (window.Razorpay) return resolve(true);
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
+  const handleCancelYoupiSession = async () => {
+    if (!activeYoupi) return;
+    await fetch("/api/checkout/youpi-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId: activeYoupi.orderId,
+        paymentId: activeYoupi.paymentId,
+        reason: "Customer cancelled UPI checkout session.",
+      }),
     });
+    try {
+      sessionStorage.removeItem(YOUPI_SESSION_KEY);
+    } catch {}
+    setActiveYoupi(null);
+    setErrorMsg("Payment session cancelled. Your reserved items have been released.");
+  };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,7 +280,7 @@ export default function CheckoutPage() {
       const data = (await res.json()) as {
         error?: string;
         order?: Order;
-        razorpay?: { orderId: string; amount: number; currency: string; keyId: string };
+        youpi?: { paymentId: string; checkoutUrl: string; status: string };
       };
 
       if (!res.ok || !data.order) {
@@ -216,107 +305,119 @@ export default function CheckoutPage() {
         return;
       }
 
-      // Razorpay Flow
-      if (!data.razorpay) {
-        setErrorMsg("Razorpay order details were not returned.");
+      // YouPI-PG UPI Flow
+      if (!data.youpi?.checkoutUrl || !data.youpi?.paymentId) {
+        setErrorMsg("YouPI payment session details were not returned.");
         setSubmitting(false);
         return;
       }
 
-      const scriptLoaded = await loadRazorpayScript();
-      if (!scriptLoaded || !window.Razorpay) {
-        setErrorMsg("Failed to load Razorpay checkout script.");
-        setSubmitting(false);
-        return;
-      }
-
-      const orderId = data.order.id;
-      const rzp = new window.Razorpay({
-        key: data.razorpay.keyId,
-        amount: data.razorpay.amount,
-        currency: data.razorpay.currency,
-        name: settings.brand_name,
-        description: `Order ${data.order.order_number}`,
-        order_id: data.razorpay.orderId,
-        prefill: {
-          name: fullName,
-          email,
-          contact: phone,
-        },
-        theme: { color: "#762F38" },
-        handler: async (response: {
-          razorpay_order_id: string;
-          razorpay_payment_id: string;
-          razorpay_signature: string;
-        }) => {
-          const verifyRes = await fetch("/api/checkout/verify-payment", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              orderId,
-              action: "verify",
-              ...response,
-            }),
-          });
-          const verifyData = (await verifyRes.json()) as {
-            ok?: boolean;
-            order?: Order;
-            error?: string;
-          };
-          if (verifyRes.ok && verifyData.order) {
-            trackEvent(
-              {
-                event_type: "order_completed",
-                path: "/checkout",
-                label: verifyData.order.order_number,
-                metadata: { totalInr: verifyData.order.total_inr, method: "razorpay" },
-              },
-              true
-            );
-            clearCart();
-            setConfirmedOrder(verifyData.order);
-          } else {
-            setErrorMsg(verifyData.error || "Payment verification failed.");
-          }
-          setSubmitting(false);
-        },
-        modal: {
-          ondismiss: async () => {
-            await fetch("/api/checkout/verify-payment", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                orderId,
-                action: "failed",
-                reason: "Checkout window closed before payment completion.",
-              }),
-            });
-            setErrorMsg("Payment was cancelled. Your inventory reservation has been released.");
-            setSubmitting(false);
-          },
-        },
-      });
-
-      rzp.on("payment.failed", async (resp) => {
-        await fetch("/api/checkout/verify-payment", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            orderId,
-            action: "failed",
-            reason: resp.error?.description || "Payment failed",
-          }),
-        });
-        setErrorMsg(resp.error?.description || "Payment failed. Please try again.");
-        setSubmitting(false);
-      });
-
-      rzp.open();
+      const sessionObj: ActiveYoupiSession = {
+        orderId: data.order.id,
+        orderNumber: data.order.order_number,
+        paymentId: data.youpi.paymentId,
+        checkoutUrl: data.youpi.checkoutUrl,
+        totalInr: data.order.total_inr,
+      };
+      try {
+        sessionStorage.setItem(YOUPI_SESSION_KEY, JSON.stringify(sessionObj));
+      } catch {}
+      setActiveYoupi(sessionObj);
+      setSubmitting(false);
+      window.open(data.youpi.checkoutUrl, "_blank", "noopener,noreferrer");
     } catch {
       setErrorMsg("Unexpected checkout error. Please try again.");
       setSubmitting(false);
     }
   };
+
+  if (manualReviewOrder) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16 space-y-6">
+        <div className="bg-cream border border-beige p-8 sm:p-10 text-center space-y-4">
+          <CheckCircle2 className="w-12 h-12 text-gold-dark mx-auto" />
+          <p className="text-[11px] uppercase tracking-[0.22em] text-gold-dark">
+            UPI Reference Submitted
+          </p>
+          <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
+            Awaiting Bank Verification
+          </h1>
+          <p className="text-sm text-charcoal/80 max-w-md mx-auto">
+            Your UTR has been recorded for order{" "}
+            <strong className="text-charcoal">{manualReviewOrder.order_number}</strong>.
+            Our team will verify the credit and confirm dispatch shortly.
+          </p>
+          <div className="pt-4 flex flex-wrap justify-center gap-3">
+            <Link
+              href={`/track-order?orderNumber=${encodeURIComponent(manualReviewOrder.order_number)}&contact=${encodeURIComponent(manualReviewOrder.customer_email)}`}
+              className="px-6 py-3 bg-charcoal text-ivory text-xs uppercase tracking-[0.18em] hover:bg-maroon transition-colors"
+            >
+              Track Order
+            </Link>
+            <Link
+              href="/shop"
+              className="px-6 py-3 border border-charcoal text-charcoal text-xs uppercase tracking-[0.18em] hover:bg-charcoal hover:text-ivory transition-colors"
+            >
+              Continue Shopping
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeYoupi && !confirmedOrder) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-16">
+        <div className="bg-cream border border-beige p-8 sm:p-10 space-y-6 text-center">
+          <p className="text-[11px] uppercase tracking-[0.22em] text-maroon">
+            Complete UPI Payment
+          </p>
+          <h1 className="editorial-heading text-3xl sm:text-4xl font-medium">
+            Order {activeYoupi.orderNumber}
+          </h1>
+          <p className="text-sm text-charcoal/80">
+            Amount Payable:{" "}
+            <strong className="text-charcoal">
+              ₹{activeYoupi.totalInr.toLocaleString("en-IN")}
+            </strong>
+          </p>
+          <p className="text-xs text-charcoal/70 max-w-md mx-auto">
+            Complete your UPI QR or app payment in the secure YouPI checkout tab. This page automatically updates once payment confirmation arrives.
+          </p>
+          <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+            <a
+              href={activeYoupi.checkoutUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-maroon text-ivory hover:bg-maroon-dark text-xs uppercase tracking-[0.18em] font-medium transition-colors"
+            >
+              <span>Open UPI Payment Portal</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+            <button
+              type="button"
+              onClick={() => void syncYoupiStatus(activeYoupi)}
+              disabled={checkingStatus}
+              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 border border-charcoal text-charcoal hover:bg-charcoal hover:text-ivory text-xs uppercase tracking-[0.18em] font-medium transition-colors disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${checkingStatus ? "animate-spin" : ""}`} />
+              <span>{checkingStatus ? "Checking..." : "Check Payment Status"}</span>
+            </button>
+          </div>
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => void handleCancelYoupiSession()}
+              className="text-xs text-charcoal/65 underline underline-offset-4 hover:text-maroon"
+            >
+              Cancel &amp; Release Reserved Pairs
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (confirmedOrder) {
     return (
@@ -636,7 +737,7 @@ export default function CheckoutPage() {
                 type="button"
                 onClick={() => {
                   setDeliveryMethod("express");
-                  setPaymentMethod("razorpay");
+                  setPaymentMethod("youpi");
                 }}
                 className={`p-4 border text-left space-y-1 ${
                   deliveryMethod === "express"
@@ -686,7 +787,7 @@ export default function CheckoutPage() {
             <div className="space-y-3">
               <label
                 className={`block p-4 border cursor-pointer ${
-                  paymentMethod === "razorpay"
+                  paymentMethod === "youpi"
                     ? "border-maroon bg-cream"
                     : "border-beige"
                 }`}
@@ -696,19 +797,19 @@ export default function CheckoutPage() {
                     <input
                       type="radio"
                       name="paymentMethod"
-                      checked={paymentMethod === "razorpay"}
-                      onChange={() => setPaymentMethod("razorpay")}
+                      checked={paymentMethod === "youpi"}
+                      onChange={() => setPaymentMethod("youpi")}
                       className="accent-maroon"
                     />
                     <span className="text-sm font-medium">
-                      Razorpay Secure Checkout (UPI, Cards, NetBanking, Wallets)
+                      UPI Payment via YouPI Gateway (GPay, PhonePe, Paytm, BHIM)
                     </span>
                   </div>
                   <ShieldCheck className="w-4 h-4 text-maroon" />
                 </div>
-                {razorpayConfigured === false && (
+                {youpiConfigured === false && (
                   <p className="text-xs text-charcoal/75 mt-2 pl-6">
-                    Online card &amp; UPI payments are currently unavailable. Please select Cash on Delivery below to complete your order.
+                    Online UPI payments are currently unavailable. Please select Cash on Delivery below to complete your order.
                   </p>
                 )}
               </label>

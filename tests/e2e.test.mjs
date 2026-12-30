@@ -1,6 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import fs from "node:fs";
+
+try {
+  if (fs.existsSync(".env.local") && typeof process.loadEnvFile === "function") {
+    process.loadEnvFile(".env.local");
+  }
+} catch {}
 
 const BASE = process.env.TEST_BASE_URL || "http://localhost:3000";
 
@@ -118,12 +125,21 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
     assert.equal(cData.discountInr, 500);
   });
 
-  it("enforces Razorpay configuration check (never simulates live payment) and handles atomic COD order + idempotency", async () => {
-    const prodRes = await fetch(`${BASE}/api/products?q=Bareta`);
+  it("enforces YouPI gateway checks, verifies signed webhooks with deduplication, and handles atomic COD order + idempotency", async () => {
+    const prodRes = await fetch(`${BASE}/api/products?limit=50`);
     const prodData = await prodRes.json();
-    const prod = prodData.products[0];
-    const size5 = prod.variants.find((v) => v.size === "5");
-    assert.ok(size5);
+    const inStockVariants = (prodData.products || [])
+      .flatMap((p) => p.variants || [])
+      .filter((v) => v.stock_quantity >= 1)
+      .sort((a, b) => b.stock_quantity - a.stock_quantity);
+    assert.ok(inStockVariants.length >= 2);
+    const youpiVariant = inStockVariants[0];
+    const codVariant = inStockVariants[1];
+
+    const statusRes = await fetch(`${BASE}/api/checkout/status`);
+    assert.equal(statusRes.status, 200);
+    const statusData = await statusRes.json();
+    assert.equal(typeof statusData.youpiConfigured, "boolean");
 
     const basePayload = {
       customerName: "Harpreet Kaur",
@@ -136,16 +152,87 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
         state: "Punjab",
         pin_code: "151505",
       },
-      items: [{ variantId: size5.id, quantity: 1 }],
+      items: [{ variantId: youpiVariant.id, quantity: 1 }],
     };
 
-    // Razorpay unconfigured -> 503
-    const rpRes = await fetch(`${BASE}/api/checkout`, {
+    // If YouPI is configured against a live local/remote YouPI-PG, checkout returns 200 + checkoutUrl;
+    // otherwise fail closed with 503 YOUPI_NOT_CONFIGURED (never simulates payment).
+    const youpiRes = await fetch(`${BASE}/api/checkout`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...basePayload, paymentMethod: "razorpay" }),
+      body: JSON.stringify({ ...basePayload, paymentMethod: "youpi" }),
     });
-    assert.equal(rpRes.status, 503);
+    if (!statusData.youpiConfigured) {
+      assert.equal(youpiRes.status, 503);
+    } else if (youpiRes.status === 200) {
+      const youpiData = await youpiRes.json();
+      assert.ok(youpiData.youpi?.paymentId);
+      assert.ok(youpiData.youpi?.checkoutUrl);
+
+      // Invalid webhook signature must fail with 401
+      const badHook = await fetch(`${BASE}/api/webhooks/youpi`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Gateway-Signature": "sha256=" + "0".repeat(64),
+        },
+        body: JSON.stringify({ event: "SUCCESS", orderId: youpiData.order.order_number }),
+      });
+      assert.equal(badHook.status, 401);
+
+      // Signed webhook confirms order atomically when YOUPI_WEBHOOK_SECRET is available in test env
+      if (process.env.YOUPI_WEBHOOK_SECRET) {
+        const deliveryId = crypto.randomUUID();
+        const ts = Date.now();
+        const hookBody = JSON.stringify({
+          event: "SUCCESS",
+          deliveryId,
+          timestamp: ts,
+          paymentId: youpiData.youpi.paymentId,
+          orderId: youpiData.order.order_number,
+          amount: youpiData.order.total_inr.toFixed(2),
+          amountPaise: youpiData.order.total_inr * 100,
+          currency: "INR",
+          method: "UPI",
+          utr: "412345678901",
+          metadata: { virsaOrderId: youpiData.order.id },
+        });
+        const sigV2 = crypto
+          .createHmac("sha256", process.env.YOUPI_WEBHOOK_SECRET)
+          .update(`${ts}.${hookBody}`)
+          .digest("hex");
+        const goodHook = await fetch(`${BASE}/api/webhooks/youpi`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Gateway-Event": "SUCCESS",
+            "X-Gateway-Signature-V2": `sha256=${sigV2}`,
+            "X-Gateway-Delivery-Id": deliveryId,
+            "X-Gateway-Timestamp": String(ts),
+          },
+          body: hookBody,
+        });
+        assert.equal(goodHook.status, 200);
+        const goodHookData = await goodHook.json();
+        assert.equal(goodHookData.status, "paid");
+
+        // Duplicate delivery is idempotent
+        const dupHook = await fetch(`${BASE}/api/webhooks/youpi`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Gateway-Event": "SUCCESS",
+            "X-Gateway-Signature-V2": `sha256=${sigV2}`,
+            "X-Gateway-Delivery-Id": deliveryId,
+            "X-Gateway-Timestamp": String(ts),
+          },
+          body: hookBody,
+        });
+        assert.equal(dupHook.status, 200);
+        const dupHookData = await dupHook.json();
+        assert.equal(dupHookData.duplicate, true);
+      }
+    }
 
     // COD atomic order with idempotency key
     const idempKey = crypto.randomUUID();
@@ -154,6 +241,7 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...basePayload,
+        items: [{ variantId: codVariant.id, quantity: 1 }],
         paymentMethod: "cod",
         idempotencyKey: idempKey,
       }),

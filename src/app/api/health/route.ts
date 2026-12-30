@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { isStaffAccount } from "@/lib/departments";
 import { ensureSeeded } from "@/lib/seed";
-import { getRazorpayConfigStatus } from "@/lib/integrations/razorpay";
+import { getYoupiConfigStatus } from "@/lib/integrations/youpi";
 import { getShiprocketConfigStatus } from "@/lib/integrations/shiprocket";
 
 export async function GET() {
@@ -22,7 +22,7 @@ export async function GET() {
       driver: db.isPostgres ? "postgresql" : "sqlite",
       products: Number(row?.cnt ?? 0),
       integrations: {
-        razorpay: getRazorpayConfigStatus(),
+        youpi: getYoupiConfigStatus(),
         shiprocket: getShiprocketConfigStatus(),
         resendEmail: Boolean(process.env.RESEND_API_KEY),
         whatsappApi: Boolean(

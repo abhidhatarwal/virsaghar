@@ -173,7 +173,7 @@ export async function createOrderAtomic(params: {
   shippingAddress: ShippingAddressSnapshot;
   billingAddress: ShippingAddressSnapshot | null;
   deliveryMethod: "standard" | "express" | "cod";
-  paymentMethod: "razorpay" | "cod";
+  paymentMethod: "youpi" | "cod";
   items: CartLineInput[];
   couponCode?: string | null;
   giftMessage?: string | null;
@@ -367,7 +367,7 @@ export async function createOrderAtomic(params: {
         orderId,
         params.paymentMethod === "cod"
           ? "Cash on Delivery order placed."
-          : "Order created; awaiting verified Razorpay payment.",
+          : "Order created; awaiting verified UPI payment via YouPI PG.",
       ]
     );
 
