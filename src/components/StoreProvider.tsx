@@ -44,6 +44,7 @@ interface ToastState {
 interface StoreContextValue {
   settings: SiteSettings;
   user: AuthUser | null;
+  authChecked: boolean;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
   cart: CartItem[];
@@ -87,6 +88,7 @@ export function StoreProvider({
 }) {
   const [settings] = useState<SiteSettings>(initialSettings);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [recentlyViewed, setRecentlyViewed] = useState<ProductWithDetails[]>([]);
@@ -174,11 +176,26 @@ export function StoreProvider({
       }
     } catch {
       // ignore network fetch failure
+    } finally {
+      setAuthChecked(true);
     }
   }, []);
 
   useEffect(() => {
     void refreshUser();
+  }, [refreshUser]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onAuthChanged = () => {
+      void refreshUser();
+    };
+    window.addEventListener("virsa-auth-changed", onAuthChanged);
+    window.addEventListener("focus", onAuthChanged);
+    return () => {
+      window.removeEventListener("virsa-auth-changed", onAuthChanged);
+      window.removeEventListener("focus", onAuthChanged);
+    };
   }, [refreshUser]);
 
   const logout = useCallback(async () => {
@@ -358,6 +375,7 @@ export function StoreProvider({
       value={{
         settings,
         user,
+        authChecked,
         refreshUser,
         logout,
         cart,

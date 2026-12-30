@@ -9,7 +9,8 @@ import type { Address, Order, ProductWithDetails, Review } from "@/lib/types";
 
 export default function AccountPage() {
   const router = useRouter();
-  const { user, refreshUser, logout, addToCart, showToast } = useStore();
+  const { user, authChecked, refreshUser, logout, addToCart, showToast } = useStore();
+  const isStaffAccount = Boolean(user && (user.role === "admin" || user.department));
 
   const [mode, setMode] = useState<"login" | "register" | "reset">("login");
   const [fullName, setFullName] = useState("");
@@ -54,12 +55,18 @@ export default function AccountPage() {
   }, []);
 
   useEffect(() => {
-    if (user) {
+    if (isStaffAccount) {
+      router.replace("/admin");
+    }
+  }, [isStaffAccount, router]);
+
+  useEffect(() => {
+    if (user && !isStaffAccount) {
       setEditName(user.full_name);
       setEditPhone(user.phone || "");
       void loadAccountData();
     }
-  }, [user, loadAccountData]);
+  }, [user, isStaffAccount, loadAccountData]);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,14 +89,17 @@ export default function AccountPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fullName, email, phone, password }),
     });
-    const d = (await res.json()) as { user?: { role: string }; error?: string };
+    const d = (await res.json()) as {
+      user?: { role: string; department?: string | null };
+      error?: string;
+    };
     if (!res.ok) {
       setAuthMsg(d.error || "Authentication failed.");
       return;
     }
     await refreshUser();
-    if (d.user?.role === "admin") {
-      router.push("/admin");
+    if (d.user?.role === "admin" || d.user?.department) {
+      router.replace("/admin");
     }
   };
 
@@ -176,6 +186,30 @@ export default function AccountPage() {
       showToast(d.error || "Unable to update account settings.");
     }
   };
+
+  if (!authChecked) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-20 text-center text-xs uppercase tracking-[0.18em] text-charcoal/60">
+        Checking session...
+      </div>
+    );
+  }
+
+  if (isStaffAccount) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-20 text-center space-y-3">
+        <p className="text-xs uppercase tracking-[0.18em] text-maroon font-medium">
+          Opening Executive &amp; Team Portal...
+        </p>
+        <Link
+          href="/admin"
+          className="inline-block px-5 py-2.5 bg-maroon text-ivory text-xs uppercase tracking-[0.16em]"
+        >
+          Go to Admin Portal →
+        </Link>
+      </div>
+    );
+  }
 
   if (!user) {
     return (

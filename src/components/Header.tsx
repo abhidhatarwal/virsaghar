@@ -26,6 +26,7 @@ export function Header() {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const isAdminRoute = pathname.startsWith("/admin");
+  const isStaff = Boolean(user && (user.role === "admin" || user.department));
 
   const [scrolled, setScrolled] = useState(false);
   const [announcementIdx, setAnnouncementIdx] = useState(0);
@@ -172,11 +173,17 @@ export function Header() {
             </button>
 
             <Link
-              href={user?.role === "admin" ? "/admin" : "/account"}
-              aria-label="Account"
-              className="p-2 text-charcoal hover:text-maroon transition-colors hidden sm:inline-flex"
+              href={isStaff ? "/admin" : "/account"}
+              aria-label={isStaff ? "Admin Portal" : "Account"}
+              title={isStaff ? `Admin Portal (${user?.full_name})` : "Account"}
+              className="p-1.5 sm:p-2 text-charcoal hover:text-maroon transition-colors inline-flex items-center gap-1"
             >
               <User className="w-[18px] h-[18px]" strokeWidth={1.5} />
+              {isStaff && (
+                <span className="hidden md:inline text-[10px] uppercase tracking-[0.14em] font-semibold text-maroon">
+                  Admin
+                </span>
+              )}
             </Link>
 
             <Link
@@ -273,20 +280,21 @@ export function Header() {
 
             <div className="pt-6 border-t border-charcoal/15 space-y-3">
               <Link
-                href="/account"
-                className="flex items-center gap-2 text-xs uppercase tracking-[0.15em] font-medium text-charcoal"
+                href={isStaff ? "/admin" : "/account"}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center gap-2 text-xs uppercase tracking-[0.15em] font-medium ${
+                  isStaff ? "text-maroon" : "text-charcoal"
+                }`}
               >
                 <User className="w-4 h-4" />
-                <span>{user ? `Account (${user.full_name})` : "Sign In / Register"}</span>
+                <span>
+                  {isStaff
+                    ? `Admin Portal (${user?.full_name})`
+                    : user
+                      ? `Account (${user.full_name})`
+                      : "Sign In / Register"}
+                </span>
               </Link>
-              {user?.role === "admin" && (
-                <Link
-                  href="/admin"
-                  className="block text-xs uppercase tracking-[0.15em] text-maroon font-medium"
-                >
-                  Admin Dashboard →
-                </Link>
-              )}
             </div>
           </div>
         </div>

@@ -348,6 +348,9 @@ export function AdminDashboardClient({
         return;
       }
       setUser(d.user);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("virsa-auth-changed"));
+      }
     } catch {
       setLoginError("Unable to reach server. Please try again.");
     } finally {
@@ -701,6 +704,9 @@ export function AdminDashboardClient({
               onClick={async () => {
                 await fetch("/api/auth/logout", { method: "POST" });
                 setUser(null);
+                if (typeof window !== "undefined") {
+                  window.dispatchEvent(new Event("virsa-auth-changed"));
+                }
               }}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-200 text-neutral-600 hover:text-maroon hover:border-maroon/40 transition-colors"
             >
