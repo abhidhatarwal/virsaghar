@@ -20,11 +20,15 @@ export default async function HomePage() {
   const settings = await getSiteSettings();
   const categories = await getCategories();
   const occasions = await getCollections("occasion");
-  const { products: bestsellers } = await queryProducts({
+  const { products: bestsellersRaw } = await queryProducts({
     bestsellerOnly: true,
     limit: 4,
     sort: "bestselling",
   });
+  const bestsellers =
+    bestsellersRaw.length > 0
+      ? bestsellersRaw
+      : (await queryProducts({ limit: 4, sort: "newest" })).products;
   const reviews = await getApprovedReviewsForHome(6);
   const hs = settings.homepage_sections;
 
@@ -225,13 +229,41 @@ export default async function HomePage() {
             </div>
           </Reveal>
 
-          <div className="pt-6 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
-            {bestsellers.map((product, idx) => (
-              <Reveal key={product.id} delay={idx * 25}>
-                <ProductCard product={product} />
-              </Reveal>
-            ))}
-          </div>
+          {bestsellers.length === 0 ? (
+            <div className="mt-6 bg-ivory border border-charcoal/15 p-8 sm:p-12 text-center space-y-4">
+              <p className="text-[11px] uppercase tracking-[0.24em] text-gold-dark font-semibold">
+                Inaugural Drop
+              </p>
+              <h3 className="editorial-heading text-2xl sm:text-3xl font-medium text-charcoal">
+                First Signature Collection Launching Soon
+              </h3>
+              <p className="text-xs sm:text-sm text-charcoal/75 max-w-lg mx-auto leading-relaxed">
+                Our first curated Punjabi jutti edit is currently being catalogued. Join our list below or follow us on Instagram to be notified first.
+              </p>
+              <div className="pt-2 flex flex-wrap justify-center gap-3">
+                <Link
+                  href="/our-story"
+                  className="px-6 py-2.5 bg-maroon text-ivory hover:bg-maroon-dark transition-colors text-xs uppercase tracking-[0.18em]"
+                >
+                  Discover Our Story
+                </Link>
+                <Link
+                  href="/contact"
+                  className="px-6 py-2.5 border border-charcoal text-charcoal hover:bg-charcoal hover:text-ivory transition-colors text-xs uppercase tracking-[0.18em]"
+                >
+                  Early Enquiries
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="pt-6 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
+              {bestsellers.map((product, idx) => (
+                <Reveal key={product.id} delay={idx * 25}>
+                  <ProductCard product={product} />
+                </Reveal>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

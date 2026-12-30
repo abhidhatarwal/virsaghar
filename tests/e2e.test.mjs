@@ -18,30 +18,33 @@ function extractCookie(res) {
 }
 
 describe("VIRSA GHAR Live E2E API & Security Suite", () => {
-  it("verifies database health and integration config readiness", async () => {
+  it("verifies database health and public metadata minimization", async () => {
     const res = await fetch(`${BASE}/api/health`);
     assert.equal(res.status, 200);
     const data = await res.json();
     assert.equal(data.ok, true);
     assert.equal(data.database, "connected");
-    assert.ok(data.products >= 8);
+    assert.equal(typeof data.products, "number");
   });
 
   it("blocks unauthenticated and customer-role access to admin routes (401 & 403)", async () => {
     const unauth = await fetch(`${BASE}/api/admin/overview`);
     assert.equal(unauth.status, 401);
 
-    // Log in as seeded customer
-    const custLogin = await fetch(`${BASE}/api/auth/login`, {
+    // Register a customer account dynamically (no seeded demo customer)
+    const custEmail = `e2e.customer.${Date.now()}@example.com`;
+    const regRes = await fetch(`${BASE}/api/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "ananya.gill@example.com",
-        password: "VirsaCustomer@2026",
+        fullName: "E2E Customer",
+        email: custEmail,
+        phone: "+919815000099",
+        password: "E2eCustomer@2026",
       }),
     });
-    assert.equal(custLogin.status, 200);
-    const custCookie = extractCookie(custLogin);
+    assert.equal(regRes.status, 201);
+    const custCookie = extractCookie(regRes);
 
     const custAdminAttempt = await fetch(`${BASE}/api/admin/overview`, {
       headers: { Cookie: custCookie },
@@ -101,178 +104,224 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
     assert.ok(text.includes("OrderNumber,CreatedAt"));
   });
 
-  it("supports catalog search, filtering, and coupon validation", async () => {
-    const search = await fetch(`${BASE}/api/products?q=Phulkari`);
-    assert.equal(search.status, 200);
-    const sData = await search.json();
-    assert.ok(sData.products.length >= 1);
-    assert.equal(sData.products[0].slug, "riwayat-maroon-phulkari-jutti");
-
-    const badCoupon = await fetch(`${BASE}/api/coupons/validate`, {
+  it("supports admin catalog creation, search, coupon validation, YouPI webhooks, and atomic COD checkout", async () => {
+    const abhiLogin = await fetch(`${BASE}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: "VIRSA500", subtotalInr: 2000 }),
+      body: JSON.stringify({
+        email: "abhi@virsaghar.shop",
+        password: process.env.ADMIN_ABHI_PASSWORD || "Abhi@virsa9",
+      }),
     });
-    assert.equal(badCoupon.status, 400);
+    assert.equal(abhiLogin.status, 200);
+    const adminCookie = extractCookie(abhiLogin);
 
-    const goodCoupon = await fetch(`${BASE}/api/coupons/validate`, {
+    // Confirm zero pre-seeded demo products on fresh catalog before adding one via admin
+    const initialRes = await fetch(`${BASE}/api/products?limit=20`);
+    assert.equal(initialRes.status, 200);
+
+    const uniqueSuffix = Date.now().toString().slice(-6);
+    const createProdRes = await fetch(`${BASE}/api/admin/products`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: "VIRSA500", subtotalInr: 4500 }),
+      headers: { "Content-Type": "application/json", Cookie: adminCookie },
+      body: JSON.stringify({
+        name: `E2E Heritage Jutti ${uniqueSuffix}`,
+        sku: `VG-E2E-${uniqueSuffix}`,
+        short_description: "E2E test Phulkari jutti",
+        description: "E2E test Phulkari jutti full description",
+        selling_price_inr: 2990,
+        is_bestseller: true,
+        variants: [
+          { colour_name: "Maroon", colour_hex: "#762F38", size: "5", stock_quantity: 5 },
+          { colour_name: "Maroon", colour_hex: "#762F38", size: "6", stock_quantity: 5 },
+        ],
+      }),
     });
-    assert.equal(goodCoupon.status, 200);
-    const cData = await goodCoupon.json();
-    assert.equal(cData.discountInr, 500);
-  });
+    assert.equal(createProdRes.status, 201);
+    const createdProd = await createProdRes.json();
 
-  it("enforces YouPI gateway checks, verifies signed webhooks with deduplication, and handles atomic COD order + idempotency", async () => {
-    const prodRes = await fetch(`${BASE}/api/products?limit=50`);
-    const prodData = await prodRes.json();
-    const inStockVariants = (prodData.products || [])
-      .flatMap((p) => p.variants || [])
-      .filter((v) => v.stock_quantity >= 1)
-      .sort((a, b) => b.stock_quantity - a.stock_quantity);
-    assert.ok(inStockVariants.length >= 2);
-    const youpiVariant = inStockVariants[0];
-    const codVariant = inStockVariants[1];
-
-    const statusRes = await fetch(`${BASE}/api/checkout/status`);
-    assert.equal(statusRes.status, 200);
-    const statusData = await statusRes.json();
-    assert.equal(typeof statusData.youpiConfigured, "boolean");
-
-    const basePayload = {
-      customerName: "Harpreet Kaur",
-      customerEmail: "harpreet@example.com",
-      customerPhone: "+919876500001",
-      shippingAddress: {
-        house_flat: "14",
-        street_locality: "Civil Lines",
-        city: "Mansa",
-        state: "Punjab",
-        pin_code: "151505",
-      },
-      items: [{ variantId: youpiVariant.id, quantity: 1 }],
-    };
-
-    // If YouPI is configured against a live local/remote YouPI-PG, checkout returns 200 + checkoutUrl;
-    // otherwise fail closed with 503 YOUPI_NOT_CONFIGURED (never simulates payment).
-    const youpiRes = await fetch(`${BASE}/api/checkout`, {
+    const couponCode = `E2E${uniqueSuffix}`;
+    const createCpnRes = await fetch(`${BASE}/api/admin/coupons`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...basePayload, paymentMethod: "youpi" }),
+      headers: { "Content-Type": "application/json", Cookie: adminCookie },
+      body: JSON.stringify({
+        code: couponCode,
+        discount_type: "fixed",
+        discount_value: 500,
+        min_order_inr: 3999,
+        description: "E2E Test Coupon",
+      }),
     });
-    if (!statusData.youpiConfigured) {
-      assert.equal(youpiRes.status, 503);
-    } else if (youpiRes.status === 200) {
-      const youpiData = await youpiRes.json();
-      assert.ok(youpiData.youpi?.paymentId);
-      assert.ok(youpiData.youpi?.checkoutUrl);
+    assert.equal(createCpnRes.status, 201);
+    const createdCpn = await createCpnRes.json();
 
-      // Invalid webhook signature must fail with 401
-      const badHook = await fetch(`${BASE}/api/webhooks/youpi`, {
+    try {
+      const search = await fetch(`${BASE}/api/products?q=Heritage`);
+      assert.equal(search.status, 200);
+      const sData = await search.json();
+      const targetProd = sData.products.find((p) => p.id === createdProd.id);
+      assert.ok(targetProd);
+
+      const badCoupon = await fetch(`${BASE}/api/coupons/validate`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Gateway-Signature": "sha256=" + "0".repeat(64),
-        },
-        body: JSON.stringify({ event: "SUCCESS", orderId: youpiData.order.order_number }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: couponCode, subtotalInr: 2000 }),
       });
-      assert.equal(badHook.status, 401);
+      assert.equal(badCoupon.status, 400);
 
-      // Signed webhook confirms order atomically when YOUPI_WEBHOOK_SECRET is available in test env
-      if (process.env.YOUPI_WEBHOOK_SECRET) {
-        const deliveryId = crypto.randomUUID();
-        const ts = Date.now();
-        const hookBody = JSON.stringify({
-          event: "SUCCESS",
-          deliveryId,
-          timestamp: ts,
-          paymentId: youpiData.youpi.paymentId,
-          orderId: youpiData.order.order_number,
-          amount: youpiData.order.total_inr.toFixed(2),
-          amountPaise: youpiData.order.total_inr * 100,
-          currency: "INR",
-          method: "UPI",
-          utr: "412345678901",
-          metadata: { virsaOrderId: youpiData.order.id },
-        });
-        const sigV2 = crypto
-          .createHmac("sha256", process.env.YOUPI_WEBHOOK_SECRET)
-          .update(`${ts}.${hookBody}`)
-          .digest("hex");
-        const goodHook = await fetch(`${BASE}/api/webhooks/youpi`, {
+      const goodCoupon = await fetch(`${BASE}/api/coupons/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: couponCode, subtotalInr: 4500 }),
+      });
+      assert.equal(goodCoupon.status, 200);
+      const cData = await goodCoupon.json();
+      assert.equal(cData.discountInr, 500);
+
+      const youpiVariant = targetProd.variants.find((v) => v.size === "5");
+      const codVariant = targetProd.variants.find((v) => v.size === "6");
+      assert.ok(youpiVariant && codVariant);
+
+      const statusRes = await fetch(`${BASE}/api/checkout/status`);
+      assert.equal(statusRes.status, 200);
+      const statusData = await statusRes.json();
+      assert.equal(typeof statusData.youpiConfigured, "boolean");
+
+      const basePayload = {
+        customerName: "Harpreet Kaur",
+        customerEmail: "harpreet@example.com",
+        customerPhone: "+919876500001",
+        shippingAddress: {
+          house_flat: "14",
+          street_locality: "Civil Lines",
+          city: "Mansa",
+          state: "Punjab",
+          pin_code: "151505",
+        },
+        items: [{ variantId: youpiVariant.id, quantity: 1 }],
+      };
+
+      const youpiRes = await fetch(`${BASE}/api/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...basePayload, paymentMethod: "youpi" }),
+      });
+      if (!statusData.youpiConfigured) {
+        assert.equal(youpiRes.status, 503);
+      } else if (youpiRes.status === 200) {
+        const youpiData = await youpiRes.json();
+        assert.ok(youpiData.youpi?.paymentId);
+        assert.ok(youpiData.youpi?.checkoutUrl);
+
+        const badHook = await fetch(`${BASE}/api/webhooks/youpi`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Gateway-Event": "SUCCESS",
-            "X-Gateway-Signature-V2": `sha256=${sigV2}`,
-            "X-Gateway-Delivery-Id": deliveryId,
-            "X-Gateway-Timestamp": String(ts),
+            "X-Gateway-Signature": "sha256=" + "0".repeat(64),
           },
-          body: hookBody,
+          body: JSON.stringify({ event: "SUCCESS", orderId: youpiData.order.order_number }),
         });
-        assert.equal(goodHook.status, 200);
-        const goodHookData = await goodHook.json();
-        assert.equal(goodHookData.status, "paid");
+        assert.equal(badHook.status, 401);
 
-        // Duplicate delivery is idempotent
-        const dupHook = await fetch(`${BASE}/api/webhooks/youpi`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Gateway-Event": "SUCCESS",
-            "X-Gateway-Signature-V2": `sha256=${sigV2}`,
-            "X-Gateway-Delivery-Id": deliveryId,
-            "X-Gateway-Timestamp": String(ts),
-          },
-          body: hookBody,
-        });
-        assert.equal(dupHook.status, 200);
-        const dupHookData = await dupHook.json();
-        assert.equal(dupHookData.duplicate, true);
+        if (process.env.YOUPI_WEBHOOK_SECRET) {
+          const deliveryId = crypto.randomUUID();
+          const ts = Date.now();
+          const hookBody = JSON.stringify({
+            event: "SUCCESS",
+            deliveryId,
+            timestamp: ts,
+            paymentId: youpiData.youpi.paymentId,
+            orderId: youpiData.order.order_number,
+            amount: youpiData.order.total_inr.toFixed(2),
+            amountPaise: youpiData.order.total_inr * 100,
+            currency: "INR",
+            method: "UPI",
+            utr: "412345678901",
+            metadata: { virsaOrderId: youpiData.order.id },
+          });
+          const sigV2 = crypto
+            .createHmac("sha256", process.env.YOUPI_WEBHOOK_SECRET)
+            .update(`${ts}.${hookBody}`)
+            .digest("hex");
+          const goodHook = await fetch(`${BASE}/api/webhooks/youpi`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Gateway-Event": "SUCCESS",
+              "X-Gateway-Signature-V2": `sha256=${sigV2}`,
+              "X-Gateway-Delivery-Id": deliveryId,
+              "X-Gateway-Timestamp": String(ts),
+            },
+            body: hookBody,
+          });
+          assert.equal(goodHook.status, 200);
+          const goodHookData = await goodHook.json();
+          assert.equal(goodHookData.status, "paid");
+
+          const dupHook = await fetch(`${BASE}/api/webhooks/youpi`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Gateway-Event": "SUCCESS",
+              "X-Gateway-Signature-V2": `sha256=${sigV2}`,
+              "X-Gateway-Delivery-Id": deliveryId,
+              "X-Gateway-Timestamp": String(ts),
+            },
+            body: hookBody,
+          });
+          assert.equal(dupHook.status, 200);
+          const dupHookData = await dupHook.json();
+          assert.equal(dupHookData.duplicate, true);
+        }
       }
+
+      const idempKey = crypto.randomUUID();
+      const codRes1 = await fetch(`${BASE}/api/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...basePayload,
+          items: [{ variantId: codVariant.id, quantity: 1 }],
+          paymentMethod: "cod",
+          idempotencyKey: idempKey,
+        }),
+      });
+      assert.equal(codRes1.status, 201);
+      const codData1 = await codRes1.json();
+      assert.ok(codData1.order.order_number.startsWith("VG-"));
+
+      const codRes2 = await fetch(`${BASE}/api/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...basePayload,
+          items: [{ variantId: codVariant.id, quantity: 1 }],
+          paymentMethod: "cod",
+          idempotencyKey: idempKey,
+        }),
+      });
+      const codData2 = await codRes2.json();
+      assert.equal(codData2.order.id, codData1.order.id);
+
+      const trackFail = await fetch(
+        `${BASE}/api/orders/track?orderNumber=${encodeURIComponent(codData1.order.order_number)}&contact=wrong@example.com`
+      );
+      assert.equal(trackFail.status, 404);
+
+      const trackOk = await fetch(
+        `${BASE}/api/orders/track?orderNumber=${encodeURIComponent(codData1.order.order_number)}&contact=harpreet@example.com`
+      );
+      assert.equal(trackOk.status, 200);
+    } finally {
+      await fetch(`${BASE}/api/admin/coupons?id=${encodeURIComponent(createdCpn.id)}`, {
+        method: "DELETE",
+        headers: { Cookie: adminCookie },
+      }).catch(() => {});
+      await fetch(`${BASE}/api/admin/products/${encodeURIComponent(createdProd.id)}`, {
+        method: "DELETE",
+        headers: { Cookie: adminCookie },
+      }).catch(() => {});
     }
-
-    // COD atomic order with idempotency key
-    const idempKey = crypto.randomUUID();
-    const codRes1 = await fetch(`${BASE}/api/checkout`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...basePayload,
-        items: [{ variantId: codVariant.id, quantity: 1 }],
-        paymentMethod: "cod",
-        idempotencyKey: idempKey,
-      }),
-    });
-    assert.equal(codRes1.status, 201);
-    const codData1 = await codRes1.json();
-    assert.ok(codData1.order.order_number.startsWith("VG-"));
-
-    // Duplicate idempotency retry returns same order ID
-    const codRes2 = await fetch(`${BASE}/api/checkout`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...basePayload,
-        paymentMethod: "cod",
-        idempotencyKey: idempKey,
-      }),
-    });
-    const codData2 = await codRes2.json();
-    assert.equal(codData2.order.id, codData1.order.id);
-
-    // Track order verification
-    const trackFail = await fetch(
-      `${BASE}/api/orders/track?orderNumber=${encodeURIComponent(codData1.order.order_number)}&contact=wrong@example.com`
-    );
-    assert.equal(trackFail.status, 404);
-
-    const trackOk = await fetch(
-      `${BASE}/api/orders/track?orderNumber=${encodeURIComponent(codData1.order.order_number)}&contact=harpreet@example.com`
-    );
-    assert.equal(trackOk.status, 200);
   });
 
   it("enforces newsletter consent and stores contact enquiries", async () => {

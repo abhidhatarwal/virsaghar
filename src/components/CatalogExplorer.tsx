@@ -555,21 +555,49 @@ export function CatalogExplorer({
         {/* Product Grid */}
         <div className="lg:col-span-9">
           {filtered.length === 0 ? (
-            <div className="bg-parchment/45 border border-charcoal/15 p-10 text-center space-y-3">
-              <p className="editorial-heading text-2xl">
-                No pairs match your current selection
-              </p>
-              <p className="text-xs sm:text-sm text-charcoal/70">
-                Try clearing a colour or size filter to explore more VIRSA GHAR styles.
-              </p>
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="px-6 py-2.5 bg-charcoal text-ivory text-xs uppercase tracking-[0.16em]"
-              >
-                Reset Filters
-              </button>
-            </div>
+            initialProducts.length === 0 ? (
+              <div className="bg-parchment/45 border border-charcoal/15 p-10 sm:p-14 text-center space-y-4">
+                <p className="text-[11px] uppercase tracking-[0.22em] text-gold-dark font-semibold">
+                  VIRSA GHAR
+                </p>
+                <p className="editorial-heading text-2xl sm:text-3xl text-charcoal">
+                  Collection Launching Soon
+                </p>
+                <p className="text-xs sm:text-sm text-charcoal/75 max-w-md mx-auto leading-relaxed">
+                  Our inaugural Punjabi jutti pieces are currently being prepared for launch. Explore our heritage story or contact our care desk for bespoke sizing enquiries.
+                </p>
+                <div className="pt-2 flex flex-wrap justify-center gap-3">
+                  <a
+                    href="/our-story"
+                    className="px-6 py-2.5 bg-maroon text-ivory text-xs uppercase tracking-[0.16em] hover:bg-maroon-dark transition-colors"
+                  >
+                    Explore Our Story
+                  </a>
+                  <a
+                    href="/contact"
+                    className="px-6 py-2.5 border border-charcoal text-charcoal text-xs uppercase tracking-[0.16em] hover:bg-charcoal hover:text-ivory transition-colors"
+                  >
+                    Contact Us
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-parchment/45 border border-charcoal/15 p-10 text-center space-y-3">
+                <p className="editorial-heading text-2xl">
+                  No pairs match your current selection
+                </p>
+                <p className="text-xs sm:text-sm text-charcoal/70">
+                  Try clearing a colour or size filter to explore more VIRSA GHAR styles.
+                </p>
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="px-6 py-2.5 bg-charcoal text-ivory text-xs uppercase tracking-[0.16em]"
+                >
+                  Reset Filters
+                </button>
+              </div>
+            )
           ) : (
             <>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-6">
