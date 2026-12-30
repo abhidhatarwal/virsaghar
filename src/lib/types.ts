@@ -294,6 +294,9 @@ export interface Order {
   tracking_number: string | null;
   shipping_partner: string | null;
   tracking_url: string | null;
+  payment_utr?: string | null;
+  payment_ref?: string | null;
+  payment_gateway_status?: string | null;
   created_at: string;
   updated_at: string;
   items?: OrderItem[];
@@ -371,6 +374,9 @@ export interface SiteSettings {
   delivery_estimate_express: string;
   cod_enabled: boolean;
   cod_fee_inr: number;
+  upi_enabled: boolean;
+  upi_vpa: string;
+  upi_payee_name: string;
   return_window_days: number;
   exchange_conditions: string;
   tax_included_in_price: boolean;

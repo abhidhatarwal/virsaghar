@@ -3,7 +3,11 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb, withTransaction } from "@/lib/db";
 import { dispatchOrderNotification } from "@/lib/integrations/notifications";
-import { getYoupiPaymentStatus, isYoupiConfigured } from "@/lib/integrations/youpi";
+import {
+  getYoupiPaymentStatus,
+  isExternalYoupiConfigured,
+} from "@/lib/integrations/youpi";
+import { isValidUpiUtr } from "@/lib/integrations/upi-qr";
 import { hydrateOrder, restoreOrderInventory } from "@/lib/orders";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { sanitizeText } from "@/lib/sanitize";
@@ -72,8 +76,8 @@ export async function GET(req: Request) {
     });
   }
 
-  // Fallback server-to-server status poll when webhook hasn't arrived yet
-  if (isYoupiConfigured()) {
+  // Fallback server-to-server status poll when external YouPI-PG webhook hasn't arrived yet
+  if (isExternalYoupiConfigured()) {
     try {
       const lookup = await getYoupiPaymentStatus(paymentId);
       const gwStatus = String(lookup.status || "").toUpperCase();
@@ -252,4 +256,123 @@ export async function POST(req: Request) {
   }
 
   return NextResponse.json({ ok: true, status: "cancelled" });
+}
+
+export async function PATCH(req: Request) {
+  const ip = getClientIp(req);
+  const limit = checkRateLimit(`youpi-utr:${ip}`, 20, 15 * 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many verification attempts. Please wait a few minutes." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
+    );
+  }
+
+  const body = (await req.json()) as {
+    orderId?: string;
+    paymentId?: string;
+    utr?: string;
+  };
+  const orderId = sanitizeText(body.orderId, 80);
+  const paymentId = sanitizeText(body.paymentId, 80);
+  const utr = sanitizeText(body.utr, 32).toUpperCase();
+
+  if (!orderId || !paymentId) {
+    return NextResponse.json(
+      { error: "orderId and paymentId are required." },
+      { status: 400 }
+    );
+  }
+
+  if (!isValidUpiUtr(utr)) {
+    return NextResponse.json(
+      { error: "Please enter a valid 12-digit UPI Reference / UTR number." },
+      { status: 400 }
+    );
+  }
+
+  const db = await getDb();
+  const payRow = await db.queryOne<Record<string, unknown>>(
+    "SELECT * FROM payments WHERE order_id = ? AND gateway = 'youpi' AND gateway_order_id = ? LIMIT 1",
+    [orderId, paymentId]
+  );
+  if (!payRow) {
+    return NextResponse.json({ error: "Payment session not found." }, { status: 404 });
+  }
+
+  const orderRow = await db.queryOne<Record<string, unknown>>(
+    "SELECT * FROM orders WHERE id = ?",
+    [orderId]
+  );
+  if (!orderRow) {
+    return NextResponse.json({ error: "Order not found." }, { status: 404 });
+  }
+
+  if (orderRow.payment_status === "paid") {
+    return NextResponse.json({
+      paymentStatus: "paid",
+      gatewayStatus: "SUCCESS",
+      order: await hydrateOrder(orderRow),
+    });
+  }
+
+  if (orderRow.payment_status === "failed") {
+    return NextResponse.json(
+      { error: "This payment session was cancelled or expired. Please place a new order." },
+      { status: 400 }
+    );
+  }
+
+  const duplicateUtr = await db.queryOne<{ id: string }>(
+    "SELECT id FROM payments WHERE gateway_payment_id = ? AND order_id != ? AND status IN ('manual_review', 'captured')",
+    [utr, orderId]
+  );
+  if (duplicateUtr) {
+    return NextResponse.json(
+      { error: "This UTR / Reference number has already been submitted for another order." },
+      { status: 409 }
+    );
+  }
+
+  const updatedOrder = await withTransaction(async (tx) => {
+    await tx.execute(
+      "UPDATE payments SET status = 'manual_review', gateway_payment_id = ? WHERE id = ?",
+      [utr, String(payRow.id)]
+    );
+    await tx.execute(
+      "UPDATE orders SET updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+      [orderId]
+    );
+    await tx.execute(
+      `INSERT INTO order_status_history (id, order_id, status, note, changed_by)
+       VALUES (?, ?, 'Order Placed', ?, 'customer')`,
+      [
+        crypto.randomUUID(),
+        orderId,
+        `Customer submitted UPI UTR ${utr} for verification.`,
+      ]
+    );
+    const refreshed = await tx.queryOne<Record<string, unknown>>(
+      "SELECT * FROM orders WHERE id = ?",
+      [orderId]
+    );
+    return hydrateOrder(refreshed!, tx);
+  });
+
+  await dispatchOrderNotification({
+    orderId,
+    orderNumber: updatedOrder.order_number,
+    email: updatedOrder.customer_email,
+    phone: updatedOrder.customer_phone,
+    eventType: "order_confirmation",
+    subject: `VIRSA GHAR — UPI Reference Received (${updatedOrder.order_number})`,
+    message: `Sat Sri Akal ${updatedOrder.customer_name},\n\nWe received your UPI Reference / UTR (${utr}) for order ${updatedOrder.order_number} (₹${updatedOrder.total_inr.toLocaleString("en-IN")}). Our team is verifying the transfer and will send your confirmation shortly.`,
+  });
+
+  return NextResponse.json({
+    paymentStatus: "manual_review",
+    gatewayStatus: "MANUAL_REVIEW",
+    utr,
+    order: updatedOrder,
+  });
 }

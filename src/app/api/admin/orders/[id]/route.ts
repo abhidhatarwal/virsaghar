@@ -64,11 +64,27 @@ export async function PATCH(
     }
 
     const updated = await withTransaction(async (tx) => {
-      const nextStatus = body.order_status || String(existing.order_status);
+      const nextStatus =
+        body.order_status ||
+        (body.payment_status === "paid" && existing.order_status === "Order Placed"
+          ? "Payment Confirmed"
+          : String(existing.order_status));
       const nextPaymentStatus = body.payment_status || String(existing.payment_status);
 
       if (nextStatus === "Cancelled" && existing.order_status !== "Cancelled") {
         await restoreOrderInventory(id, tx);
+      }
+
+      if (nextPaymentStatus === "paid") {
+        await tx.execute(
+          "UPDATE payments SET status = 'captured' WHERE order_id = ?",
+          [id]
+        );
+      } else if (nextPaymentStatus === "refunded") {
+        await tx.execute(
+          "UPDATE payments SET status = 'refunded' WHERE order_id = ?",
+          [id]
+        );
       }
 
       await tx.execute(
@@ -108,6 +124,21 @@ export async function PATCH(
       );
       return hydrateOrder(row!, tx);
     });
+
+    if (
+      updated.payment_status === "paid" &&
+      existing.payment_status !== "paid"
+    ) {
+      await dispatchOrderNotification({
+        orderId: updated.id,
+        orderNumber: updated.order_number,
+        email: updated.customer_email,
+        phone: updated.customer_phone,
+        eventType: "payment_confirmation",
+        subject: `VIRSA GHAR — Payment Verified (${updated.order_number})`,
+        message: `Sat Sri Akal ${updated.customer_name},\n\nWe have verified your payment of ₹${updated.total_inr.toLocaleString("en-IN")} for order ${updated.order_number}. Your order is now confirmed for dispatch.`,
+      });
+    }
 
     if (
       updated.order_status === "Shipped" ||

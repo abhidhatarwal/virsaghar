@@ -413,6 +413,11 @@ export async function hydrateOrder(
     [orderId]
   );
 
+  const paymentRow = await db.queryOne<Record<string, unknown>>(
+    "SELECT gateway_order_id, gateway_payment_id, status FROM payments WHERE order_id = ? ORDER BY created_at DESC LIMIT 1",
+    [orderId]
+  );
+
   const items: OrderItem[] = itemsRows.map((i) => ({
     id: String(i.id),
     order_id: orderId,
@@ -472,6 +477,9 @@ export async function hydrateOrder(
     tracking_number: row.tracking_number ? String(row.tracking_number) : null,
     shipping_partner: row.shipping_partner ? String(row.shipping_partner) : null,
     tracking_url: row.tracking_url ? String(row.tracking_url) : null,
+    payment_ref: paymentRow?.gateway_order_id ? String(paymentRow.gateway_order_id) : null,
+    payment_utr: paymentRow?.gateway_payment_id ? String(paymentRow.gateway_payment_id) : null,
+    payment_gateway_status: paymentRow?.status ? String(paymentRow.status) : null,
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
     items,

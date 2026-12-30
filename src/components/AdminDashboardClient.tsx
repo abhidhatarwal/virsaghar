@@ -869,6 +869,24 @@ export function AdminDashboardClient({
                   </div>
                 </div>
 
+                {settings && !settings.upi_vpa?.trim() && (
+                  <div className="px-5 py-4 rounded-2xl bg-amber-50/80 border border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950">
+                    <div>
+                      <p className="font-semibold">Online UPI Checkout needs your Business UPI ID</p>
+                      <p className="text-amber-900/80 mt-0.5">
+                        Add your VPA (e.g. <span className="font-mono">yourname@okaxis</span>) in Store Settings to enable live UPI QR payments at checkout.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setTab("settings")}
+                      className="px-4 py-2 rounded-lg bg-maroon text-ivory text-[11px] uppercase tracking-[0.14em] font-medium"
+                    >
+                      Configure UPI ID →
+                    </button>
+                  </div>
+                )}
+
                 {overview && (
                   <>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
@@ -1088,6 +1106,22 @@ export function AdminDashboardClient({
                             <span className="inline-block px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-700 uppercase text-[10px] font-medium">
                               {ord.payment_method} · {ord.payment_status}
                             </span>
+                            {ord.payment_utr && (
+                              <span
+                                className={`block px-2.5 py-0.5 rounded-full text-[10px] font-mono ${
+                                  ord.payment_gateway_status === "manual_review" &&
+                                  ord.payment_status === "pending"
+                                    ? "bg-amber-100 text-amber-900 font-semibold"
+                                    : "bg-emerald-50 text-emerald-800"
+                                }`}
+                              >
+                                UTR: {ord.payment_utr}
+                                {ord.payment_gateway_status === "manual_review" &&
+                                ord.payment_status === "pending"
+                                  ? " (Verify)"
+                                  : ""}
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -1153,7 +1187,9 @@ export function AdminDashboardClient({
                                   }
                                   className="px-3 py-1.5 rounded-lg border border-neutral-200 hover:border-emerald-600 text-emerald-700 font-medium"
                                 >
-                                  Mark Paid
+                                  {ord.payment_utr && ord.payment_status === "pending"
+                                    ? "Verify UTR & Mark Paid"
+                                    : "Mark Paid"}
                                 </button>
                                 <button
                                   type="button"
@@ -1863,6 +1899,78 @@ export function AdminDashboardClient({
                                 }
                                 className={inputCls}
                               />
+                            </label>
+                          </div>
+
+                          <div className={`${cardCls} p-6 space-y-3.5`}>
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+                              <h2 className="editorial-heading text-2xl font-medium">
+                                UPI Payment Gateway
+                              </h2>
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                                  settings.upi_enabled !== false && settings.upi_vpa?.trim()
+                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    : "bg-amber-50 text-amber-800 border border-amber-200"
+                                }`}
+                              >
+                                {settings.upi_enabled !== false && settings.upi_vpa?.trim()
+                                  ? "Live & Active"
+                                  : "Needs UPI ID"}
+                              </span>
+                            </div>
+                            <p className="text-xs text-neutral-500 leading-relaxed">
+                              Customers scan a dynamic UPI QR code or pay via GPay / PhonePe / Paytm and submit their 12-digit UTR for verification in Orders.
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <label className="block">
+                                <span className="block pb-1 text-neutral-600">
+                                  Business UPI ID (VPA)
+                                </span>
+                                <input
+                                  type="text"
+                                  placeholder="e.g. yourname@okaxis or 98xxxxxxxx@ybl"
+                                  value={settings.upi_vpa || ""}
+                                  onChange={(e) =>
+                                    setSettings({
+                                      ...settings,
+                                      upi_vpa: e.target.value,
+                                    })
+                                  }
+                                  className={`${inputCls} font-mono`}
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="block pb-1 text-neutral-600">
+                                  Account / Payee Name
+                                </span>
+                                <input
+                                  type="text"
+                                  placeholder="VIRSA GHAR"
+                                  value={settings.upi_payee_name || "VIRSA GHAR"}
+                                  onChange={(e) =>
+                                    setSettings({
+                                      ...settings,
+                                      upi_payee_name: e.target.value,
+                                    })
+                                  }
+                                  className={inputCls}
+                                />
+                              </label>
+                            </div>
+                            <label className="flex items-center gap-2 pt-1">
+                              <input
+                                type="checkbox"
+                                checked={settings.upi_enabled !== false}
+                                onChange={(e) =>
+                                  setSettings({
+                                    ...settings,
+                                    upi_enabled: e.target.checked,
+                                  })
+                                }
+                                className="accent-maroon"
+                              />
+                              <span>Enable Online UPI Checkout</span>
                             </label>
                           </div>
 

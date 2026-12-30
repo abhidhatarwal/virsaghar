@@ -2,17 +2,40 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ExternalLink, Gift, Lock, RefreshCw, ShieldCheck } from "lucide-react";
+import {
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Gift,
+  Lock,
+  QrCode,
+  RefreshCw,
+  ShieldCheck,
+  Smartphone,
+} from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
 import type { Order } from "@/lib/types";
 import { trackEvent } from "@/lib/track";
 
 interface ActiveYoupiSession {
+  provider: "external_youpi" | "builtin_upi";
   orderId: string;
   orderNumber: string;
   paymentId: string;
-  checkoutUrl: string;
   totalInr: number;
+  checkoutUrl?: string;
+  payeeVpa?: string;
+  payeeName?: string;
+  upiUri?: string;
+  qrDataUri?: string;
+  appLinks?: {
+    generic: string;
+    gpay: string;
+    phonepe: string;
+    paytm: string;
+    bhim: string;
+  };
+  expiresAt?: string;
 }
 
 const YOUPI_SESSION_KEY = "vg_active_youpi_session";
@@ -53,6 +76,10 @@ export default function CheckoutPage() {
   const [youpiConfigured, setYoupiConfigured] = useState<boolean | null>(null);
   const [activeYoupi, setActiveYoupi] = useState<ActiveYoupiSession | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
+  const [utrInput, setUtrInput] = useState("");
+  const [utrSubmitting, setUtrSubmitting] = useState(false);
+  const [utrError, setUtrError] = useState("");
+  const [copiedVpa, setCopiedVpa] = useState(false);
   const [idempotencyKey] = useState(() =>
     typeof crypto !== "undefined" && crypto.randomUUID
       ? crypto.randomUUID()
@@ -281,6 +308,23 @@ export default function CheckoutPage() {
         error?: string;
         order?: Order;
         youpi?: { paymentId: string; checkoutUrl: string; status: string };
+        builtinUpi?: {
+          paymentId: string;
+          provider: "builtin_upi";
+          payeeVpa: string;
+          payeeName: string;
+          amountInr: number;
+          upiUri: string;
+          qrDataUri: string;
+          appLinks: {
+            generic: string;
+            gpay: string;
+            phonepe: string;
+            paytm: string;
+            bhim: string;
+          };
+          expiresAt: string;
+        };
       };
 
       if (!res.ok || !data.order) {
@@ -305,14 +349,39 @@ export default function CheckoutPage() {
         return;
       }
 
-      // YouPI-PG UPI Flow
+      if (data.builtinUpi) {
+        const sessionObj: ActiveYoupiSession = {
+          provider: "builtin_upi",
+          orderId: data.order.id,
+          orderNumber: data.order.order_number,
+          paymentId: data.builtinUpi.paymentId,
+          totalInr: data.order.total_inr,
+          payeeVpa: data.builtinUpi.payeeVpa,
+          payeeName: data.builtinUpi.payeeName,
+          upiUri: data.builtinUpi.upiUri,
+          qrDataUri: data.builtinUpi.qrDataUri,
+          appLinks: data.builtinUpi.appLinks,
+          expiresAt: data.builtinUpi.expiresAt,
+        };
+        try {
+          sessionStorage.setItem(YOUPI_SESSION_KEY, JSON.stringify(sessionObj));
+        } catch {}
+        setUtrInput("");
+        setUtrError("");
+        setActiveYoupi(sessionObj);
+        setSubmitting(false);
+        return;
+      }
+
+      // External YouPI-PG UPI Flow
       if (!data.youpi?.checkoutUrl || !data.youpi?.paymentId) {
-        setErrorMsg("YouPI payment session details were not returned.");
+        setErrorMsg("UPI payment session details were not returned.");
         setSubmitting(false);
         return;
       }
 
       const sessionObj: ActiveYoupiSession = {
+        provider: "external_youpi",
         orderId: data.order.id,
         orderNumber: data.order.order_number,
         paymentId: data.youpi.paymentId,
@@ -328,6 +397,48 @@ export default function CheckoutPage() {
     } catch {
       setErrorMsg("Unexpected checkout error. Please try again.");
       setSubmitting(false);
+    }
+  };
+
+  const handleSubmitUtr = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeYoupi) return;
+    setUtrError("");
+    setUtrSubmitting(true);
+    try {
+      const res = await fetch("/api/checkout/youpi-status", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: activeYoupi.orderId,
+          paymentId: activeYoupi.paymentId,
+          utr: utrInput.trim(),
+        }),
+      });
+      const d = (await res.json()) as {
+        error?: string;
+        paymentStatus?: string;
+        order?: Order;
+      };
+      if (!res.ok || !d.order) {
+        setUtrError(d.error || "Unable to verify UTR format. Please check and retry.");
+        setUtrSubmitting(false);
+        return;
+      }
+      try {
+        sessionStorage.removeItem(YOUPI_SESSION_KEY);
+      } catch {}
+      setActiveYoupi(null);
+      clearCart();
+      if (d.paymentStatus === "paid") {
+        setConfirmedOrder(d.order);
+      } else {
+        setManualReviewOrder(d.order);
+      }
+    } catch {
+      setUtrError("Network error while submitting UTR. Please retry.");
+    } finally {
+      setUtrSubmitting(false);
     }
   };
 
@@ -367,6 +478,158 @@ export default function CheckoutPage() {
   }
 
   if (activeYoupi && !confirmedOrder) {
+    if (activeYoupi.provider === "builtin_upi" && activeYoupi.qrDataUri) {
+      return (
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+          <div className="bg-cream border border-beige p-6 sm:p-10 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-beige pb-4">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.22em] text-maroon">
+                  VIRSA GHAR Direct UPI Checkout
+                </p>
+                <h1 className="editorial-heading text-2xl sm:text-3xl font-medium">
+                  Order {activeYoupi.orderNumber}
+                </h1>
+              </div>
+              <div className="text-right">
+                <span className="text-[11px] uppercase tracking-[0.16em] text-charcoal/60 block">
+                  Amount Payable
+                </span>
+                <span className="text-2xl font-semibold text-maroon">
+                  ₹{activeYoupi.totalInr.toLocaleString("en-IN")}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+              <div className="md:col-span-5 bg-white border border-beige p-5 flex flex-col items-center space-y-3">
+                <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-charcoal/70">
+                  <QrCode className="w-3.5 h-3.5 text-maroon" />
+                  <span>Scan With Any UPI App</span>
+                </div>
+                <img
+                  src={activeYoupi.qrDataUri}
+                  alt={`UPI QR Code for Order ${activeYoupi.orderNumber}`}
+                  className="w-52 h-52 border border-beige/60"
+                />
+                <div className="w-full pt-2 border-t border-beige text-center space-y-1">
+                  <p className="text-[11px] text-charcoal/60">
+                    Payee: <strong className="text-charcoal">{activeYoupi.payeeName}</strong>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeYoupi.payeeVpa) {
+                        void navigator.clipboard.writeText(activeYoupi.payeeVpa);
+                        setCopiedVpa(true);
+                        setTimeout(() => setCopiedVpa(false), 2000);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cream border border-beige text-xs font-mono hover:border-maroon transition-colors"
+                  >
+                    <span>{activeYoupi.payeeVpa}</span>
+                    <Copy className="w-3 h-3 text-maroon" />
+                    {copiedVpa && <span className="text-[10px] text-maroon font-sans">Copied</span>}
+                  </button>
+                </div>
+              </div>
+
+              <div className="md:col-span-7 space-y-5">
+                {activeYoupi.appLinks && (
+                  <div className="space-y-2.5">
+                    <p className="text-xs uppercase tracking-[0.16em] text-charcoal/70 flex items-center gap-1.5">
+                      <Smartphone className="w-3.5 h-3.5 text-maroon" />
+                      <span>Or Tap to Pay on Mobile</span>
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <a
+                        href={activeYoupi.appLinks.generic}
+                        className="px-3 py-2.5 bg-charcoal text-ivory text-center uppercase tracking-[0.12em] font-medium hover:bg-maroon transition-colors col-span-2"
+                      >
+                        Open Installed UPI App
+                      </a>
+                      <a
+                        href={activeYoupi.appLinks.gpay}
+                        className="px-3 py-2 bg-ivory border border-beige text-center hover:border-maroon transition-colors"
+                      >
+                        Google Pay
+                      </a>
+                      <a
+                        href={activeYoupi.appLinks.phonepe}
+                        className="px-3 py-2 bg-ivory border border-beige text-center hover:border-maroon transition-colors"
+                      >
+                        PhonePe
+                      </a>
+                      <a
+                        href={activeYoupi.appLinks.paytm}
+                        className="px-3 py-2 bg-ivory border border-beige text-center hover:border-maroon transition-colors"
+                      >
+                        Paytm
+                      </a>
+                      <a
+                        href={activeYoupi.appLinks.bhim}
+                        className="px-3 py-2 bg-ivory border border-beige text-center hover:border-maroon transition-colors"
+                      >
+                        BHIM / Other
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmitUtr} className="bg-ivory border border-beige p-4 space-y-3">
+                  <div>
+                    <label className="text-xs uppercase tracking-[0.14em] font-medium block pb-1">
+                      Step 2: Enter 12-Digit UPI Reference / UTR Number *
+                    </label>
+                    <p className="text-[11px] text-charcoal/70 pb-2">
+                      After completing payment of ₹{activeYoupi.totalInr.toLocaleString("en-IN")}, enter your UPI Transaction ID / UTR below to submit for verification.
+                    </p>
+                    <input
+                      type="text"
+                      required
+                      minLength={10}
+                      maxLength={22}
+                      value={utrInput}
+                      onChange={(e) => setUtrInput(e.target.value.toUpperCase())}
+                      placeholder="e.g. 436128901234"
+                      className="w-full px-3.5 py-2.5 bg-cream border border-beige text-sm font-mono uppercase focus:border-maroon focus:outline-none"
+                    />
+                  </div>
+                  {utrError && <p className="text-xs text-maroon">{utrError}</p>}
+                  <button
+                    type="submit"
+                    disabled={utrSubmitting}
+                    className="w-full py-3 bg-maroon text-ivory hover:bg-maroon-dark text-xs uppercase tracking-[0.18em] font-medium transition-colors disabled:opacity-60"
+                  >
+                    {utrSubmitting ? "Submitting Reference..." : "Confirm UPI Payment & Submit UTR"}
+                  </button>
+                </form>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => void syncYoupiStatus(activeYoupi)}
+                    disabled={checkingStatus}
+                    className="inline-flex items-center gap-1.5 text-charcoal/75 hover:text-maroon"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${checkingStatus ? "animate-spin" : ""}`} />
+                    <span>{checkingStatus ? "Checking..." : "Refresh Status"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCancelYoupiSession()}
+                    className="text-charcoal/65 underline underline-offset-4 hover:text-maroon"
+                  >
+                    Cancel &amp; Release Reserved Pairs
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-16">
         <div className="bg-cream border border-beige p-8 sm:p-10 space-y-6 text-center">

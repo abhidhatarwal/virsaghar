@@ -5,9 +5,12 @@ import { getDb } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import { createOrderAtomic, restoreOrderInventory, type CartLineInput } from "@/lib/orders";
 import {
+  createBuiltinUpiSession,
   createYoupiPaymentSession,
+  isExternalYoupiConfigured,
   isYoupiConfigured,
 } from "@/lib/integrations/youpi";
+import { getSiteSettings } from "@/lib/settings";
 import { dispatchOrderNotification } from "@/lib/integrations/notifications";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
@@ -84,11 +87,13 @@ export async function POST(req: Request) {
           ? "express"
           : "standard";
 
-    if (paymentMethod === "youpi" && !isYoupiConfigured()) {
+    const settings = await getSiteSettings();
+
+    if (paymentMethod === "youpi" && !isYoupiConfigured(settings)) {
       return NextResponse.json(
         {
           error:
-            "Online UPI checkout is temporarily unavailable. Please select Cash on Delivery to place your order.",
+            "Online UPI checkout is not yet activated in Store Settings. Please select Cash on Delivery or configure a business UPI ID in Admin -> Store Settings.",
           code: "YOUPI_NOT_CONFIGURED",
         },
         { status: 503 }
@@ -124,37 +129,73 @@ export async function POST(req: Request) {
 
     if (paymentMethod === "youpi") {
       try {
-        const siteBase = (
-          process.env.NEXT_PUBLIC_SITE_URL || "https://www.virsaghar.shop"
-        ).replace(/\/$/, "");
-        const session = await createYoupiPaymentSession({
-          orderId: order.order_number,
+        const db = await getDb();
+
+        if (isExternalYoupiConfigured()) {
+          const siteBase = (
+            process.env.NEXT_PUBLIC_SITE_URL || "https://www.virsaghar.shop"
+          ).replace(/\/$/, "");
+          const session = await createYoupiPaymentSession({
+            orderId: order.order_number,
+            amountInr: order.total_inr,
+            returnUrl: `${siteBase}/checkout?youpi_order=${encodeURIComponent(order.id)}`,
+            customerName,
+            customerEmail,
+            customerPhone,
+            idempotencyKey: order.id,
+            metadata: {
+              virsaOrderId: order.id,
+              orderNumber: order.order_number,
+            },
+          });
+
+          const existingPay = await db.queryOne<{ id: string }>(
+            "SELECT id FROM payments WHERE order_id = ? AND gateway_order_id = ?",
+            [order.id, session.paymentId]
+          );
+          if (!existingPay) {
+            await db.execute(
+              `INSERT INTO payments (id, order_id, gateway, gateway_order_id, amount_inr, currency, status)
+               VALUES (?, ?, 'youpi', ?, ?, 'INR', 'created')`,
+              [crypto.randomUUID(), order.id, session.paymentId, order.total_inr]
+            );
+          }
+
+          return NextResponse.json({
+            order,
+            youpi: {
+              paymentId: session.paymentId,
+              checkoutUrl: session.checkoutUrl,
+              status: session.status,
+            },
+          });
+        }
+
+        const builtinSession = createBuiltinUpiSession({
+          orderNumber: order.order_number,
           amountInr: order.total_inr,
-          returnUrl: `${siteBase}/checkout?youpi_order=${encodeURIComponent(order.id)}`,
-          customerName,
-          customerEmail,
-          customerPhone,
-          idempotencyKey: order.id,
-          metadata: {
-            virsaOrderId: order.id,
-            orderNumber: order.order_number,
-          },
+          settings,
         });
 
-        const db = await getDb();
         await db.execute(
-          `INSERT INTO payments (id, order_id, gateway, gateway_order_id, amount_inr, currency, status)
-           VALUES (?, ?, 'youpi', ?, ?, 'INR', 'created')`,
-          [crypto.randomUUID(), order.id, session.paymentId, order.total_inr]
+          `INSERT INTO payments (id, order_id, gateway, gateway_order_id, amount_inr, currency, status, raw_payload_json)
+           VALUES (?, ?, 'youpi', ?, ?, 'INR', 'created', ?)`,
+          [
+            crypto.randomUUID(),
+            order.id,
+            builtinSession.paymentId,
+            order.total_inr,
+            JSON.stringify({
+              provider: "builtin_upi",
+              payeeVpa: builtinSession.payeeVpa,
+              expiresAt: builtinSession.expiresAt,
+            }),
+          ]
         );
 
         return NextResponse.json({
           order,
-          youpi: {
-            paymentId: session.paymentId,
-            checkoutUrl: session.checkoutUrl,
-            status: session.status,
-          },
+          builtinUpi: builtinSession,
         });
       } catch (err) {
         const db = await getDb();

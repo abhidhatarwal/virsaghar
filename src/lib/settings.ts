@@ -240,6 +240,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   delivery_estimate_express: "2–4 business days (select pin codes)",
   cod_enabled: true,
   cod_fee_inr: 60,
+  upi_enabled: true,
+  upi_vpa: "",
+  upi_payee_name: "VIRSA GHAR",
   return_window_days: 7,
   exchange_conditions:
     "Unworn pairs in original packaging with intact tags may be requested for size exchange or return within 7 days of delivery.",

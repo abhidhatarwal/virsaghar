@@ -1,4 +1,11 @@
 import crypto from "node:crypto";
+import type { SiteSettings } from "@/lib/types";
+import {
+  buildUpiAppLinks,
+  buildUpiPaymentUri,
+  generateUpiQrDataUri,
+  isValidUpiVpa,
+} from "./upi-qr";
 
 function getYoupiApiUrl(): string {
   const raw =
@@ -9,7 +16,7 @@ function getYoupiApiUrl(): string {
   return raw.trim().replace(/\/+$/, "");
 }
 
-export function isYoupiConfigured(): boolean {
+export function isExternalYoupiConfigured(): boolean {
   return Boolean(
     getYoupiApiUrl() &&
       process.env.YOUPI_MERCHANT_ID?.trim() &&
@@ -18,14 +25,97 @@ export function isYoupiConfigured(): boolean {
   );
 }
 
-export function getYoupiConfigStatus() {
+export function resolveBuiltinUpiConfig(
+  settings?: Pick<SiteSettings, "upi_enabled" | "upi_vpa" | "upi_payee_name" | "brand_name">
+) {
+  const envVpa = process.env.UPI_VPA?.trim() || "";
+  const settingsVpa = settings?.upi_vpa?.trim() || "";
+  const activeVpa = envVpa || settingsVpa;
+  const enabled = settings ? settings.upi_enabled !== false : true;
+  const payeeName =
+    process.env.UPI_PAYEE_NAME?.trim() ||
+    settings?.upi_payee_name?.trim() ||
+    settings?.brand_name?.trim() ||
+    "VIRSA GHAR";
+  const valid = enabled && isValidUpiVpa(activeVpa);
+
   return {
-    configured: isYoupiConfigured(),
+    configured: valid,
+    enabled,
+    payeeVpa: valid ? activeVpa : "",
+    payeeName,
+  };
+}
+
+export function isYoupiConfigured(
+  settings?: Pick<SiteSettings, "upi_enabled" | "upi_vpa" | "upi_payee_name" | "brand_name">
+): boolean {
+  return isExternalYoupiConfigured() || resolveBuiltinUpiConfig(settings).configured;
+}
+
+export function getYoupiConfigStatus(
+  settings?: Pick<SiteSettings, "upi_enabled" | "upi_vpa" | "upi_payee_name" | "brand_name">
+) {
+  const external = isExternalYoupiConfigured();
+  const builtin = resolveBuiltinUpiConfig(settings);
+  return {
+    configured: external || builtin.configured,
+    provider: external
+      ? ("external_youpi" as const)
+      : builtin.configured
+        ? ("builtin_upi" as const)
+        : ("unconfigured" as const),
     hasApiUrl: Boolean(getYoupiApiUrl()),
     hasMerchantId: Boolean(process.env.YOUPI_MERCHANT_ID?.trim()),
     hasApiKey: Boolean(process.env.YOUPI_API_KEY?.trim()),
     hasWebhookSecret: Boolean(process.env.YOUPI_WEBHOOK_SECRET?.trim()),
-    mode: process.env.YOUPI_PAYMENT_METHOD === "MANUAL_UPI" ? "MANUAL_UPI" : "UPI",
+    hasBuiltinVpa: builtin.configured,
+    mode:
+      process.env.YOUPI_PAYMENT_METHOD === "MANUAL_UPI" || (!external && builtin.configured)
+        ? "MANUAL_UPI"
+        : "UPI",
+  };
+}
+
+export interface BuiltinUpiSession {
+  paymentId: string;
+  provider: "builtin_upi";
+  payeeVpa: string;
+  payeeName: string;
+  amountInr: number;
+  upiUri: string;
+  qrDataUri: string;
+  appLinks: ReturnType<typeof buildUpiAppLinks>;
+  expiresAt: string;
+}
+
+export function createBuiltinUpiSession(params: {
+  orderNumber: string;
+  amountInr: number;
+  settings?: Pick<SiteSettings, "upi_enabled" | "upi_vpa" | "upi_payee_name" | "brand_name">;
+}): BuiltinUpiSession {
+  const config = resolveBuiltinUpiConfig(params.settings);
+  if (!config.configured) {
+    throw new Error("UPI_NOT_CONFIGURED");
+  }
+  const paymentId = `upi_${crypto.randomUUID().replace(/-/g, "").slice(0, 18)}`;
+  const upiUri = buildUpiPaymentUri({
+    payeeVpa: config.payeeVpa,
+    payeeName: config.payeeName,
+    amountInr: params.amountInr,
+    transactionRef: params.orderNumber,
+    transactionNote: `VIRSA GHAR ${params.orderNumber}`,
+  });
+  return {
+    paymentId,
+    provider: "builtin_upi",
+    payeeVpa: config.payeeVpa,
+    payeeName: config.payeeName,
+    amountInr: params.amountInr,
+    upiUri,
+    qrDataUri: generateUpiQrDataUri(upiUri, 240),
+    appLinks: buildUpiAppLinks(upiUri),
+    expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
   };
 }
 

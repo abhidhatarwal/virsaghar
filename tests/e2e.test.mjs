@@ -208,20 +208,115 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
       });
       if (!statusData.youpiConfigured) {
         assert.equal(youpiRes.status, 503);
+
+        // Configure Built-in UPI PG via Admin Store Settings, verify QR + UTR + Admin verification, then restore settings
+        const prevSettingsRes = await fetch(`${BASE}/api/admin/settings`, {
+          headers: { Cookie: adminCookie },
+        });
+        const prevSettingsData = await prevSettingsRes.json();
+        const prevVpa = prevSettingsData.settings?.upi_vpa ?? "";
+        try {
+          // Reject placeholder VPA
+          const badVpaRes = await fetch(`${BASE}/api/admin/settings`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", Cookie: adminCookie },
+            body: JSON.stringify({ upi_vpa: "merchant@upi" }),
+          });
+          assert.equal(badVpaRes.status, 400);
+
+          const saveVpaRes = await fetch(`${BASE}/api/admin/settings`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", Cookie: adminCookie },
+            body: JSON.stringify({
+              upi_enabled: true,
+              upi_vpa: "virsaghar.e2e@okaxis",
+              upi_payee_name: "VIRSA GHAR",
+            }),
+          });
+          assert.equal(saveVpaRes.status, 200);
+
+          const enabledStatus = await fetch(`${BASE}/api/checkout/status`).then((r) =>
+            r.json()
+          );
+          assert.equal(enabledStatus.youpiConfigured, true);
+          assert.equal(enabledStatus.youpiProvider, "builtin_upi");
+
+          const builtinCheckout = await fetch(`${BASE}/api/checkout`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...basePayload, paymentMethod: "youpi" }),
+          });
+          assert.equal(builtinCheckout.status, 200);
+          const builtinData = await builtinCheckout.json();
+          assert.ok(builtinData.builtinUpi?.paymentId?.startsWith("upi_"));
+          assert.ok(builtinData.builtinUpi?.upiUri?.startsWith("upi://pay?"));
+          assert.ok(
+            builtinData.builtinUpi?.qrDataUri?.startsWith("data:image/svg+xml;base64,")
+          );
+
+          // Invalid UTR format rejected
+          const badUtrRes = await fetch(`${BASE}/api/checkout/youpi-status`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderId: builtinData.order.id,
+              paymentId: builtinData.builtinUpi.paymentId,
+              utr: "123",
+            }),
+          });
+          assert.equal(badUtrRes.status, 400);
+
+          // Valid 12-digit UTR submitted -> manual_review
+          const testUtr = String(Date.now()).slice(-12);
+          const submitUtrRes = await fetch(`${BASE}/api/checkout/youpi-status`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderId: builtinData.order.id,
+              paymentId: builtinData.builtinUpi.paymentId,
+              utr: testUtr,
+            }),
+          });
+          assert.equal(submitUtrRes.status, 200);
+          const submitUtrData = await submitUtrRes.json();
+          assert.equal(submitUtrData.paymentStatus, "manual_review");
+
+          // Admin verifies UTR & marks paid -> Payment Confirmed + payment_utr hydrated
+          const markPaidRes = await fetch(
+            `${BASE}/api/admin/orders/${encodeURIComponent(builtinData.order.id)}`,
+            {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json", Cookie: adminCookie },
+              body: JSON.stringify({ payment_status: "paid" }),
+            }
+          );
+          assert.equal(markPaidRes.status, 200);
+          const markPaidData = await markPaidRes.json();
+          assert.equal(markPaidData.order.payment_status, "paid");
+          assert.equal(markPaidData.order.order_status, "Payment Confirmed");
+          assert.equal(markPaidData.order.payment_utr, testUtr);
+        } finally {
+          await fetch(`${BASE}/api/admin/settings`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", Cookie: adminCookie },
+            body: JSON.stringify({ upi_vpa: prevVpa }),
+          }).catch(() => {});
+        }
       } else if (youpiRes.status === 200) {
         const youpiData = await youpiRes.json();
-        assert.ok(youpiData.youpi?.paymentId);
-        assert.ok(youpiData.youpi?.checkoutUrl);
+        const paymentId = youpiData.youpi?.paymentId || youpiData.builtinUpi?.paymentId;
+        assert.ok(paymentId);
 
-        const badHook = await fetch(`${BASE}/api/webhooks/youpi`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Gateway-Signature": "sha256=" + "0".repeat(64),
-          },
-          body: JSON.stringify({ event: "SUCCESS", orderId: youpiData.order.order_number }),
-        });
-        assert.equal(badHook.status, 401);
+        if (youpiData.youpi?.checkoutUrl) {
+          const badHook = await fetch(`${BASE}/api/webhooks/youpi`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Gateway-Signature": "sha256=" + "0".repeat(64),
+            },
+            body: JSON.stringify({ event: "SUCCESS", orderId: youpiData.order.order_number }),
+          });
+          assert.equal(badHook.status, 401);
 
         if (process.env.YOUPI_WEBHOOK_SECRET) {
           const deliveryId = crypto.randomUUID();
@@ -272,6 +367,7 @@ describe("VIRSA GHAR Live E2E API & Security Suite", () => {
           assert.equal(dupHook.status, 200);
           const dupHookData = await dupHook.json();
           assert.equal(dupHookData.duplicate, true);
+        }
         }
       }
 
